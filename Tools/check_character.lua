@@ -889,6 +889,19 @@ do
 	client:RunTimers()
 	Equal("rebuilt on a durability change while open", Stats.ui.list:GetDataProvider() ~= provider, true)
 
+	CharacterFrame:Hide()
+	secretStats = true
+	client:Fire("ADDON_RESTRICTION_STATE_CHANGED", 1, 1)
+	client:RunTimers()
+	Equal("a restriction starting while closed takes the mirror out", Stats.ui.list:IsShown(), false)
+	CharacterFrame:Show()
+	Equal("so opening the panel draws none of its rows", Stats.ui.list:IsShown(), false)
+	secretStats = false
+	client:Fire("ADDON_RESTRICTION_STATE_CHANGED", 1, 0)
+	client:RunTimers()
+	pane:UpdateStats()
+	Equal("back once it lifts and Blizzard updates", Stats.ui.list:IsShown(), true)
+
 	local rows = 0
 	Stats:AddRows(function(elements)
 		rows = rows + 1
@@ -1016,6 +1029,19 @@ do
 
 	local repair = Row(Find(elements, "Repair"))
 	rawget(repair, "onEnterFunc")(repair)
+
+	-- The mirror's scroll box draws rows on its own schedule; none may run Blizzard's stat code while stats are secret.
+	local drawn = CreateFrame("Frame")
+	drawn.Background = drawn:CreateTexture()
+	function drawn:Init()
+		self.initialized = true
+	end
+	secretStats = true
+	Stats.ui.list.view.factory(function(_, initialize)
+		initialize(drawn, Find(elements, "STRENGTH"))
+	end, Find(elements, "STRENGTH"))
+	Equal("a row drawn while stats are secret skips Blizzard's stat code", rawget(drawn, "initialized"), nil)
+	secretStats = false
 	Equal("each item's repair cost", ("%s=%s %s=%s"):format(tooltip.lines[2].text, tooltip.lines[2].right,
 		tooltip.lines[3].text, tooltip.lines[3].right), "Chest=" .. Options:MoneyText(85) .. " Wrist="
 		.. Options:MoneyText(300))

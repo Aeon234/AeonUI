@@ -35,6 +35,12 @@ end
 ---@param button table
 ---@param elementData table
 local function Initialize(button, elementData)
+	-- A named stat row runs Blizzard's stat function, which compares values that are secret while stats are; from the
+	-- feature's code that raises an error. The scroll box draws on its own schedule, so the row checks for itself.
+	if elementData.name and not elementData.isHeader and C_Secrets.ShouldUnitStatsBeSecret() then
+		return
+	end
+
 	button:Init(elementData)
 
 	if elementData.isHeader then
@@ -240,15 +246,20 @@ end
 function Stats:Refresh()
 	local source, ui = Pane().elementData, self.ui
 
-	-- A closed pane is rebuilt by Blizzard's own update when it opens.
-	if not self.on or not source or not ui or not Pane():IsVisible() then
+	if not self.on or not source or not ui then
 		return
 	end
 
-	-- The interface style has no event, so the Gamepad check runs here as on every paint.
+	-- Checked even while closed, so the panel never opens on rows drawn from before a restriction; the interface style
+	-- has no event, so the Gamepad check runs here as on every paint.
 	if C_Secrets.ShouldUnitStatsBeSecret() or not AUI.Character:IsOn() then
 		self:Show(false)
 
+		return
+	end
+
+	-- A closed pane is rebuilt by Blizzard's own update when it opens.
+	if not Pane():IsVisible() then
 		return
 	end
 
