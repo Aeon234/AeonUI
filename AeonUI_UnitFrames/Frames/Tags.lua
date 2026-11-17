@@ -36,10 +36,10 @@ local POWER_MODES = {
 	powerPercent = "pct",
 }
 
-local COLOR_TAGS = {
-	class = "[aui:classcolor]",
-	power = "[aui:powercolor]",
-	difficulty = "[aui:difficultycolor]",
+local COLOR_METHODS = {
+	class = "aui:classcolor",
+	power = "aui:powercolor",
+	difficulty = "aui:difficultycolor",
 }
 
 ---AeonUI's text tags for oUF, and the compiler that turns a text slot's settings into a tag string. Every tag passes
@@ -60,6 +60,33 @@ local function Hex(color)
 	end
 
 	return ("|cff%02x%02x%02x"):format(color.r * 255, color.g * 255, color.b * 255)
+end
+
+---@param markup string? a color escape
+---@param text any
+---@return any text the text in the color, or as it is without one
+local function Tinted(markup, text)
+	if not markup then
+		return text
+	end
+
+	return markup .. text .. "|r"
+end
+
+---@param level any `UnitLevel`'s return, possibly secret
+---@return table? color the level's difficulty color, impossible for a hidden level, or nil while the level is secret
+local function DifficultyColor(level)
+	level = AUI:Readable(level)
+
+	if not level then
+		return nil
+	end
+
+	if level < 1 then
+		return QuestDifficultyColors.impossible
+	end
+
+	return GetCreatureDifficultyColor(level)
 end
 
 ---@param first any
@@ -232,13 +259,26 @@ Methods["aui:level"] = function(unit)
 	return LevelText(UnitLevel(unit))
 end
 
+---Level and name. With `difficulty` set, the level is in its difficulty color and the separator and name in `color`.
 ---@param unit string
 ---@param separator string
 ---@param format string
-Methods["aui:levelname"] = function(unit, _, separator, format)
+---@param difficulty string? "1" to color the level by difficulty
+---@param color string? the name's color mode, with `difficulty`
+Methods["aui:levelname"] = function(unit, _, separator, format, difficulty, color)
 	local name, surname = UnitName(unit)
+	local level = UnitLevel(unit)
 
-	return Join(LevelText(UnitLevel(unit)), separator, NameText(name, surname, format))
+	name = NameText(name, surname, format)
+
+	if difficulty ~= "1" then
+		return Join(LevelText(level), separator, name)
+	end
+
+	local paint = Methods[COLOR_METHODS[color or "custom"] or ""]
+
+	return Tinted(Hex(DifficultyColor(level)), LevelText(level))
+		.. Tinted(paint and paint(unit), Join("", separator, name))
 end
 
 ---Health in one of four modes. A dead, ghost or offline unit shows its status in the primary slot and nothing in
@@ -323,17 +363,13 @@ end
 
 ---@param unit string
 Methods["aui:difficultycolor"] = function(unit)
-	local level = AUI:Readable(UnitLevel(unit))
-
-	if level and level > 0 then
-		return Hex(GetCreatureDifficultyColor(level))
-	end
+	return Hex(DifficultyColor(UnitLevel(unit)))
 end
 
 local EVENTS = {
 	["aui:name"] = "UNIT_NAME_UPDATE",
 	["aui:level"] = "UNIT_LEVEL PLAYER_LEVEL_UP",
-	["aui:levelname"] = "UNIT_NAME_UPDATE UNIT_LEVEL PLAYER_LEVEL_UP",
+	["aui:levelname"] = "UNIT_NAME_UPDATE UNIT_LEVEL PLAYER_LEVEL_UP UNIT_FACTION UNIT_DISPLAYPOWER",
 	["aui:health"] = "UNIT_HEALTH UNIT_MAXHEALTH UNIT_CONNECTION UNIT_FLAGS",
 	["aui:status"] = "UNIT_HEALTH UNIT_CONNECTION UNIT_FLAGS",
 	["aui:absorb"] = "UNIT_ABSORB_AMOUNT_CHANGED UNIT_HEALTH UNIT_CONNECTION",
@@ -391,6 +427,7 @@ end
 ---@field precision string
 ---@field decimals integer
 ---@field nameFormat string
+---@field levelDifficulty boolean the level is always in its difficulty color, whatever the slot's color mode
 
 ---Turns a text slot's settings into an oUF tag string.
 ---@param slot table the slot's resolved settings: content, separator, colorMode
@@ -413,8 +450,16 @@ function Tags:Compile(slot, context)
 	elseif content == "name" then
 		tag = ("[aui:name(%s)]"):format(context.nameFormat)
 	elseif content == "level" then
+		if context.levelDifficulty then
+			return "[aui:difficultycolor][aui:level]|r"
+		end
+
 		tag = "[aui:level]"
 	elseif content == "levelName" then
+		if context.levelDifficulty then
+			return ("[aui:levelname(%s,%s,1,%s)]"):format(slot.separator, context.nameFormat, slot.colorMode)
+		end
+
 		tag = ("[aui:levelname(%s,%s)]"):format(slot.separator, context.nameFormat)
 	elseif content == "absorb" then
 		tag = "[aui:absorb]"
@@ -424,10 +469,10 @@ function Tags:Compile(slot, context)
 		return nil
 	end
 
-	local color = COLOR_TAGS[slot.colorMode]
+	local color = COLOR_METHODS[slot.colorMode]
 
 	if color then
-		return color .. tag .. "|r"
+		return "[" .. color .. "]" .. tag .. "|r"
 	end
 
 	return tag
@@ -447,7 +492,16 @@ end
 ---@field level number
 ---@field classColor table?
 ---@field powerColor table?
----@field difficultyColor table?
+
+---@param slot table
+---@param sample AUITextSample
+---@return table? color the slot's color mode applied to the sample, or nil for Custom
+local function SampleColor(slot, sample)
+	return (slot.colorMode == "class" and sample.classColor)
+		or (slot.colorMode == "power" and sample.powerColor)
+		or (slot.colorMode == "difficulty" and DifficultyColor(sample.level))
+		or nil
+end
 
 ---The text a slot shows for sample values, formatted exactly as its tag formats a unit's.
 ---@param slot table the slot's resolved settings: content, separator, colorMode
@@ -472,8 +526,19 @@ function Tags:Sample(slot, context, sample)
 		text = NameText(sample.name, nil, context.nameFormat)
 	elseif content == "level" then
 		text = LevelText(sample.level)
+
+		if context.levelDifficulty then
+			return Tinted(Hex(DifficultyColor(sample.level)), tostring(text))
+		end
 	elseif content == "levelName" then
-		text = Join(LevelText(sample.level), slot.separator, NameText(sample.name, nil, context.nameFormat))
+		local name = NameText(sample.name, nil, context.nameFormat)
+
+		if context.levelDifficulty then
+			return Tinted(Hex(DifficultyColor(sample.level)), tostring(LevelText(sample.level)))
+				.. Tinted(Hex(SampleColor(slot, sample)), Join("", slot.separator, name))
+		end
+
+		text = Join(LevelText(sample.level), slot.separator, name)
 	elseif content == "absorb" then
 		text = sample.status and "" or C_StringUtil.TruncateWhenZero(sample.absorb)
 	elseif content == "healAbsorb" then
@@ -482,9 +547,7 @@ function Tags:Sample(slot, context, sample)
 		return nil
 	end
 
-	local color = (slot.colorMode == "class" and sample.classColor)
-		or (slot.colorMode == "power" and sample.powerColor)
-		or (slot.colorMode == "difficulty" and sample.difficultyColor)
+	local color = SampleColor(slot, sample)
 
 	if color and text ~= "" then
 		return (Hex(color) or "") .. tostring(text) .. "|r"

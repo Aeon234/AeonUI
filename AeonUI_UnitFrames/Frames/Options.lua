@@ -23,6 +23,7 @@ local Schema = AUI.Schema
 ---@field idleFade boolean? it fades while the player is idle
 ---@field rangeFade boolean? it fades while its unit is out of range
 ---@field statusLine boolean? it can show its unit's status at the right of its bar, on by default
+---@field levelDifficulty boolean? its level text is always in the level's difficulty color
 ---@field position { point: string, x: number, y: number } its place until moved
 
 ---The unit frames' settings: every frame's, and the shared ones they follow. Holds no frame code.
@@ -69,6 +70,7 @@ local Options = {
 			reverse = true,
 			power = true,
 			rangeFade = true,
+			levelDifficulty = true,
 			castBar = { y = -4, icon = true },
 			auras = {
 				buffs = { enabled = true, anchor = "aboveLeft", limit = 4, filter = "all" },

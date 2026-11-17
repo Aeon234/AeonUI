@@ -394,6 +394,41 @@ unit.dead = Secret()
 Equal("a secret dead state is not tested", METHOD["aui:health"]("player", nil, "cur", "dash", "default", "0", "1"), 41300)
 unit.dead = false
 
+QuestDifficultyColors = { impossible = { r = 1, g = 0, b = 0 } }
+AUI.oUF.colors.reaction[4] = { r = 1, g = 1, b = 0 }
+local level = 82
+
+function GetCreatureDifficultyColor(value) return value > 80 and { r = 1, g = 0.5, b = 0 } or { r = 0, g = 1, b = 0 } end
+function UnitLevel() return level end
+function UnitName() return "Hogger" end
+function UnitIsPlayer() return false end
+function UnitReaction() return 4 end
+
+local LEVEL = { primary = false, precision = "default", decimals = 0, nameFormat = "first", levelDifficulty = true }
+Equal("the target's frame colors its level", Options:Spec("target").levelDifficulty, true)
+Equal("the player's does not", Options:Spec("player").levelDifficulty, nil)
+Equal("a level in its difficulty color, whatever the slot's", Tags:Compile({ content = "level", colorMode = "class" }, LEVEL),
+	"[aui:difficultycolor][aui:level]|r")
+Equal("level and name pass the name's color to the tag",
+	Tags:Compile({ content = "levelName", separator = "dash", colorMode = "class" }, LEVEL),
+	"[aui:levelname(dash,first,1,class)]")
+Equal("other frames wrap the whole slot",
+	Tags:Compile({ content = "levelName", separator = "dash", colorMode = "class" }, CONTEXT),
+	"[aui:classcolor][aui:levelname(dash,first)]|r")
+Equal("the level in difficulty, the name in reaction", METHOD["aui:levelname"]("target", nil, "dash", "first", "1", "class"),
+	"|cffff7f0082|r|cffffff00 - Hogger|r")
+Equal("a custom name keeps the text color", METHOD["aui:levelname"]("target", nil, "parentheses", "first", "1", "custom"),
+	"|cffff7f0082|r (Hogger)")
+level = -1
+Equal("a hidden level is impossible", METHOD["aui:difficultycolor"]("target"), "|cffff0000")
+level = Secret()
+Equal("a secret level passes through uncolored",
+	issecretvalue(METHOD["aui:levelname"]("target", nil, "dash", "first", "1", "custom")), true)
+level = 82
+Equal("the preview colors its sample the same way", Tags:Sample({ content = "levelName", separator = "dash",
+	colorMode = "class" }, LEVEL, { level = 70, name = "Alex", classColor = { r = 0, g = 0, b = 1 } }),
+	"|cff00ff0070|r|cff0000ff - Alex|r")
+
 -- Text ---------------------------------------------------------------------------------------------------------------
 
 local function Points(anchor, placement)

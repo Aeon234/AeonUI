@@ -223,6 +223,7 @@ function Text:Layout(key, count)
 	local nameFormat = Profile:Get(Options:Path(key, "text.nameFormat"))
 	local precision = Profile:Get(Options:Path(key, "numbers.precision"))
 	local decimals = Profile:Get(Options:Path(key, "numbers.percentDecimals"))
+	local levelDifficulty = (Options:Spec(key) --[[@as AUIFrameSpec]]).levelDifficulty or false
 
 	for index = 1, count do
 		slots[index] = self:Resolve(key, index)
@@ -231,6 +232,7 @@ function Text:Layout(key, count)
 			precision = precision,
 			decimals = decimals,
 			nameFormat = nameFormat,
+			levelDifficulty = levelDifficulty,
 		}
 	end
 
