@@ -108,15 +108,22 @@ local Window = {
 }
 AUI.EncounterJournalWindow = Window
 
----Places an instance's picture: Blizzard's button art, else its loading screen whole, else Blizzard's default.
+---An instance's picture: Blizzard's button art, else its loading screen whole, else Blizzard's default.
+---@param instance table
+---@return string|number picture
+---@return number[] coords the picture's area on a button
+local function Picture(instance)
+	if not instance.button and instance.art then
+		return instance.art, LOADING_SCREEN_COORDS
+	end
+
+	return instance.button or DEFAULT_BUTTON, BUTTON_COORDS
+end
+
 ---@param texture Texture
 ---@param instance table
 local function SetPicture(texture, instance)
-	local picture, coords = instance.button or DEFAULT_BUTTON, BUTTON_COORDS
-
-	if not instance.button and instance.art then
-		picture, coords = instance.art, LOADING_SCREEN_COORDS
-	end
+	local picture, coords = Picture(instance)
 
 	texture:SetTexture(picture)
 	texture:SetTexCoord(unpack(coords))
@@ -353,7 +360,8 @@ function Window:OpenInstance(instance, noButton)
 	lore.LoreScrollBar:SetShown(lore.LoreScrollingFont:HasScrollableExtent())
 
 	info.instanceTitle:SetText(name)
-	SetPicture(info.instanceButton.icon, instance)
+	-- A masked texture refuses texture coordinates, so the round icon shows the whole picture, as Retail's does.
+	info.instanceButton.icon:SetTexture((Picture(instance)))
 	info.BossesScrollBox:SetDataProvider(CreateDataProvider(Options.Bosses(instance)))
 
 	if not noButton then
