@@ -415,10 +415,11 @@ Equal("level and name pass the name's color to the tag",
 Equal("other frames wrap the whole slot",
 	Tags:Compile({ content = "levelName", separator = "dash", colorMode = "class" }, CONTEXT),
 	"[aui:classcolor][aui:levelname(dash,first)]|r")
-Equal("the level in difficulty, the name in reaction", METHOD["aui:levelname"]("target", nil, "dash", "first", "1", "class"),
-	"|cffff7f0082|r|cffffff00 - Hogger|r")
+Equal("the name in reaction, then the level in difficulty", METHOD["aui:levelname"]("target", nil, "dash", "first", "1", "class"),
+	"|cffffff00Hogger|r - |cffff7f0082|r")
 Equal("a custom name keeps the text color", METHOD["aui:levelname"]("target", nil, "parentheses", "first", "1", "custom"),
-	"|cffff7f0082|r (Hogger)")
+	"Hogger (|cffff7f0082|r)")
+Equal("name first, then level", METHOD["aui:levelname"]("target", nil, "dash", "first"), "Hogger - 82")
 level = -1
 Equal("a hidden level is impossible", METHOD["aui:difficultycolor"]("target"), "|cffff0000")
 level = Secret()
@@ -427,7 +428,7 @@ Equal("a secret level passes through uncolored",
 level = 82
 Equal("the preview colors its sample the same way", Tags:Sample({ content = "levelName", separator = "dash",
 	colorMode = "class" }, LEVEL, { level = 70, name = "Alex", classColor = { r = 0, g = 0, b = 1 } }),
-	"|cff00ff0070|r|cff0000ff - Alex|r")
+	"|cff0000ffAlex|r - |cff00ff0070|r")
 
 -- Text ---------------------------------------------------------------------------------------------------------------
 

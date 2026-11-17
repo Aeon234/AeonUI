@@ -259,7 +259,7 @@ Methods["aui:level"] = function(unit)
 	return LevelText(UnitLevel(unit))
 end
 
----Level and name. With `difficulty` set, the level is in its difficulty color and the separator and name in `color`.
+---Name and level. With `difficulty` set, the name is in `color` and the level in its difficulty color.
 ---@param unit string
 ---@param separator string
 ---@param format string
@@ -272,13 +272,12 @@ Methods["aui:levelname"] = function(unit, _, separator, format, difficulty, colo
 	name = NameText(name, surname, format)
 
 	if difficulty ~= "1" then
-		return Join(LevelText(level), separator, name)
+		return Join(name, separator, LevelText(level))
 	end
 
 	local paint = Methods[COLOR_METHODS[color or "custom"] or ""]
 
-	return Tinted(Hex(DifficultyColor(level)), LevelText(level))
-		.. Tinted(paint and paint(unit), Join("", separator, name))
+	return Join(Tinted(paint and paint(unit), name), separator, Tinted(Hex(DifficultyColor(level)), LevelText(level)))
 end
 
 ---Health in one of four modes. A dead, ghost or offline unit shows its status in the primary slot and nothing in
@@ -534,11 +533,11 @@ function Tags:Sample(slot, context, sample)
 		local name = NameText(sample.name, nil, context.nameFormat)
 
 		if context.levelDifficulty then
-			return Tinted(Hex(DifficultyColor(sample.level)), tostring(LevelText(sample.level)))
-				.. Tinted(Hex(SampleColor(slot, sample)), Join("", slot.separator, name))
+			return Join(Tinted(Hex(SampleColor(slot, sample)), name), slot.separator,
+				Tinted(Hex(DifficultyColor(sample.level)), tostring(LevelText(sample.level))))
 		end
 
-		text = Join(LevelText(sample.level), slot.separator, name)
+		text = Join(name, slot.separator, LevelText(sample.level))
 	elseif content == "absorb" then
 		text = sample.status and "" or C_StringUtil.TruncateWhenZero(sample.absorb)
 	elseif content == "healAbsorb" then
