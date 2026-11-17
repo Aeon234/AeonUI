@@ -126,9 +126,8 @@ local function OnEnter(button)
 	end
 end
 
----@param _ table the pool
 ---@param header AUIEncounterAbilityHeader
-local function InitHeader(_, header)
+local function InitHeader(header)
 	local button = header.button
 
 	button.states = {
