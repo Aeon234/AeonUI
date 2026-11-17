@@ -24,4 +24,5 @@ Settings\Settings.xml
 
 #@do-not-package@
 Dev\Dev.lua
+Dev\EncounterJournalProbe.lua
 #@end-do-not-package@

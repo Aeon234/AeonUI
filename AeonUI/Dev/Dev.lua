@@ -10,6 +10,7 @@ local Codec = AUI.Codec
 ---@field DeleteCheapestItemProbe AUIDeleteCheapestItemProbe? the S0 Delete Cheapest Item probe, from
 ---AeonUI_QoL/Dev/DeleteCheapestItemProbe.lua
 ---@field SparklesProbe AUISparklesProbe? the S2 Loot Sparkles probe, from AeonUI_QoL/Dev/SparklesProbe.lua
+---@field EncounterJournalProbe AUIEncounterJournalProbe? the S0 Encounter Journal probe, from Dev/EncounterJournalProbe.lua
 local Dev = { commands = {} }
 AUI.Dev = Dev
 
