@@ -6,6 +6,41 @@ local CAMERA_TYPE = "OrbitCamera"
 local DEFAULT_BACKGROUND = "Interface/EncounterJournal/UI-EJ-BACKGROUND-Default"
 -- The orbit camera's own facing, from in front of the model.
 local CAMERA_YAW = math.pi
+-- The orbit camera's own target height and zoom range, used until a model has loaded and can be measured.
+local DEFAULT_TARGET_Z, DEFAULT_ZOOM, DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM = 0, 8, 6, 10
+
+---A camera description shaped as the client's `UIModelSceneCameraInfo`, so the orbit camera takes it as it takes a
+---model scene's own.
+---@param targetZ number
+---@param zoom number
+---@param minZoom number
+---@param maxZoom number
+---@return table
+local function CameraInfo(targetZ, zoom, minZoom, maxZoom)
+	return {
+		modelSceneCameraID = 0,
+		scriptTag = "primary",
+		cameraType = CAMERA_TYPE,
+		target = CreateVector3D(0, 0, targetZ),
+		yaw = CAMERA_YAW,
+		pitch = 0,
+		roll = 0,
+		zoomDistance = zoom,
+		minZoomDistance = minZoom,
+		maxZoomDistance = maxZoom,
+		zoomedTargetOffset = CreateVector3D(0, 0, 0),
+		zoomedYawOffset = 0,
+		zoomedPitchOffset = 0,
+		zoomedRollOffset = 0,
+		flags = 0,
+	}
+end
+
+---@param camera table an orbit camera
+---@param info table from `CameraInfo`
+local function Apply(camera, info)
+	camera:ApplyFromModelSceneCameraInfo(info, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_DISCARD)
+end
 
 ---@class AUIEncounterModelScene : ModelScene, ModelSceneMixin
 ---@field dungeonBG Texture
@@ -43,16 +78,7 @@ local function Fit(actor)
 		return
 	end
 
-	local targetZ, zoom, minZoom, maxZoom = Options.CameraFit({ x1, y1, z1 }, { x2, y2, z2 })
-
-	camera:SetTarget(0, 0, targetZ)
-	camera:SetMaxZoomDistance(maxZoom)
-	camera:SetMinZoomDistance(minZoom)
-	camera:SetZoomDistance(zoom)
-	camera:SetYaw(CAMERA_YAW)
-	camera:SetPitch(0)
-	camera:SnapAllInterpolatedValues()
-	camera:UpdateCameraOrientationAndPosition()
+	Apply(camera, CameraInfo(Options.CameraFit({ x1, y1, z1 }, { x2, y2, z2 })))
 end
 
 ---@param button AUIEncounterCreatureButton
@@ -98,7 +124,12 @@ function Model:Show(boss)
 		actor = scene:AcquireActor() --[[@as table]]
 		actor:SetOnModelLoadedCallback(Fit)
 		self.actor = actor
-		self.camera = scene:AddCamera(CameraRegistry:CreateCameraByType(CAMERA_TYPE))
+		local camera = CameraRegistry:CreateCameraByType(CAMERA_TYPE)
+
+		-- As the client's own scene cameras are made: added, then given their description at once.
+		scene:AddCamera(camera)
+		Apply(camera, CameraInfo(DEFAULT_TARGET_Z, DEFAULT_ZOOM, DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM))
+		self.camera = camera
 	end
 
 	self.displayID = boss.model
