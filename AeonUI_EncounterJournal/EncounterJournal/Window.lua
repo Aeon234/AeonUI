@@ -5,6 +5,7 @@ local Options = AUI.EncounterJournalOptions
 local Abilities = AUI.EncounterJournalAbilities
 local Loot = AUI.EncounterJournalLoot
 local Model = AUI.EncounterJournalModel
+local Search = AUI.EncounterJournalSearch
 
 local FRAME_NAME = "AeonUIEncounterJournal"
 local PORTRAIT = [[Interface\EncounterJournal\UI-EJ-PortraitIcon]]
@@ -88,6 +89,8 @@ local ABILITIES_TAB, LOOT_TAB, MODEL_TAB = 1, 2, 3
 ---@field navBar NavBarTemplate
 ---@field instanceSelect AUIEncounterInstanceSelect
 ---@field encounter AUIEncounterFrame
+---@field searchBox AUIEncounterSearchBox
+---@field searchResults AUIEncounterSearchResults
 ---@field Tabs Button[]
 
 ---The journal's window (`AeonUIEncounterJournal`), built on first open from `AeonUIEncounterJournalTemplate`: the nav
@@ -226,6 +229,7 @@ function Window:Create()
 		PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
 	end)
 	frame:SetScript("OnHide", function()
+		Search:Clear()
 		PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
 	end)
 
@@ -270,6 +274,10 @@ function Window:Create()
 
 	Loot:Setup(info.LootContainer)
 	Model:Setup(info.model, info.creatureButton)
+	Search:Setup(frame.searchBox, frame.searchResults)
+	Search.select = function(result)
+		self:OpenResult(result)
+	end
 	Loot.openBoss = function(boss)
 		self:OpenBoss(boss)
 	end
@@ -441,6 +449,30 @@ function Window:SetSideTab(id)
 	end
 
 	info.detailsScroll:SetShown(onBoss and id == ABILITIES_TAB)
+end
+
+---Opens a search result: its instance on the right tab, and for a boss, an ability or an item that boss's page on the
+---Abilities or Loot tab, an ability expanded and scrolled into view.
+---@param result table from `Options.Search`
+function Window:OpenResult(result)
+	local instance = result.instance
+	local tab = instance.raid and 2 or 1
+
+	self:SelectTab(tab)
+	self:OpenInstance(instance)
+
+	if result.kind == "INSTANCE" then
+		return
+	end
+
+	self.sideTab = result.kind == "ITEM" and LOOT_TAB or ABILITIES_TAB
+	self:OpenBoss(result.boss)
+
+	if result.kind == "ABILITY" then
+		local details = (self.frame --[[@as AUIEncounterJournalFrame]]).encounter.info.detailsScroll
+
+		Abilities:Focus(result.id, details)
+	end
 end
 
 ---@return boolean

@@ -258,6 +258,64 @@ Equal("an empty box keeps a usable zoom", select(2, Options.CameraFit({ 0, 0, 0 
 	Options.MODEL_MIN_SIZE * Options.ZOOM_PER_SIZE)
 Equal("a boss's model is a display ID", type(Dungeon("BlackfathomDeeps").wings[1].bosses[1].model), "number")
 
+-- Search --------------------------------------------------------------------------------------------------
+
+local searchData = { instances = {
+	{ key = "Caverns", name = "Wailing Caverns", wings = { { bosses = {
+		{ npc = 1, name = "Lord Cobrahn", abilities = { 10 }, loot = { 100, 101 } },
+		{ npc = 2, name = "Lady Anacondra", abilities = { 10, 11 }, loot = { 101 } },
+		{ name = "Trash", trash = true, loot = { 102 } },
+	} } } },
+	{ key = "Raid", name = "Onyxia's Lair", raid = 40, wings = { { bosses = {
+		{ npc = 3, name = "Onyxia", abilities = { 12 }, loot = { 101 } },
+	} } } },
+} }
+local index = Options.SearchIndex(searchData)
+local kinds = {}
+
+for position, entry in ipairs(index) do
+	kinds[position] = entry.kind .. (entry.id and (":" .. entry.id) or "")
+end
+
+Equal("the index groups instances, bosses, abilities, items", table.concat(kinds, " "),
+	"INSTANCE INSTANCE BOSS BOSS BOSS ABILITY:10 ABILITY:10 ABILITY:11 ABILITY:12 ITEM:100 ITEM:101 ITEM:101")
+Equal("an item is listed under the first boss in each instance", index[11].boss.name, "Lord Cobrahn")
+
+local spellNames = { [10] = "Lightning Bolt", [11] = "Druid's Slumber", [12] = "Flame Breath" }
+local itemNames = { [100] = "Cobrahn's Grasp", [101] = "Serpent Gloves" }
+local function NameOf(entry)
+	if entry.kind == "INSTANCE" then
+		return entry.instance.name
+	elseif entry.kind == "BOSS" then
+		return entry.boss.name
+	elseif entry.kind == "ABILITY" then
+		return spellNames[entry.id]
+	end
+
+	return itemNames[entry.id]
+end
+
+local function Found(query)
+	local found = {}
+
+	for position, result in ipairs(Options.Search(index, query, NameOf)) do
+		found[position] = result.kind .. " " .. result.name
+	end
+
+	return table.concat(found, ", ")
+end
+
+Equal("a search ignores case and keeps the order", Found("COBRAHN"), "BOSS Lord Cobrahn, ITEM Cobrahn's Grasp")
+Equal("instances and bosses match by name", Found("on"), "INSTANCE Onyxia's Lair, BOSS Lady Anacondra, BOSS Onyxia")
+Equal("an ability is found once per boss that has it", Found("bolt"), "ABILITY Lightning Bolt, ABILITY Lightning Bolt")
+Equal("special characters are plain text", Found("'s"), "INSTANCE Onyxia's Lair, ABILITY Druid's Slumber, "
+	.. "ITEM Cobrahn's Grasp")
+Equal("an item is found once per instance", Found("gloves"), "ITEM Serpent Gloves, ITEM Serpent Gloves")
+itemNames[100] = nil
+Equal("an item whose name is unknown is skipped", Found("grasp"), "")
+Equal("no match, no results", Found("zzz"), "")
+Equal("the real data indexes", #Options.SearchIndex(Data) > #Data.instances, true)
+
 Data.names = nil
 
 -- Settings ------------------------------------------------------------------------------------------------

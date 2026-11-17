@@ -241,6 +241,25 @@ function Abilities:Show(child, boss)
 	self:Layout()
 end
 
+---Expands a spell's header and scrolls it to the top of the list, as a search result points at it.
+---@param spellID number
+---@param scroll ScrollFrame the Abilities scroll frame
+function Abilities:Focus(spellID, scroll)
+	for _, header in ipairs(self.headers) do
+		if header.spellID == spellID then
+			self.open[spellID] = true
+			Draw(header)
+			self:Layout()
+
+			local _, _, _, _, offset = header:GetPoint(1)
+
+			scroll:SetVerticalScroll(math.min(-offset, scroll:GetVerticalScrollRange()))
+
+			return
+		end
+	end
+end
+
 ---Forgets which spells were expanded, as a new instance opens.
 function Abilities:Reset()
 	self.open = {}

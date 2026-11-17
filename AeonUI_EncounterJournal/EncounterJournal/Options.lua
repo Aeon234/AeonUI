@@ -11,6 +11,7 @@ local Schema = AUI.Schema
 ---@field HEADER_TOP number the first ability header's offset below the scroll child's top
 ---@field HEADER_GAP number the space below a collapsed header
 ---@field DESCRIPTION_GAP number the space a shown description adds besides its own height
+---@field SEARCH_KINDS string[] the search result kinds, in the order results list them
 ---@field MODEL_MIN_SIZE number the smallest extent a model is framed as, so a tiny or empty box keeps a usable zoom
 ---@field ZOOM_PER_SIZE number the camera's distance per unit of the model's largest extent
 ---@field ZOOM_IN number the closest the wheel zooms, as a share of the framed distance
@@ -22,6 +23,7 @@ local Options = {
 	HEADER_TOP = 8,
 	HEADER_GAP = 6,
 	DESCRIPTION_GAP = 27,
+	SEARCH_KINDS = { "INSTANCE", "BOSS", "ABILITY", "ITEM" },
 	MODEL_MIN_SIZE = 1,
 	ZOOM_PER_SIZE = 1.8,
 	ZOOM_IN = 0.5,
@@ -115,6 +117,67 @@ function Options.InstanceLoot(instance)
 	end
 
 	return rows
+end
+
+---Lists everything the search can find, grouped as Retail's results are: instances, bosses, abilities, then items.
+---An ability appears once per boss that has it; an item once per instance, under the first boss that drops it.
+---@param data AUIJournalData
+---@return table[] entries `{ kind = "INSTANCE"|"BOSS"|"ABILITY"|"ITEM", instance = table, boss = table?, id = number? }`
+function Options.SearchIndex(data)
+	local groups = { INSTANCE = {}, BOSS = {}, ABILITY = {}, ITEM = {} }
+
+	for _, instance in ipairs(data.instances) do
+		local items = {}
+
+		groups.INSTANCE[#groups.INSTANCE + 1] = { kind = "INSTANCE", instance = instance }
+
+		for _, boss in ipairs(Options.Bosses(instance)) do
+			groups.BOSS[#groups.BOSS + 1] = { kind = "BOSS", instance = instance, boss = boss }
+
+			for _, spellID in ipairs(boss.abilities or {}) do
+				groups.ABILITY[#groups.ABILITY + 1] = { kind = "ABILITY", instance = instance, boss = boss, id = spellID }
+			end
+
+			for _, itemID in ipairs(boss.loot or {}) do
+				if not items[itemID] then
+					items[itemID] = true
+					groups.ITEM[#groups.ITEM + 1] = { kind = "ITEM", instance = instance, boss = boss, id = itemID }
+				end
+			end
+		end
+	end
+
+	local entries = {}
+
+	for _, kind in ipairs(Options.SEARCH_KINDS) do
+		for _, entry in ipairs(groups[kind]) do
+			entries[#entries + 1] = entry
+		end
+	end
+
+	return entries
+end
+
+---@param entries table[] from `Options.SearchIndex`
+---@param query string
+---@param nameOf fun(entry: table): string? the name the client shows for an entry, nil while it is unknown
+---@return table[] results the entries whose name contains the query, ignoring case, in index order, each with its
+---`name` set
+function Options.Search(entries, query, nameOf)
+	local results = {}
+
+	query = query:lower()
+
+	for _, entry in ipairs(entries) do
+		local name = nameOf(entry)
+
+		if name and name:lower():find(query, 1, true) then
+			entry.name = name
+			results[#results + 1] = entry
+		end
+	end
+
+	return results
 end
 
 ---Places the ability headers top to bottom: each below the previous one by its height and the gap, or by its height,
