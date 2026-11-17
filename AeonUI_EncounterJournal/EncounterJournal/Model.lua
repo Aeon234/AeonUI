@@ -36,13 +36,14 @@ local function Fit(actor)
 		return
 	end
 
-	local bottom, top = actor:GetActiveBoundingBox()
+	-- The two corners arrive as six numbers: the low x, y, z, then the high x, y, z.
+	local x1, y1, z1, x2, y2, z2 = actor:GetActiveBoundingBox()
 
-	if not bottom or not top then
+	if not z2 then
 		return
 	end
 
-	local targetZ, zoom, minZoom, maxZoom = Options.CameraFit({ bottom:GetXYZ() }, { top:GetXYZ() })
+	local targetZ, zoom, minZoom, maxZoom = Options.CameraFit({ x1, y1, z1 }, { x2, y2, z2 })
 
 	camera:SetTarget(0, 0, targetZ)
 	camera:SetMaxZoomDistance(maxZoom)
