@@ -1,6 +1,7 @@
 -- Builds the Encounter Journal's data from the installed Forever journal addons: NaowhForever_DungeonJournal for the
--- instances, bosses, models, loot, abilities and names, and ForeverDungeonJournal for each instance's level range and
--- description. Each instance Blizzard drew for its own journal takes that journal's button, lore and background
+-- instances, bosses, models, loot, abilities and names; NeedRoll for each dungeon's level range and the creature display
+-- IDs Naowh lacks; ForeverDungeonJournal for each instance's description, and the ranges and display IDs neither of the
+-- others has. Each instance Blizzard drew for its own journal takes that journal's button, lore and background
 -- pictures, checked against an export of the client's interface art. Writes AeonUI_EncounterJournal/Data/Instances.lua,
 -- one Data/Names/<locale>.lua per locale and Data/Missing.md, the list of what the sources lack.
 --
@@ -10,7 +11,9 @@ local ART_EXPORT = (arg[2] or "C:/Games/World of Warcraft/_classic_beta_/Blizzar
 	:gsub("\\", "/"):gsub("/$", "")
 local NAOWH = ADDONS .. "/NaowhForever_DungeonJournal/"
 local FDJ_ROOT = ADDONS .. "/ForeverDungeonJournal/"
+local NEEDROLL = ADDONS .. "/NeedRoll/"
 local OUT = "AeonUI_EncounterJournal/Data/"
+local WINDOWS = package.config:sub(1, 1) == "\\"
 
 local LOCALES = { "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ruRU", "zhCN", "zhTW" }
 -- ForeverDungeonJournal has no Mexican Spanish; its Spanish stands in, as the client does for missing esMX strings.
@@ -34,6 +37,8 @@ local BLIZZARD_NAMES = {
 	Scholomance = "Scholomance", Stratholme = "Stratholme", OnyxiasLair = "OnyxiasLair",
 }
 local BUTTON_NAMES = { OnyxiasLair = "Onyxia" }
+-- NeedRoll's name for an instance Naowh names differently, with only letters and digits kept.
+local NEEDROLL_NAMES = { SunkenTemple = "templeofatalhakkar" }
 local ART_PATH = "Interface/EncounterJournal/"
 
 ---@param prefix string the picture's kind, as `UI-EJ-DUNGEONBUTTON-`
@@ -141,6 +146,72 @@ for name, entry in pairs(fdj.DB) do
 	fdjByName[Normalize(name)] = { name = name, entry = entry }
 end
 
+Run(FDJ_ROOT .. "Data/Bosses.lua", "ForeverDungeonJournal", fdj)
+
+-- NeedRoll -------------------------------------------------------------------------------------------------------------
+
+local needroll = {}
+local needrollNs = { Data = { Register = function(_, entry)
+	needroll[#needroll + 1] = entry
+end } }
+local needrollList = io.popen(WINDOWS and ('dir /b "%s"'):format((NEEDROLL .. "Data/Dungeons"):gsub("/", "\\"))
+	or ('ls "%sData/Dungeons"'):format(NEEDROLL))
+
+for file in (needrollList and needrollList:read("*a") or ""):gmatch("[^\r\n]+") do
+	if file:match("%.lua$") then
+		Run(NEEDROLL .. "Data/Dungeons/" .. file, "NeedRoll", needrollNs)
+	end
+end
+
+if needrollList then
+	needrollList:close()
+end
+
+local needrollVersion = Read(NEEDROLL .. "NeedRoll.toc"):match("## Version:%s*([^\r\n]+)")
+local needrollDisplay = {}
+
+for _, entry in ipairs(needroll) do
+	for _, encounter in ipairs(entry.encounters or {}) do
+		if encounter.npc and encounter.display then
+			needrollDisplay[encounter.npc] = encounter.display
+		end
+	end
+end
+
+---An instance's level range from NeedRoll: its own entry, or every wing filed under its name (Dire Maul's East, North
+---and West), spanning the lowest and highest; else ForeverDungeonJournal's range.
+---@param dungeon table Naowh's instance
+---@param source table? its ForeverDungeonJournal entry
+---@return number[]? levels `{ lowest, highest }`
+local function Levels(dungeon, source)
+	local key = NEEDROLL_NAMES[dungeon.key] or Normalize(dungeon.name)
+	local low, high
+
+	for _, exact in ipairs({ true, false }) do
+		for _, entry in ipairs(needroll) do
+			local name = Normalize(entry.name)
+			local range = entry.levelRange
+
+			if range and (exact and name == key or not exact and name:sub(1, #key) == key) then
+				low, high = math.min(low or range[1], range[1]), math.max(high or range[2], range[2])
+			end
+		end
+
+		if low then
+			return { low, high }
+		end
+	end
+
+	local text = source and source.entry.level and tostring(source.entry.level)
+	local first, last = (text or ""):match("^(%d+)%-?(%d*)$")
+
+	if not first then
+		return nil
+	end
+
+	return { tonumber(first) --[[@as number]], tonumber(last ~= "" and last or first) --[[@as number]] }
+end
+
 -- Assembly -------------------------------------------------------------------------------------------------------------
 
 local INFO_LOW, INFO_HIGH, INFO_KIND, INFO_TYPE, INFO_TITLE = 1, 2, 3, 4, 5
@@ -149,8 +220,7 @@ local PORTRAIT_PREFIX = "UI-EJ-BOSS-"
 -- Blizzard's boss portraits by name with only letters and digits kept, since the files spell names inconsistently
 -- (`UI-EJ-BOSS-EdwinVancleef`, `UI-EJ-BOSS-Lady Anacondra`).
 local portraits = {}
-local windows = package.config:sub(1, 1) == "\\"
-local listing = io.popen(windows and ('dir /b "%s"'):format(ART_EXPORT:gsub("/", "\\")) or ('ls "%s"'):format(ART_EXPORT))
+local listing = io.popen(WINDOWS and ('dir /b "%s"'):format(ART_EXPORT:gsub("/", "\\")) or ('ls "%s"'):format(ART_EXPORT))
 
 for file in (listing and listing:read("*a") or ""):gmatch("[^\r\n]+") do
 	local name = file:match("^" .. PORTRAIT_PREFIX:gsub("%-", "%%-") .. "(.+)%.[bB][lL][pP]$")
@@ -173,6 +243,10 @@ local function Boss(boss)
 	for _, key in ipairs({ "npc", "name", "model", "rare", "optional", "quest", "trash", "chest", "encounters", "loot",
 		"chance" }) do
 		out[key] = boss[key]
+	end
+
+	if not out.model and boss.npc and not boss.trash and not boss.chest then
+		out.model = needrollDisplay[boss.npc] or (fdj.STATIC_DISPLAY_IDS or {})[boss.npc]
 	end
 
 	out.abilities = boss.npc and naowh.Journal.Abilities[boss.npc]
@@ -210,7 +284,7 @@ for _, dungeon in ipairs(dungeons) do
 		new = dungeon.new,
 		closed = dungeon.closed,
 		note = dungeon.note,
-		levels = source and source.entry.level and tostring(source.entry.level),
+		levels = not dungeon.raid and Levels(dungeon, source) or nil,
 		zone = dungeon.zone,
 		area = dungeon.area,
 		territory = dungeon.territory,
@@ -339,9 +413,9 @@ function Serialize(value, depth, key)
 	return Map(value, key == "entrance" and { "map", "x", "y" } or nil, depth)
 end
 
-local HEADER = ("-- Generated by Tools/build_journal_data.lua from NaowhForever_DungeonJournal %s (game data %s) and"
-	.. "\n-- ForeverDungeonJournal %s. Regenerate rather than edit.\n"):format(version, naowh.Journal.DATA_BUILD,
-	fdjVersion)
+local HEADER = ("-- Generated by Tools/build_journal_data.lua from NaowhForever_DungeonJournal %s (game data %s),"
+	.. "\n-- NeedRoll %s and ForeverDungeonJournal %s. Regenerate rather than edit.\n"):format(version,
+	naowh.Journal.DATA_BUILD, needrollVersion, fdjVersion)
 
 -- Instances.lua ----------------------------------------------------------------------------------------------------------
 
@@ -450,9 +524,9 @@ end
 local report = {
 	"# Encounter Journal: missing data",
 	"",
-	("Generated by `Tools/build_journal_data.lua` from NaowhForever_DungeonJournal %s (game data %s) and "
-		.. "ForeverDungeonJournal %s. Rerun it after either addon updates."):format(version, naowh.Journal.DATA_BUILD,
-		fdjVersion),
+	("Generated by `Tools/build_journal_data.lua` from NaowhForever_DungeonJournal %s (game data %s), NeedRoll %s and "
+		.. "ForeverDungeonJournal %s. Rerun it after any of them updates."):format(version, naowh.Journal.DATA_BUILD,
+		needrollVersion, fdjVersion),
 	"",
 	"## Never in the sources",
 	"",
@@ -464,12 +538,13 @@ local report = {
 	"## By instance (English)",
 	"",
 	"An instance lists each field it lacks: `instanceID` (the game's instance ID), `lore` (its description), "
-		.. "`levels` (its level range), `picture` (neither Blizzard's button nor a loading screen, so the button shows "
+		.. "`levels` (a dungeon's level range; raids show none), `picture` (neither Blizzard's button nor a loading screen, so the button shows "
 		.. "Blizzard's default), `loreImage` (Blizzard's lore picture, so the page shows its default), and "
 		.. "`ForeverDungeonJournal entry` when that addon has no entry under its name.",
 	"",
-	"A boss lists each field it lacks: `model` (no creature display ID, so no 3D model), `portrait` (no Blizzard boss "
-		.. "picture, so its row shows the default), `abilities`, "
+	"A boss lists each field it lacks: `model` (no creature display ID, so no 3D model and no round portrait), "
+		.. "`portrait` (no Blizzard boss picture, so its row shows a round portrait from its model, or the default "
+		.. "without one), `abilities`, "
 		.. "`encounters` (no kill tracking), `loot`, `chance` (no drop chances), `level`. Trash and chest rows are "
 		.. "checked for loot only.",
 	"",
@@ -481,7 +556,8 @@ for _, instance in ipairs(instances) do
 	local gaps = {}
 
 	for _, field in ipairs({ "instanceID", "lore", "levels", "loreImage" }) do
-		if instance[field] == nil then
+		-- Raids show no range: every raid is level 60.
+		if instance[field] == nil and not (field == "levels" and instance.raid) then
 			gaps[#gaps + 1] = field
 		end
 	end
