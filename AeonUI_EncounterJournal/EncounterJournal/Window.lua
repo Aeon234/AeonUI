@@ -24,6 +24,9 @@ local PORTRAIT_MASK = "Interface/CharacterFrame/TempPortraitAlphaMask"
 local LORE_COLOR = { 0.13, 0.07, 0.01 }
 -- The boss list's padding (top, bottom, left, right) and the space between rows.
 local BOSS_PADDING, BOSS_RIGHT, BOSS_SPACING = 10, 20, 15
+-- A boss row's name: Retail's place and height, or raised and shorter above a level line.
+local NAME_X, NAME_Y, NAME_HEIGHT = 105, -3, 40
+local NAME_Y_WITH_LEVEL, NAME_HEIGHT_WITH_LEVEL = 3, 30
 -- The side tabs by ID: their key and tooltip. Without overview data the first tab shows the abilities, as
 -- Retail's does for an instance with no overview.
 local SIDE_TABS = {
@@ -49,6 +52,7 @@ local ABILITIES_TAB, LOOT_TAB, MODEL_TAB = 1, 2, 3
 ---@field creature Texture Blizzard's cut-out picture
 ---@field portrait Texture the round portrait drawn from the display ID
 ---@field portraitRing Texture
+---@field level FontString the boss's level, under its name
 ---@field boss table? the boss it shows
 
 ---@class AUIEncounterLorePage : Frame
@@ -161,7 +165,15 @@ local function InitializeBossButton(button, boss)
 	-- Blizzard's cut-out picture, else a round portrait from the creature's display ID, else Blizzard's default.
 	local round = boss.portrait == nil and boss.model ~= nil
 
+	local name = button:GetFontString()
+
 	button:SetText(Options.BossName(AUI.JournalData, boss))
+	-- With a level line the name rises into the row's upper part, leaving room beneath it.
+	name:ClearAllPoints()
+	name:SetPoint("LEFT", NAME_X, boss.level and NAME_Y_WITH_LEVEL or NAME_Y)
+	name:SetHeight(boss.level and NAME_HEIGHT_WITH_LEVEL or NAME_HEIGHT)
+	button.level:SetText((TOOLTIP_UNIT_LEVEL or "%s"):format(Options.LevelText(boss.level)))
+	button.level:SetShown(boss.level ~= nil)
 	button.creature:SetTexture(boss.portrait or DEFAULT_BOSS)
 	button.creature:SetShown(not round)
 	button.portrait:SetShown(round)

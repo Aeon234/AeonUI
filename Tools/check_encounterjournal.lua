@@ -228,6 +228,15 @@ Equal("Dire Maul's range spans its wings", Options.LevelText(Dungeon("DireMaul")
 Equal("Stratholme's spans its two", Options.LevelText(Dungeon("Stratholme").levels), "58-60")
 Equal("the Sunken Temple matched under NeedRoll's name", Options.LevelText(Dungeon("SunkenTemple").levels), "50-56")
 Equal("a new boss's display ID filled from NeedRoll", Dungeon("AlcazPrison").wings[1].bosses[1].model ~= nil, true)
+Equal("a boss level from Naowh", Options.LevelText(Dungeon("RagefireChasm").wings[1].bosses[1].level), "16")
+Equal("one Naowh lacks, from ForeverDungeonJournal", Options.LevelText(Dungeon("HallOfThanes").wings[1].bosses[1].level),
+	"16")
+
+for _, wing in ipairs(Dungeon("Deadmines").wings) do
+	for _, boss in ipairs(wing.bosses) do
+		Equal("trash and chests carry no level: " .. boss.name, (boss.trash or boss.chest) and boss.level or nil, nil)
+	end
+end
 
 local direMaul, rowsWithTrash = Dungeon("DireMaul"), 0
 

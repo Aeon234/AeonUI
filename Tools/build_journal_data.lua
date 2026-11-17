@@ -1,7 +1,7 @@
 -- Builds the Encounter Journal's data from the installed Forever journal addons: NaowhForever_DungeonJournal for the
 -- instances, bosses, models, loot, abilities and names; NeedRoll for each dungeon's level range and the creature display
 -- IDs Naowh lacks; ForeverDungeonJournal for each instance's description, and the ranges and display IDs neither of the
--- others has. Each instance Blizzard drew for its own journal takes that journal's button, lore and background
+-- others has. Boss levels come from Naowh, then AeonUI_Maps' dungeon map pins, then ForeverDungeonJournal. Each instance Blizzard drew for its own journal takes that journal's button, lore and background
 -- pictures, checked against an export of the client's interface art. Writes AeonUI_EncounterJournal/Data/Instances.lua,
 -- one Data/Names/<locale>.lua per locale and Data/Missing.md, the list of what the sources lack.
 --
@@ -12,6 +12,7 @@ local ART_EXPORT = (arg[2] or "C:/Games/World of Warcraft/_classic_beta_/Blizzar
 local NAOWH = ADDONS .. "/NaowhForever_DungeonJournal/"
 local FDJ_ROOT = ADDONS .. "/ForeverDungeonJournal/"
 local NEEDROLL = ADDONS .. "/NeedRoll/"
+local MAPS_DATA = "AeonUI_Maps/WorldMap/DungeonData.lua"
 local OUT = "AeonUI_EncounterJournal/Data/"
 local WINDOWS = package.config:sub(1, 1) == "\\"
 
@@ -234,9 +235,57 @@ if listing then
 	listing:close()
 end
 
+-- Boss levels AeonUI_Maps' dungeon map pins carry, by the instance's map ID and the boss's name with only letters and
+-- digits kept.
+local mapLevels = {}
+local maps = {}
+
+Run(MAPS_DATA, "AeonUI", maps)
+
+for instanceID, map in pairs(maps.WorldMapDungeonData()) do
+	local levels = {}
+
+	for _, pins in pairs(map.pins) do
+		for _, pin in ipairs(pins) do
+			if pin.boss and pin.level then
+				levels[Normalize(pin.boss)] = pin.level
+			end
+		end
+	end
+
+	mapLevels[instanceID] = levels
+end
+
+---A boss's level from the first source that has it: Naowh's boss info, AeonUI_Maps' pins, then ForeverDungeonJournal.
 ---@param boss table Naowh's boss
+---@param info table? its Naowh boss info
+---@param dungeon table its Naowh instance
+---@param fdjName string? the instance's ForeverDungeonJournal name
+---@return number[]? level `{ lowest, highest }`
+local function BossLevel(boss, info, dungeon, fdjName)
+	if info and info[INFO_LOW] then
+		return { info[INFO_LOW], info[INFO_HIGH] or info[INFO_LOW] }
+	end
+
+	local key = Normalize(boss.name)
+	local level = dungeon.instance and (mapLevels[dungeon.instance] or {})[key]
+
+	if not level and fdjName then
+		for name, value in pairs((fdj.BOSS_LEVELS or {})[fdjName] or {}) do
+			if Normalize(name) == key then
+				level = tonumber(value)
+			end
+		end
+	end
+
+	return level and { level, level } or nil
+end
+
+---@param boss table Naowh's boss
+---@param dungeon table its Naowh instance
+---@param fdjName string? the instance's ForeverDungeonJournal name
 ---@return table
-local function Boss(boss)
+local function Boss(boss, dungeon, fdjName)
 	local info = boss.npc and naowh.Journal.BossInfo[boss.npc]
 	local out = {}
 
@@ -252,8 +301,11 @@ local function Boss(boss)
 	out.abilities = boss.npc and naowh.Journal.Abilities[boss.npc]
 	out.portrait = not boss.trash and not boss.chest and portraits[(boss.name:lower():gsub("[^%w]", ""))] or nil
 
+	if not boss.trash and not boss.chest then
+		out.level = BossLevel(boss, info, dungeon, fdjName)
+	end
+
 	if info then
-		out.level = info[INFO_LOW] and { info[INFO_LOW], info[INFO_HIGH] }
 		out.kind, out.creatureType, out.title = info[INFO_KIND], info[INFO_TYPE], info[INFO_TITLE]
 	end
 
@@ -270,7 +322,7 @@ for _, dungeon in ipairs(dungeons) do
 		local bosses = {}
 
 		for _, boss in ipairs(wing.bosses) do
-			bosses[#bosses + 1] = Boss(boss)
+			bosses[#bosses + 1] = Boss(boss, dungeon, source and source.name)
 		end
 
 		wings[#wings + 1] = { name = wing.name, bosses = bosses }

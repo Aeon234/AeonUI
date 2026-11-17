@@ -19,23 +19,23 @@ A boss lists each field it lacks: `model` (no creature display ID, so no 3D mode
   - Oggleflint: chance
   - Bazzalan: chance
 - **The Hall of Thanes**: loreImage
-  - Faldrim Anvilmar: portrait, level
-  - Magmatus: portrait, level
-  - Plunder: portrait, level
-  - Durgen Dirgehammer: portrait, level
+  - Faldrim Anvilmar: portrait
+  - Magmatus: portrait
+  - Plunder: portrait
+  - Durgen Dirgehammer: portrait
 - **Wailing Caverns**
   - Deviate Faerie Dragon: portrait, abilities, encounters
 - **The Deadmines**
   - Sneed's Shredder: portrait
   - Miner Johnson: portrait, abilities
 - **Ruins of Lordaeron**: loreImage
-  - Witherfang: portrait, level
-  - The Baron: portrait, level
-  - Viktor the Vile: portrait, level
-  - The Abandoned: portrait, level
-  - Bjork: portrait, level
-  - Rath'mael: portrait, level
-  - Lordaeron Captain: portrait, level
+  - Witherfang: portrait
+  - The Baron: portrait
+  - Viktor the Vile: portrait
+  - The Abandoned: portrait
+  - Bjork: portrait
+  - Rath'mael: portrait
+  - Lordaeron Captain: portrait
 - **Shadowfang Keep**
   - Rethilgore: portrait
   - Razorclaw the Butcher: portrait, abilities
@@ -58,10 +58,10 @@ A boss lists each field it lacks: `model` (no creature display ID, so no 3D mode
   - Dextren Ward: portrait, chance
   - Bruegal Ironknuckle: portrait, encounters
 - **Excavation Site: Wetlands**: loreImage
-  - Saltspine: portrait, level
-  - Shadetooth: portrait, level
+  - Saltspine: portrait
+  - Shadetooth: portrait
   - Highland Horror: portrait, loot, chance
-  - Relic Guardian: portrait, level
+  - Relic Guardian: portrait
 - **Gnomeregan**
   - Grubbis: abilities
   - Dark Iron Ambassador: portrait, encounters
@@ -72,15 +72,14 @@ A boss lists each field it lacks: `model` (no creature display ID, so no 3D mode
   - Razorfen Spearhide: portrait, encounters
   - Roogug: chance
 - **City of Dalaran**: loreImage
-  - Atrexis the Grave Knight: portrait, level
-  - Arcane Anomaly: portrait, level
-  - Fel Ancient: portrait, level
-  - Unstable Sentinel: portrait, level
-  - Shade of the Archmage: portrait, level
+  - Atrexis the Grave Knight: portrait
+  - Arcane Anomaly: portrait
+  - Fel Ancient: portrait
+  - Unstable Sentinel: portrait
+  - Shade of the Archmage: portrait
   - Lyn the Ignored: portrait, level
   - Mana Wraith: portrait, loot, chance, level
-  - Mana Devourer: level
-  - Arcanic Enigma: portrait, level
+  - Arcanic Enigma: portrait
 - **Scarlet Monastery - Graveyard**
   - Azshir the Sleepless: portrait, encounters
   - Fallen Champion: portrait, encounters
@@ -107,13 +106,13 @@ A boss lists each field it lacks: `model` (no creature display ID, so no 3D mode
   - Eric "The Swift": model, encounters
   - Olaf: encounters
 - **Krol'dok Stronghold**: loreImage
-  - Slavecrusher Grox: portrait, chance, level
-  - Twilight Commander Zarmok: portrait, chance, level
-  - War Handler Ashka: portrait, chance, level
-  - Nar'gurk: portrait, chance, level
-  - Overlord Mugg: portrait, chance, level
-  - Kroog: portrait, encounters, chance, level
-  - Bossman Toof: portrait, encounters, chance, level
+  - Slavecrusher Grox: portrait, chance
+  - Twilight Commander Zarmok: portrait, chance
+  - War Handler Ashka: portrait, chance
+  - Nar'gurk: portrait, chance
+  - Overlord Mugg: portrait, chance
+  - Kroog: portrait, encounters, chance
+  - Bossman Toof: portrait, encounters, chance
 - **Zul'Farrak**
   - Theka the Martyr: chance
   - Nekrum Gutchewer: chance
@@ -132,14 +131,14 @@ A boss lists each field it lacks: `model` (no creature display ID, so no 3D mode
   - Ogom the Wretched: portrait, encounters
   - Morphaz: portrait
   - Hazzas: portrait
-  - Avatar of Hakkar: abilities, level
+  - Avatar of Hakkar: abilities
   - Spawn of Hakkar: portrait, encounters
 - **Alcaz Prison**: loreImage
-  - Overseer Wrex: portrait, chance, level
-  - Tidemistress Ca'zass: portrait, chance, level
-  - Katerina the Cleaner: portrait, chance, level
-  - The Questioner: portrait, chance, level
-  - Blazeroar: portrait, chance, level
+  - Overseer Wrex: portrait, chance
+  - Tidemistress Ca'zass: portrait, chance
+  - Katerina the Cleaner: portrait, chance
+  - The Questioner: portrait, chance
+  - Blazeroar: portrait, chance
 - **Blackrock Depths**
   - Anub'shiah: encounters
   - Eviscerator: encounters
@@ -175,7 +174,7 @@ A boss lists each field it lacks: `model` (no creature display ID, so no 3D mode
 - **Stratholme**: lore, ForeverDungeonJournal entry
   - Cannon Master Willey: portrait
   - Archivist Galford: portrait
-  - Balnazzar: abilities, chance, level
+  - Balnazzar: abilities, chance
   - Skul: portrait
   - Stonespine: portrait
   - Malor the Zealous: portrait, chance
@@ -189,27 +188,27 @@ A boss lists each field it lacks: `model` (no creature display ID, so no 3D mode
   - Jed Runewatcher: portrait, encounters
   - Lord Valthalak: portrait
 - **Blackmaw Hold**: loreImage
-  - Withermaw: portrait, chance, level
-  - Impaan the Imprisoner: portrait, chance, level
-  - Elder Shaman Bloodmane: portrait, chance, level
-  - Bonesnout the Unbroken: portrait, chance, level
-  - Varrox Bleakhoof: portrait, chance, level
-  - Blackmaw Behemoth: portrait, abilities, chance, level
-  - Unbound Spirit: portrait, chance, level
-  - Moontouched Wanderer: portrait, encounters, chance, level
-  - Gortek the Apprentice: portrait, abilities, encounters, chance, level
-  - Tunnelweb Matriarch: portrait, encounters, chance, level
+  - Withermaw: portrait, chance
+  - Impaan the Imprisoner: portrait, chance
+  - Elder Shaman Bloodmane: portrait, chance
+  - Bonesnout the Unbroken: portrait, chance
+  - Varrox Bleakhoof: portrait, chance
+  - Blackmaw Behemoth: portrait, abilities, chance
+  - Unbound Spirit: portrait, chance
+  - Moontouched Wanderer: portrait, encounters, chance
+  - Gortek the Apprentice: portrait, abilities, encounters, chance
+  - Tunnelweb Matriarch: portrait, encounters, chance
 - **Shaper's Terrace**: loreImage
-  - Titanosaur: portrait, chance, level
-  - Venomridge: portrait, chance, level
-  - Thunderhoof: portrait, chance, level
-  - Direhorn Matriarch: portrait, chance, level
-  - Cinder: portrait, chance, level
-  - Bolt: portrait, chance, level
-  - Snowtalon: portrait, chance, level
-  - Vitrix: portrait, chance, level
-  - Izha'Rel and Tor'Rel: portrait, chance, level
-  - Nanaya: portrait, chance, level
+  - Titanosaur: portrait, chance
+  - Venomridge: portrait, chance
+  - Thunderhoof: portrait, chance
+  - Direhorn Matriarch: portrait, chance
+  - Cinder: portrait, chance
+  - Bolt: portrait, chance
+  - Snowtalon: portrait, chance
+  - Vitrix: portrait, chance
+  - Izha'Rel and Tor'Rel: portrait, chance
+  - Nanaya: portrait, chance
 - **Onyxia's Lair** (raid, 40): lore, loreImage, ForeverDungeonJournal entry
   - Onyxia: loot, chance
 - **The Barrow Deeps** (raid, 10): instanceID, lore, loreImage, picture, ForeverDungeonJournal entry
@@ -236,7 +235,7 @@ A boss lists each field it lacks: `model` (no creature display ID, so no 3D mode
   - Nythus the Dreambound: model, portrait, abilities, encounters, loot, chance, level
   - The Wild King: model, portrait, abilities, encounters, loot, chance, level
 
-33 of 35 instances and 187 rows lack something.
+33 of 35 instances and 186 rows lack something.
 
 ## Translations
 
