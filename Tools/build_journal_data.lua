@@ -1,10 +1,13 @@
 -- Builds the Encounter Journal's data from the installed Forever journal addons: NaowhForever_DungeonJournal for the
 -- instances, bosses, models, loot, abilities and names, and ForeverDungeonJournal for each instance's level range and
--- description. Writes AeonUI_EncounterJournal/Data/Instances.lua, one Data/Names/<locale>.lua per locale and
--- Data/Missing.md, the list of what the sources lack.
+-- description. Each instance Blizzard drew for its own journal takes that journal's button, lore and background
+-- pictures, checked against an export of the client's interface art. Writes AeonUI_EncounterJournal/Data/Instances.lua,
+-- one Data/Names/<locale>.lua per locale and Data/Missing.md, the list of what the sources lack.
 --
--- Usage, from the repository root (Lua 5.1): lua Tools/build_journal_data.lua [AddOns folder]
+-- Usage, from the repository root (Lua 5.1): lua Tools/build_journal_data.lua [AddOns folder] [art export folder]
 local ADDONS = (arg[1] or "C:/Games/World of Warcraft/_forever_/Interface/AddOns"):gsub("\\", "/"):gsub("/$", "")
+local ART_EXPORT = (arg[2] or "C:/Games/World of Warcraft/_classic_beta_/BlizzardInterfaceArt/Interface/ENCOUNTERJOURNAL")
+	:gsub("\\", "/"):gsub("/$", "")
 local NAOWH = ADDONS .. "/NaowhForever_DungeonJournal/"
 local FDJ_ROOT = ADDONS .. "/ForeverDungeonJournal/"
 local OUT = "AeonUI_EncounterJournal/Data/"
@@ -13,10 +16,44 @@ local LOCALES = { "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ruRU"
 -- ForeverDungeonJournal has no Mexican Spanish; its Spanish stands in, as the client does for missing esMX strings.
 local FDJ_LOCALE = { esMX = "esES" }
 
-local BOSS_KEYS = { "npc", "name", "model", "level", "kind", "creatureType", "title", "rare", "optional", "quest",
+local BOSS_KEYS = { "npc", "name", "model", "portrait", "level", "kind", "creatureType", "title", "rare", "optional", "quest",
 	"trash", "chest", "encounters", "abilities", "loot", "chance" }
 local INSTANCE_KEYS = { "key", "name", "instanceID", "raid", "new", "closed", "note", "levels", "zone", "area",
-	"territory", "entrance", "art", "lore", "wings" }
+	"territory", "entrance", "button", "art", "loreImage", "background", "lore", "wings" }
+
+-- The name each instance's pictures carry in Blizzard's journal (`UI-EJ-DUNGEONBUTTON-<name>`, `UI-EJ-LOREBG-<name>`,
+-- `UI-EJ-BACKGROUND-<name>`), by Naowh's key; BUTTON_NAMES holds the buttons named differently.
+local BLIZZARD_NAMES = {
+	RagefireChasm = "RagefireChasm", Deadmines = "Deadmines", WailingCaverns = "WailingCaverns",
+	ShadowfangKeep = "ShadowfangKeep", BlackfathomDeeps = "BlackfathomDeeps", Stockade = "TheStockade",
+	Gnomeregan = "Gnomeregan", RazorfenKraul = "RazorfenKraul", ScarletMonasteryGraveyard = "ScarletMonastery",
+	ScarletMonasteryLibrary = "ScarletMonastery", ScarletMonasteryArmory = "ScarletMonastery",
+	ScarletMonasteryCathedral = "ScarletMonastery", RazorfenDowns = "RazorfenDowns", Uldaman = "Uldaman",
+	ZulFarrak = "ZulFarrak", Maraudon = "Maraudon", SunkenTemple = "SunkenTemple", BlackrockDepths = "BlackrockDepths",
+	LowerBlackrockSpire = "BlackrockSpire", UpperBlackrockSpire = "UpperBlackrockSpire", DireMaul = "DireMaul",
+	Scholomance = "Scholomance", Stratholme = "Stratholme", OnyxiasLair = "OnyxiasLair",
+}
+local BUTTON_NAMES = { OnyxiasLair = "Onyxia" }
+local ART_PATH = "Interface/EncounterJournal/"
+
+---@param prefix string the picture's kind, as `UI-EJ-DUNGEONBUTTON-`
+---@param name string?
+---@return string? path the client path, when the export has the file
+local function Picture(prefix, name)
+	if not name then
+		return nil
+	end
+
+	local file = io.open(ART_EXPORT .. "/" .. prefix .. name .. ".blp", "rb")
+
+	if not file then
+		return nil
+	end
+
+	file:close()
+
+	return ART_PATH .. prefix .. name
+end
 
 ---@param path string
 ---@return string
@@ -107,6 +144,25 @@ end
 -- Assembly -------------------------------------------------------------------------------------------------------------
 
 local INFO_LOW, INFO_HIGH, INFO_KIND, INFO_TYPE, INFO_TITLE = 1, 2, 3, 4, 5
+local PORTRAIT_PREFIX = "UI-EJ-BOSS-"
+
+-- Blizzard's boss portraits by name with only letters and digits kept, since the files spell names inconsistently
+-- (`UI-EJ-BOSS-EdwinVancleef`, `UI-EJ-BOSS-Lady Anacondra`).
+local portraits = {}
+local windows = package.config:sub(1, 1) == "\\"
+local listing = io.popen(windows and ('dir /b "%s"'):format(ART_EXPORT:gsub("/", "\\")) or ('ls "%s"'):format(ART_EXPORT))
+
+for file in (listing and listing:read("*a") or ""):gmatch("[^\r\n]+") do
+	local name = file:match("^" .. PORTRAIT_PREFIX:gsub("%-", "%%-") .. "(.+)%.[bB][lL][pP]$")
+
+	if name and name ~= "Default" then
+		portraits[(name:lower():gsub("[^%w]", ""))] = ART_PATH .. PORTRAIT_PREFIX .. name
+	end
+end
+
+if listing then
+	listing:close()
+end
 
 ---@param boss table Naowh's boss
 ---@return table
@@ -120,6 +176,7 @@ local function Boss(boss)
 	end
 
 	out.abilities = boss.npc and naowh.Journal.Abilities[boss.npc]
+	out.portrait = not boss.trash and not boss.chest and portraits[(boss.name:lower():gsub("[^%w]", ""))] or nil
 
 	if info then
 		out.level = info[INFO_LOW] and { info[INFO_LOW], info[INFO_HIGH] }
@@ -158,7 +215,10 @@ for _, dungeon in ipairs(dungeons) do
 		area = dungeon.area,
 		territory = dungeon.territory,
 		entrance = dungeon.entrance,
+		button = Picture("UI-EJ-DUNGEONBUTTON-", BUTTON_NAMES[dungeon.key] or BLIZZARD_NAMES[dungeon.key]),
 		art = naowh.Journal.DungeonArt[dungeon.key],
+		loreImage = Picture("UI-EJ-LOREBG-", BLIZZARD_NAMES[dungeon.key]),
+		background = Picture("UI-EJ-BACKGROUND-", BLIZZARD_NAMES[dungeon.key]),
 		lore = source and source.entry.description,
 		wings = wings,
 		fdjName = source and source.name,
@@ -404,10 +464,12 @@ local report = {
 	"## By instance (English)",
 	"",
 	"An instance lists each field it lacks: `instanceID` (the game's instance ID), `lore` (its description), "
-		.. "`levels` (its level range), `art` (a picture behind its page header), and `ForeverDungeonJournal entry` "
-		.. "when that addon has no entry under its name.",
+		.. "`levels` (its level range), `picture` (neither Blizzard's button nor a loading screen, so the button shows "
+		.. "Blizzard's default), `loreImage` (Blizzard's lore picture, so the page shows its default), and "
+		.. "`ForeverDungeonJournal entry` when that addon has no entry under its name.",
 	"",
-	"A boss lists each field it lacks: `model` (no creature display ID, so no portrait or model), `abilities`, "
+	"A boss lists each field it lacks: `model` (no creature display ID, so no 3D model), `portrait` (no Blizzard boss "
+		.. "picture, so its row shows the default), `abilities`, "
 		.. "`encounters` (no kill tracking), `loot`, `chance` (no drop chances), `level`. Trash and chest rows are "
 		.. "checked for loot only.",
 	"",
@@ -418,10 +480,14 @@ local totals = { instances = 0, bosses = 0 }
 for _, instance in ipairs(instances) do
 	local gaps = {}
 
-	for _, field in ipairs({ "instanceID", "lore", "levels", "art" }) do
+	for _, field in ipairs({ "instanceID", "lore", "levels", "loreImage" }) do
 		if instance[field] == nil then
 			gaps[#gaps + 1] = field
 		end
+	end
+
+	if not instance.button and not instance.art then
+		gaps[#gaps + 1] = "picture"
 	end
 
 	if not instance.fdjName then
@@ -434,7 +500,7 @@ for _, instance in ipairs(instances) do
 		for _, boss in ipairs(wing.bosses) do
 			local lacks = {}
 			local fields = (boss.trash or boss.chest) and { "loot" }
-				or { "model", "abilities", "encounters", "loot", "chance", "level" }
+				or { "model", "portrait", "abilities", "encounters", "loot", "chance", "level" }
 
 			for _, field in ipairs(fields) do
 				if boss[field] == nil then
