@@ -55,6 +55,45 @@ function Options.Bosses(instance)
 	return list
 end
 
+---@param boss table
+---@return table[] rows the boss's loot, one row per item: `{ itemID = number }`
+function Options.BossLoot(boss)
+	local rows = {}
+
+	for index, itemID in ipairs(boss.loot or {}) do
+		rows[index] = { itemID = itemID }
+	end
+
+	return rows
+end
+
+---@param instance table
+---@return table[] rows the instance's loot from its bosses and chests, each item once in first-seen order, with the
+---bosses that drop it: `{ itemID = number, bosses = table[] }`
+function Options.InstanceLoot(instance)
+	local rows, byItem = {}, {}
+
+	for _, wing in ipairs(instance.wings) do
+		for _, boss in ipairs(wing.bosses) do
+			if not boss.trash then
+				for _, itemID in ipairs(boss.loot or {}) do
+					local row = byItem[itemID]
+
+					if not row then
+						row = { itemID = itemID, bosses = {} }
+						byItem[itemID] = row
+						rows[#rows + 1] = row
+					end
+
+					row.bosses[#row.bosses + 1] = boss
+				end
+			end
+		end
+	end
+
+	return rows
+end
+
 ---Places the ability headers top to bottom: each below the previous one by its height and the gap, or by its height,
 ---its description and the description's gap while expanded.
 ---@param headers { height: number, description: number? }[] each header's height and, while expanded, its description's

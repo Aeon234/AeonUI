@@ -281,6 +281,96 @@
 		</Layers>
 	</Frame>
 
+	<Texture name="AeonUIEncounterDungeonLootFrame" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="369" y="64" />
+		<TexCoords left="0.00195313" right="0.72265625" top="0.52441406" bottom="0.58691406" />
+	</Texture>
+	<Texture name="AeonUIEncounterLootFrame" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="321" y="45" />
+		<TexCoords left="0.00195313" right="0.62890625" top="0.61816406" bottom="0.66210938" />
+	</Texture>
+
+	<Button name="AeonUIEncounterItemTemplate" registerForClicks="LeftButtonUp, RightButtonUp" virtual="true">
+		<Size x="321" y="45" />
+		<Layers>
+			<Layer level="BACKGROUND">
+				<Texture parentKey="icon">
+					<Size x="42" y="42" />
+					<Anchors>
+						<Anchor point="TOPLEFT" x="2" y="-2" />
+					</Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="BORDER">
+				<Texture parentKey="bossFrame" inherits="AeonUIEncounterDungeonLootFrame">
+					<Anchors>
+						<Anchor point="LEFT" />
+					</Anchors>
+				</Texture>
+				<Texture parentKey="bosslessFrame" inherits="AeonUIEncounterLootFrame">
+					<Anchors>
+						<Anchor point="LEFT" />
+					</Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="OVERLAY">
+				<FontString parentKey="name" inherits="GameFontNormalMed3" justifyH="LEFT">
+					<Size x="250" y="12" />
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeKey="$parent.icon" relativePoint="TOPRIGHT" x="7" y="-7" />
+					</Anchors>
+				</FontString>
+				<FontString parentKey="armorType" inherits="GameFontBlack" justifyH="RIGHT">
+					<Size x="0" y="12" />
+					<Anchors>
+						<Anchor point="BOTTOMRIGHT" relativeKey="$parent.name" relativePoint="TOPLEFT" x="264" y="-30" />
+					</Anchors>
+					<Color r="0.25" g="0.1484375" b="0.02" a="1" />
+				</FontString>
+				<FontString parentKey="slot" inherits="GameFontBlack" justifyH="LEFT">
+					<Size x="0" y="12" />
+					<Anchors>
+						<Anchor point="BOTTOMLEFT" relativeKey="$parent.icon" relativePoint="BOTTOMRIGHT" x="7" y="5" />
+						<Anchor point="BOTTOMRIGHT" relativeKey="$parent.armorType" relativePoint="BOTTOMLEFT" x="-15" y="0" />
+					</Anchors>
+					<Color r="0.25" g="0.1484375" b="0.02" a="1" />
+				</FontString>
+				<FontString parentKey="boss" inherits="GameFontBlack" justifyH="LEFT">
+					<Size x="0" y="12" />
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeKey="$parent.icon" relativePoint="BOTTOMLEFT" x="0" y="-3" />
+					</Anchors>
+					<Color r="0.25" g="0.1484375" b="0.02" a="1" />
+				</FontString>
+			</Layer>
+			<Layer level="OVERLAY" textureSubLevel="1">
+				<Texture parentKey="IconBorder" file="Interface\Common\WhiteIconFrame" hidden="true">
+					<Size x="37" y="37" />
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeKey="$parent.icon" />
+						<Anchor point="BOTTOMRIGHT" relativeKey="$parent.icon" />
+					</Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="OVERLAY" textureSubLevel="2">
+				<Texture parentKey="IconOverlay" hidden="true">
+					<Size x="37" y="37" />
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeKey="$parent.icon" />
+						<Anchor point="BOTTOMRIGHT" relativeKey="$parent.icon" />
+					</Anchors>
+				</Texture>
+				<Texture parentKey="IconOverlay2" hidden="true">
+					<Size x="37" y="37" />
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeKey="$parent.icon" />
+						<Anchor point="BOTTOMRIGHT" relativeKey="$parent.icon" />
+					</Anchors>
+				</Texture>
+			</Layer>
+		</Layers>
+	</Button>
+
 	<Button name="AeonUIEncounterBossButtonTemplate" virtual="true">
 		<Size x="325" y="55" />
 		<Layers>
@@ -623,6 +713,26 @@
 									</Frame>
 								</ScrollChild>
 							</ScrollFrame>
+							<Frame parentKey="LootContainer" frameStrata="HIGH" hidden="true">
+								<Size x="345" y="382" />
+								<Anchors>
+									<Anchor point="BOTTOMRIGHT" x="-5" y="1" />
+								</Anchors>
+								<Frames>
+									<Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+										<Size x="345" y="382" />
+										<Anchors>
+											<Anchor point="BOTTOMRIGHT" x="-20" y="1" />
+										</Anchors>
+									</Frame>
+									<EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="5" y="-5" />
+											<Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="5" y="5" />
+										</Anchors>
+									</EventFrame>
+								</Frames>
+							</Frame>
 							<Frame parentKey="BossesScrollBox" inherits="WowScrollBoxList">
 								<Size x="338" y="382" />
 								<Anchors>
@@ -653,6 +763,7 @@
 	</Frame>
 
 	<Script file="Abilities.lua" />
+	<Script file="Loot.lua" />
 	<Script file="Window.lua" />
 	<Script file="EncounterJournal.lua" />
 </Ui>

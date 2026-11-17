@@ -3,6 +3,7 @@ local AUI = select(2, ...)
 local L = AUI.L
 local Options = AUI.EncounterJournalOptions
 local Abilities = AUI.EncounterJournalAbilities
+local Loot = AUI.EncounterJournalLoot
 
 local FRAME_NAME = "AeonUIEncounterJournal"
 local PORTRAIT = [[Interface\EncounterJournal\UI-EJ-PortraitIcon]]
@@ -28,7 +29,7 @@ local SIDE_TABS = {
 	{ key = "lootTab", tooltip = LOOT_NOUN },
 	{ key = "modelTab", tooltip = MODEL },
 }
-local ABILITIES_TAB = 1
+local ABILITIES_TAB, LOOT_TAB = 1, 2
 
 ---@class AUIEncounterInstanceButton : Button
 ---@field name FontString
@@ -70,6 +71,7 @@ local ABILITIES_TAB = 1
 ---@field lootTab AUIEncounterSideTab
 ---@field modelTab AUIEncounterSideTab
 ---@field detailsScroll AUIEncounterDetails
+---@field LootContainer AUIEncounterLootContainer
 ---@field instanceTitle FontString
 ---@field instanceButton AUIEncounterInstanceIcon
 ---@field BossesScrollBox WowScrollBoxList
@@ -263,6 +265,10 @@ function Window:Create()
 		SetSideTabEnabled(tab, id == ABILITIES_TAB)
 	end
 
+	Loot:Setup(info.LootContainer)
+	Loot.openBoss = function(boss)
+		self:OpenBoss(boss)
+	end
 	info.detailsScroll:SetScript("OnShow", function()
 		Abilities:Follow(true)
 	end)
@@ -315,13 +321,15 @@ function Window:OpenInstance(instance, noButton)
 		Abilities:Reset()
 	end
 
+	local loot = Options.InstanceLoot(instance)
+
 	self.instance = instance
 	self.boss = nil
 	frame.instanceSelect:Hide()
 	encounter:Show()
-	lore:Show()
-	info.encounterTitle:Hide()
-	info.rightShadow:Hide()
+	SetSideTabEnabled(info.abilitiesTab, true)
+	SetSideTabEnabled(info.lootTab, #loot > 0)
+	Loot:Show(loot, false)
 	self:SetSideTab(self.sideTab)
 
 	lore.title:SetText(name)
@@ -357,15 +365,18 @@ function Window:OpenBoss(boss)
 		return
 	end
 
+	local loot = Options.BossLoot(boss)
+	local hasAbilities = boss.abilities ~= nil and #boss.abilities > 0
+
 	NavBar_OpenTo(frame.navBar, (self.instance --[[@as table]]).key)
 	self.boss = boss
-	frame.encounter.instance:Hide()
 	info.encounterTitle:SetText(Options.BossName(AUI.JournalData, boss))
-	info.encounterTitle:Show()
-	info.rightShadow:Show()
+	SetSideTabEnabled(info.abilitiesTab, hasAbilities)
+	SetSideTabEnabled(info.lootTab, #loot > 0)
 	Abilities:Show(info.detailsScroll.child, boss)
+	Loot:Show(loot, true)
 	info.BossesScrollBox:ForEachFrame(InitializeBossButton)
-	self:SetSideTab(self.sideTab)
+	self:SetSideTab(hasAbilities and self.sideTab or LOOT_TAB)
 
 	NavBar_AddButton(frame.navBar, {
 		id = boss,
@@ -377,12 +388,30 @@ function Window:OpenBoss(boss)
 	})
 end
 
----Selects a side tab: its icon and highlight, and its content while a boss is shown.
+---Selects a side tab, or the first enabled one when it is disabled, and shows its content: on a boss the abilities or
+---its loot, on the instance page the lore or every boss's loot.
 ---@param id integer a `SIDE_TABS` index
 function Window:SetSideTab(id)
-	local info = (self.frame --[[@as AUIEncounterJournalFrame]]).encounter.info
+	local encounter = (self.frame --[[@as AUIEncounterJournalFrame]]).encounter
+	local info = encounter.info
+
+	if not info[SIDE_TABS[id].key]:IsEnabled() then
+		for index, data in ipairs(SIDE_TABS) do
+			if info[data.key]:IsEnabled() then
+				id = index
+
+				break
+			end
+		end
+	end
+
+	local onBoss, onLoot = self.boss ~= nil, id == LOOT_TAB
 
 	self.sideTab = id
+	encounter.instance:SetShown(not onBoss and not onLoot)
+	info.encounterTitle:SetShown(onBoss and not onLoot)
+	info.rightShadow:SetShown(onBoss or onLoot)
+	info.LootContainer:SetShown(onLoot)
 
 	for index, data in ipairs(SIDE_TABS) do
 		local tab = info[data.key]
@@ -397,7 +426,7 @@ function Window:SetSideTab(id)
 		end
 	end
 
-	info.detailsScroll:SetShown(self.boss ~= nil and id == ABILITIES_TAB)
+	info.detailsScroll:SetShown(onBoss and id == ABILITIES_TAB)
 end
 
 ---@return boolean

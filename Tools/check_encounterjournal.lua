@@ -214,6 +214,36 @@ Equal("white spell names turn dark", Options.AbilityText("Casts |cffffffffFireba
 	"Casts Fireball at |cffff0000you|r.")
 Equal("a boss's abilities are spell IDs", type(Dungeon("BlackfathomDeeps").wings[1].bosses[1].abilities[1]), "number")
 
+-- Loot ----------------------------------------------------------------------------------------------------
+
+local fixture = { wings = {
+	{ bosses = {
+		{ name = "First", loot = { 1, 2 } },
+		{ name = "Second", loot = { 2, 3 } },
+		{ name = "Trash", trash = true, loot = { 4 } },
+	} },
+	{ bosses = {
+		{ name = "Third", loot = { 2 } },
+		{ name = "Tribute", chest = 99, loot = { 5 } },
+		{ name = "Lootless" },
+	} },
+} }
+
+local instanceLoot = Options.InstanceLoot(fixture)
+local itemOrder = {}
+
+for index, row in ipairs(instanceLoot) do
+	itemOrder[index] = row.itemID
+end
+
+Equal("instance loot: each item once, first-seen order, no trash", table.concat(itemOrder, " "), "1 2 3 5")
+Equal("an item shared by three bosses lists them in order", instanceLoot[2].bosses[1].name .. " "
+	.. instanceLoot[2].bosses[2].name .. " " .. instanceLoot[2].bosses[3].name, "First Second Third")
+Equal("a chest is a source", instanceLoot[4].bosses[1].name, "Tribute")
+Equal("a boss's own loot keeps its order", Options.BossLoot(fixture.wings[1].bosses[2])[2].itemID, 3)
+Equal("a boss without loot has none", #Options.BossLoot(fixture.wings[2].bosses[3]), 0)
+Equal("every data loot row resolves", #Options.InstanceLoot(Dungeon("Deadmines")) > 0, true)
+
 Data.names = nil
 
 -- Settings ------------------------------------------------------------------------------------------------
