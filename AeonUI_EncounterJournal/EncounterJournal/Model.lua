@@ -36,6 +36,23 @@ local function CameraInfo(targetZ, zoom, minZoom, maxZoom)
 	}
 end
 
+---An actor description shaped as the client's `UIModelSceneActorInfo`: the creature standing at the scene's origin,
+---facing the camera, as a model scene's own creature actor is placed.
+---@return table
+local function ActorInfo()
+	return {
+		modelActorID = 0,
+		scriptTag = "creature",
+		position = CreateVector3D(0, 0, 0),
+		yaw = 0,
+		pitch = 0,
+		roll = 0,
+		useCenterForOriginX = false,
+		useCenterForOriginY = false,
+		useCenterForOriginZ = false,
+	}
+end
+
 ---@param camera table an orbit camera
 ---@param info table from `CameraInfo`
 local function Apply(camera, info)
@@ -121,7 +138,9 @@ function Model:Show(boss)
 	local actor = self.actor
 
 	if not actor then
+		-- As the client's own scene actors are made: placed and shown from their description, then given a model.
 		actor = scene:AcquireActor() --[[@as table]]
+		scene:InitializeActor(actor, ActorInfo())
 		actor:SetOnModelLoadedCallback(Fit)
 		self.actor = actor
 		local camera = CameraRegistry:CreateCameraByType(CAMERA_TYPE)
