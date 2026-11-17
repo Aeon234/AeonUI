@@ -113,6 +113,10 @@ function Model:Setup(scene, button)
 	self.scene, self.button = scene, button
 	button:SetScript("OnEnter", OnButtonEnter)
 	button:SetScript("OnLeave", GameTooltip_Hide)
+	-- Above the scene and its paper frame, as Retail's button lifts itself two levels over their shared parent.
+	button:SetScript("OnShow", function()
+		button:SetFrameLevel(scene:GetFrameLevel() + 1)
+	end)
 	button:Disable()
 end
 
