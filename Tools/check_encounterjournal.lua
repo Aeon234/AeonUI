@@ -148,7 +148,49 @@ Equal("every drop chance matches its loot", table.concat(mismatched, ", "), "")
 Equal("each tab's instances", #Options.Instances(Data, "DUNGEONS") .. " " .. #Options.Instances(Data, "RAIDS"),
 	dungeons .. " " .. raids)
 Equal("raids carry their size", Options.Instances(Data, "RAIDS")[1].raid > 0, true)
-Equal("the first dungeon keeps the data's order", Options.Instances(Data, "DUNGEONS")[1].key, Data.instances[1].key)
+
+local dungeonsByLevel, previous = Options.Instances(Data, "DUNGEONS"), nil
+
+for _, instance in ipairs(dungeonsByLevel) do
+	Equal("every dungeon has a level range: " .. instance.key, type(instance.levels), "table")
+
+	if previous then
+		local a, b = previous.levels, instance.levels
+
+		Equal("dungeons ascend by lowest, then highest level: " .. instance.key,
+			a[1] < b[1] or a[1] == b[1] and a[2] <= b[2], true)
+	end
+
+	previous = instance
+end
+
+local raidsByName = Options.Instances(Data, "RAIDS")
+
+for index = 2, #raidsByName do
+	Equal("raids ascend by name", raidsByName[index - 1].name < raidsByName[index].name, true)
+end
+
+for _, raid in ipairs(raidsByName) do
+	Equal("a raid shows no range: " .. raid.key, raid.levels, nil)
+end
+
+local levelData = { instances = {
+	{ key = "c", name = "Charlie", levels = { 20, 30 }, wings = {} },
+	{ key = "a", name = "Alpha", levels = { 20, 25 }, wings = {} },
+	{ key = "b", name = "Bravo", levels = { 15, 30 }, wings = {} },
+	{ key = "d", name = "Delta", wings = {} },
+	{ key = "e", name = "Echo", levels = { 20, 25 }, wings = {} },
+} }
+local order = {}
+
+for index, instance in ipairs(Options.Instances(levelData, "DUNGEONS")) do
+	order[index] = instance.key
+end
+
+Equal("ties fall to the highest level, then the name; no range last", table.concat(order, " "), "b a e c d")
+Equal("a range's text", Options.LevelText({ 13, 18 }), "13-18")
+Equal("a single level's text", Options.LevelText({ 60, 60 }), "60")
+Equal("no range, no text", Options.LevelText(nil), "")
 Equal("English names without a locale table", Options.InstanceName(Data, Data.instances[1]), Data.instances[1].name)
 
 locale = "deDE"
@@ -181,6 +223,11 @@ local function Dungeon(key)
 		end
 	end
 end
+
+Equal("Dire Maul's range spans its wings", Options.LevelText(Dungeon("DireMaul").levels), "55-60")
+Equal("Stratholme's spans its two", Options.LevelText(Dungeon("Stratholme").levels), "58-60")
+Equal("the Sunken Temple matched under NeedRoll's name", Options.LevelText(Dungeon("SunkenTemple").levels), "50-56")
+Equal("a new boss's display ID filled from NeedRoll", Dungeon("AlcazPrison").wings[1].bosses[1].model ~= nil, true)
 
 local direMaul, rowsWithTrash = Dungeon("DireMaul"), 0
 

@@ -36,6 +36,7 @@ local ABILITIES_TAB, LOOT_TAB, MODEL_TAB = 1, 2, 3
 ---@class AUIEncounterInstanceButton : Button
 ---@field name FontString
 ---@field bgImage Texture
+---@field range FontString the level range
 ---@field instance table? the instance it opens
 
 ---@class AUIEncounterInstanceSelect : Frame
@@ -45,7 +46,9 @@ local ABILITIES_TAB, LOOT_TAB, MODEL_TAB = 1, 2, 3
 ---@field ScrollBar EventFrame
 
 ---@class AUIEncounterBossButton : Button
----@field creature Texture
+---@field creature Texture Blizzard's cut-out picture
+---@field portrait Texture the round portrait drawn from the display ID
+---@field portraitRing Texture
 ---@field boss table? the boss it shows
 
 ---@class AUIEncounterLorePage : Frame
@@ -139,6 +142,8 @@ end
 ---@param instance table
 local function InitializeButton(button, instance)
 	button.name:SetText(Options.InstanceName(AUI.JournalData, instance))
+	button.range:SetText(Options.LevelText(instance.levels))
+	button.range:SetShown(instance.levels ~= nil)
 	SetPicture(button.bgImage, instance)
 	button.instance = instance
 	button:SetScript("OnClick", OnInstanceClick)
@@ -153,8 +158,19 @@ end
 ---@param button AUIEncounterBossButton
 ---@param boss table
 local function InitializeBossButton(button, boss)
+	-- Blizzard's cut-out picture, else a round portrait from the creature's display ID, else Blizzard's default.
+	local round = boss.portrait == nil and boss.model ~= nil
+
 	button:SetText(Options.BossName(AUI.JournalData, boss))
 	button.creature:SetTexture(boss.portrait or DEFAULT_BOSS)
+	button.creature:SetShown(not round)
+	button.portrait:SetShown(round)
+	button.portraitRing:SetShown(round)
+
+	if round then
+		SetPortraitTextureFromCreatureDisplayID(button.portrait, boss.model)
+	end
+
 	button.boss = boss
 	button:SetScript("OnClick", OnBossClick)
 

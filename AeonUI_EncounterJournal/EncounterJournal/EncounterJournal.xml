@@ -498,6 +498,28 @@
 						<Anchor point="TOPLEFT" x="-4" y="13" />
 					</Anchors>
 				</Texture>
+				<Texture parentKey="portrait" hidden="true">
+					<Size x="40" y="40" />
+					<Anchors>
+						<Anchor point="CENTER" relativePoint="LEFT" x="52" y="0" />
+					</Anchors>
+				</Texture>
+				<MaskTexture parentKey="portraitMask" file="Interface\CharacterFrame\TempPortraitAlphaMask" hWrapMode="CLAMPTOBLACKADDITIVE" vWrapMode="CLAMPTOBLACKADDITIVE">
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeKey="$parent.portrait" />
+						<Anchor point="BOTTOMRIGHT" relativeKey="$parent.portrait" />
+					</Anchors>
+					<MaskedTextures>
+						<MaskedTexture childKey="portrait" />
+					</MaskedTextures>
+				</MaskTexture>
+			</Layer>
+			<Layer level="OVERLAY" textureSubLevel="7">
+				<Texture parentKey="portraitRing" inherits="AeonUIEncounterBossModelButton" hidden="true">
+					<Anchors>
+						<Anchor point="CENTER" relativeKey="$parent.portrait" />
+					</Anchors>
+				</Texture>
 			</Layer>
 		</Layers>
 		<NormalTexture inherits="AeonUIEncounterBossButtonUp" />

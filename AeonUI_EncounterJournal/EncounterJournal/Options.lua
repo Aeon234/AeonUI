@@ -35,18 +35,44 @@ Schema:Boolean(Options.ENABLED_PATH, true)
 
 ---@param data AUIJournalData
 ---@param kind string a `TABS` entry
----@return table[] instances the tab's instances, in the data's order
+---@return table[] instances the tab's instances: dungeons by lowest level, then highest, then name; raids by name. An
+---instance without a range sorts after those with one.
 function Options.Instances(data, kind)
 	local raids = kind == "RAIDS"
-	local list = {}
+	local list, names = {}, {}
 
 	for _, instance in ipairs(data.instances) do
 		if (instance.raid ~= nil) == raids then
 			list[#list + 1] = instance
+			names[instance] = Options.InstanceName(data, instance)
 		end
 	end
 
+	table.sort(list, function(a, b)
+		local left, right = a.levels, b.levels
+
+		if not raids and (left or right) and (left and left[1]) ~= (right and right[1]) then
+			return left ~= nil and (right == nil or left[1] < right[1])
+		end
+
+		if not raids and left and right and left[2] ~= right[2] then
+			return left[2] < right[2]
+		end
+
+		return names[a] < names[b]
+	end)
+
 	return list
+end
+
+---@param levels number[]? an instance's `{ lowest, highest }`
+---@return string text the range as the instance button shows it, `13-18`, or one level alone, or nothing
+function Options.LevelText(levels)
+	if not levels then
+		return ""
+	end
+
+	return levels[1] == levels[2] and tostring(levels[1]) or ("%d-%d"):format(levels[1], levels[2])
 end
 
 ---@param instance table
