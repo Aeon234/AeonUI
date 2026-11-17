@@ -1,0 +1,315 @@
+-- Checks AeonUI_EncounterJournal outside the game: the generated data's shape, each tab's instances and the locale's
+-- names, the settings field and page, the `/aui journal` command, the module opening and closing a stand-in window
+-- (off, on, turned off while open), Shift+J bound once per account only while free and waiting for combat, and nothing
+-- started on a client without the feature. The window itself is built from XML templates the stubs do not have, so
+-- its drawing, the grid and the tabs are not exercised.
+-- Run from any directory with Lua 5.1: lua Tools/check_encounterjournal.lua
+-- Loads the real files against the shared stub client. Exits non-zero on the first failed check.
+
+local root = (arg and arg[0] or ""):match("^(.-)[^/\\]*$") .. "../"
+local client = assert(loadfile(root .. "Tools/stub_client.lua"))({ project = "forever" })
+local Equal = client.Equal
+
+-- Environment ---------------------------------------------------------------------------------------------
+
+SlashCmdList = {}
+C_AddOns = { GetAddOnMetadata = function(_, field)
+	return field == "Version" and "dev" or "AeonUI"
+end }
+KEY_BINDINGS = "Key Bindings"
+
+local locale = "enUS"
+function GetLocale()
+	return locale
+end
+
+local bindings, saved = {}, 0
+function GetBindingAction(key)
+	return bindings[key] or ""
+end
+function GetBindingKey(action)
+	for key, bound in pairs(bindings) do
+		if bound == action then
+			return key
+		end
+	end
+end
+function SetBinding(key, action)
+	assert(not client.combat, "SetBinding in combat")
+	bindings[key] = action
+end
+function GetCurrentBindingSet()
+	return 2
+end
+function SaveBindings(set)
+	Equal("bindings saved to the character's set", set, 2)
+	saved = saved + 1
+end
+
+local errors = {}
+function CallErrorHandler(message)
+	errors[#errors + 1] = message
+end
+
+-- Addon ---------------------------------------------------------------------------------------------------
+
+local AUI = {}
+assert(loadfile(root .. "AeonUI/Core/Core.lua"))("AeonUI", AUI)
+AUI.can = { encounterJournal = true }
+
+for _, file in ipairs({ "AeonUI/Core/Callbacks.lua", "AeonUI/Core/Events.lua", "AeonUI/Profile/Schema.lua" }) do
+	assert(loadfile(root .. file))("AeonUI", AUI)
+end
+
+AUI.L = setmetatable({}, { __index = function(_, key)
+	return key
+end })
+
+local printed = {}
+function AUI:Print(message)
+	printed[#printed + 1] = message
+end
+function AUI:Branded(text)
+	return text
+end
+
+local values, global = {}, {}
+AUI.Profile = {
+	Get = function(_, path)
+		local value = values[path]
+
+		if value == nil then
+			local field = AUI.Schema:Field(path)
+			value = field and field.default
+		end
+
+		return value
+	end,
+	Global = function()
+		return global
+	end,
+}
+
+local function Set(path, value)
+	values[path] = value
+	AUI.Callbacks:Fire("Profile", path)
+end
+
+-- A stand-in for the window, which the module reaches through `AUI.EncounterJournalWindow`.
+local window = { shown = false, opened = 0 }
+function window:IsShown()
+	return self.shown
+end
+function window:Toggle()
+	self.shown = not self.shown
+	self.opened = self.opened + (self.shown and 1 or 0)
+end
+function window:Close()
+	self.shown = false
+end
+AUI.EncounterJournalWindow = window
+
+for _, file in ipairs({ "AeonUI_EncounterJournal/Data/Instances.lua", "AeonUI_EncounterJournal/Data/Names/deDE.lua",
+	"AeonUI_EncounterJournal/EncounterJournal/Options.lua", "AeonUI_EncounterJournal/EncounterJournal/EncounterJournal.lua" }) do
+	assert(loadfile(root .. file))("AeonUI", AUI)
+end
+
+local Data, Options = AUI.JournalData, AUI.EncounterJournalOptions
+
+-- Data ----------------------------------------------------------------------------------------------------
+
+Equal("the source build", type(Data.build), "string")
+Equal("no names loaded for English", Data.names, nil)
+
+local raids, dungeons, mismatched, keys = 0, 0, {}, {}
+
+for _, instance in ipairs(Data.instances) do
+	Equal("an instance's key is unique: " .. instance.key, keys[instance.key], nil)
+	keys[instance.key] = true
+	Equal("an instance has a name", type(instance.name), "string")
+	Equal("an instance has wings: " .. instance.key, #instance.wings > 0, true)
+
+	if instance.raid then
+		raids = raids + 1
+	else
+		dungeons = dungeons + 1
+	end
+
+	for _, wing in ipairs(instance.wings) do
+		for _, boss in ipairs(wing.bosses) do
+			if boss.chance and #boss.chance ~= #boss.loot then
+				mismatched[#mismatched + 1] = boss.name
+			end
+		end
+	end
+end
+
+Equal("every drop chance matches its loot", table.concat(mismatched, ", "), "")
+Equal("each tab's instances", #Options.Instances(Data, "DUNGEONS") .. " " .. #Options.Instances(Data, "RAIDS"),
+	dungeons .. " " .. raids)
+Equal("raids carry their size", Options.Instances(Data, "RAIDS")[1].raid > 0, true)
+Equal("the first dungeon keeps the data's order", Options.Instances(Data, "DUNGEONS")[1].key, Data.instances[1].key)
+Equal("English names without a locale table", Options.InstanceName(Data, Data.instances[1]), Data.instances[1].name)
+
+locale = "deDE"
+assert(loadfile(root .. "AeonUI_EncounterJournal/Data/Names/deDE.lua"))("AeonUI", AUI)
+Equal("German names attach to the data", type(Data.names), "table")
+
+local wailing
+
+for _, instance in ipairs(Data.instances) do
+	if instance.key == "WailingCaverns" then
+		wailing = instance
+	end
+end
+
+Equal("a German instance name", Options.InstanceName(Data, wailing) ~= wailing.name, true)
+Equal("Blizzard's button picture for a classic dungeon", wailing.button,
+	"Interface/EncounterJournal/UI-EJ-DUNGEONBUTTON-WailingCaverns")
+Equal("and its lore picture", wailing.loreImage, "Interface/EncounterJournal/UI-EJ-LOREBG-WailingCaverns")
+
+local wailingBosses = Options.Bosses(wailing)
+local germanBoss = Options.BossName(Data, wailingBosses[1])
+
+Equal("German boss names", type(germanBoss) == "string" and germanBoss ~= "", true)
+Equal("German lore", Options.Lore(Data, wailing) ~= wailing.lore, true)
+
+local function Dungeon(key)
+	for _, instance in ipairs(Data.instances) do
+		if instance.key == key then
+			return instance
+		end
+	end
+end
+
+local direMaul, rowsWithTrash = Dungeon("DireMaul"), 0
+
+for _, wing in ipairs(direMaul.wings) do
+	rowsWithTrash = rowsWithTrash + #wing.bosses
+end
+
+local direBosses = Options.Bosses(direMaul)
+
+Equal("a boss list spans every wing", #direMaul.wings > 1 and #direBosses > #direMaul.wings[1].bosses, true)
+Equal("and leaves out trash and chests", #direBosses < rowsWithTrash, true)
+
+for _, boss in ipairs(direBosses) do
+	Equal("no trash or chest row: " .. boss.name, boss.trash or boss.chest, nil)
+end
+
+Equal("a classic boss's portrait, matched by name", Dungeon("BlackfathomDeeps").wings[1].bosses[1].portrait,
+	"Interface/EncounterJournal/UI-EJ-BOSS-Ghamoo-Ra")
+
+Data.names = nil
+
+-- Settings ------------------------------------------------------------------------------------------------
+
+Equal("on by default", AUI.Schema:Field(Options.ENABLED_PATH).default, true)
+
+AUI.Media = { sidebar = {} }
+AUI.Settings = { Default = function(_, path)
+	return AUI.Schema:Field(path).default
+end }
+
+local declared
+AUI.Modules = { Register = function(_, module)
+	declared = module
+end }
+assert(loadfile(root .. "AeonUI_EncounterJournal/Settings/EncounterJournal.lua"))("AeonUI", AUI)
+
+local page = { sections = {} }
+page.Section = function(self, id, title)
+	local section = { id = id, title = title, rows = {} }
+
+	section.Button = function(owner, row)
+		owner.rows[#owner.rows + 1] = row
+	end
+	self.sections[#self.sections + 1] = section
+
+	return section
+end
+
+local pageID, pageInfo
+AUI.SettingsEncounterJournal:Declare({ Page = function(_, id, info)
+	pageID, pageInfo = id, info
+
+	return page
+end })
+
+Equal("the page's ID", pageID, "encounterJournal")
+Equal("its title", pageInfo.title, "Encounter Journal")
+Equal("under Windows", pageInfo.under, "windowsHeader")
+Equal("its switch", pageInfo.switch.path .. " " .. tostring(pageInfo.switch.default), Options.ENABLED_PATH .. " true")
+Equal("its switch's label", pageInfo.switch.label, "Enable Encounter Journal")
+Equal("one card, the Access card", #page.sections .. " " .. page.sections[1].title, "1 Access")
+Equal("its Key Bindings row", page.sections[1].rows[1].label .. " / " .. page.sections[1].rows[1].description,
+	"Key Bindings / Or type /aui journal.")
+Equal("available on Forever", AUI.SettingsEncounterJournal:IsAvailable(), true)
+Equal("the module's group", declared.group, "windows")
+Equal("the /aui command", type(declared.commands.journal), "function")
+Equal("the binding's name", _G["BINDING_NAME_CLICK AeonUIEncounterJournalToggle:LeftButton"], "Encounter Journal")
+
+-- Before the start: nothing opens ---------------------------------------------------------------------------
+
+local Journal = AUI.EncounterJournal
+
+declared.commands.journal()
+Equal("nothing opens before the start", window.opened, 0)
+
+-- Shift+J, bound once and only while free -----------------------------------------------------------------
+
+client:SetCombat(true)
+declared.start()
+Equal("started", Journal.active, true)
+Equal("the default key waits for combat to end", bindings["SHIFT-J"], nil)
+client:SetCombat(false)
+client:Fire("PLAYER_REGEN_ENABLED")
+Equal("Shift+J bound after combat", bindings["SHIFT-J"], "CLICK AeonUIEncounterJournalToggle:LeftButton")
+Equal("saved once", saved, 1)
+Equal("offered once per account", global.encounterJournalKeyOffered, true)
+
+bindings["SHIFT-J"] = nil
+Journal:BindDefaultKey()
+Equal("not bound again once offered", bindings["SHIFT-J"], nil)
+
+global.encounterJournalKeyOffered = nil
+bindings["SHIFT-J"] = "TOGGLESOMETHING"
+Journal:BindDefaultKey()
+Equal("a taken key is left alone", bindings["SHIFT-J"], "TOGGLESOMETHING")
+Equal("still marked offered", global.encounterJournalKeyOffered, true)
+
+global.encounterJournalKeyOffered = nil
+bindings["SHIFT-J"], bindings["CTRL-J"] = nil, "CLICK AeonUIEncounterJournalToggle:LeftButton"
+Journal:BindDefaultKey()
+Equal("a binding the player already chose is kept", bindings["SHIFT-J"], nil)
+
+-- Opening and closing -------------------------------------------------------------------------------------
+
+_G.AeonUIEncounterJournalToggle.scripts.OnClick()
+Equal("the key binding opens the window", window.shown, true)
+declared.commands.journal()
+Equal("the command closes it", window.shown, false)
+declared.commands.journal()
+Set(Options.ENABLED_PATH, false)
+Equal("turning it off closes the window", window.shown, false)
+declared.commands.journal()
+Equal("it stays closed while off", window.shown, false)
+Equal("and says so", printed[#printed], "The Encounter Journal is off. Turn it on in AeonUI's settings.")
+Set(Options.ENABLED_PATH, true)
+declared.commands.journal()
+Equal("on again", window.shown, true)
+
+-- A client without the feature ----------------------------------------------------------------------------
+
+Journal.active = false
+window.shown, window.opened = false, 0
+AUI.can.encounterJournal = false
+Equal("not available without it", AUI.SettingsEncounterJournal:IsAvailable(), false)
+declared.start()
+Equal("not started without it", Journal.active, false)
+declared.commands.journal()
+Equal("nothing opens without it", window.opened, 0)
+
+Equal("no errors reported", #errors, 0)
+
+print(("check_encounterjournal: %d checks passed"):format(client.checks))

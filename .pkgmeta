@@ -25,6 +25,7 @@ move-folders:
   AeonUI/AeonUI_Maps: AeonUI_Maps
   AeonUI/AeonUI_QoL: AeonUI_QoL
   AeonUI/AeonUI_Character: AeonUI_Character
+  AeonUI/AeonUI_EncounterJournal: AeonUI_EncounterJournal
 
 ignore:
   - .pkgmeta

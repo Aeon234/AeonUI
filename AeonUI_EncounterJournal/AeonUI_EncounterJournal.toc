@@ -10,6 +10,7 @@
 ## Category: Unit Frames
 
 Namespace.lua
+Locale\Locale.xml
 Data\Instances.lua
 Data\Names\deDE.lua
 Data\Names\esES.lua
@@ -21,3 +22,5 @@ Data\Names\ptBR.lua
 Data\Names\ruRU.lua
 Data\Names\zhCN.lua
 Data\Names\zhTW.lua
+EncounterJournal\EncounterJournal.xml
+Settings\EncounterJournal.lua
