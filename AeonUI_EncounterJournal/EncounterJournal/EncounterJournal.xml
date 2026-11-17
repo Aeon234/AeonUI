@@ -38,6 +38,249 @@
 		<TexCoords left="0" right="0.755859375" top="0.9599609375" bottom="1" />
 	</Texture>
 
+	<Texture name="AeonUIEncounterRightPageHeader" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="386" y="39" />
+		<TexCoords left="0.755859375" right="0" top="0.9599609375" bottom="1" />
+	</Texture>
+	<Texture name="AeonUIEncounterTabUnselected" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="63" y="57" />
+		<TexCoords left="0.25585938" right="0.37890625" top="0.90332031" bottom="0.95898438" />
+	</Texture>
+	<Texture name="AeonUIEncounterTabSelected" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="63" y="57" />
+		<TexCoords left="0.12890625" right="0.25195313" top="0.90332031" bottom="0.95898438" />
+	</Texture>
+	<Texture name="AeonUIEncounterTabHighlight" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="63" y="57" />
+		<TexCoords left="0.00195313" right="0.12500000" top="0.90332031" bottom="0.95898438" />
+	</Texture>
+	<Texture name="AeonUIEncounterTabBossIconSelected" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="48" y="43" />
+		<TexCoords left="0.90234375" right="0.99609375" top="0.26953125" bottom="0.31152344" />
+	</Texture>
+	<Texture name="AeonUIEncounterTabBossIconUnselected" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="48" y="43" />
+		<TexCoords left="0.85546875" right="0.94921875" top="0.52441406" bottom="0.56640625" />
+	</Texture>
+	<Texture name="AeonUIEncounterTabLootIconSelected" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="48" y="43" />
+		<TexCoords left="0.63281250" right="0.72656250" top="0.61816406" bottom="0.66015625" />
+	</Texture>
+	<Texture name="AeonUIEncounterTabLootIconUnselected" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="48" y="43" />
+		<TexCoords left="0.73046875" right="0.82421875" top="0.61816406" bottom="0.66015625" />
+	</Texture>
+	<Texture name="AeonUIEncounterTabModelIconSelected" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="48" y="43" />
+		<TexCoords left="0.8046875" right="0.900390625" top="0.662109375" bottom="0.705078125" />
+	</Texture>
+	<Texture name="AeonUIEncounterTabModelIconUnselected" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="48" y="43" />
+		<TexCoords left="0.90234375" right="1" top="0.662109375" bottom="0.705078125" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderUnselectUpLeft" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0.84960938" right="0.97460938" top="0.49023438" bottom="0.51855469" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderUnselectUpRight" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0.72656250" right="0.85156250" top="0.52441406" bottom="0.55273438" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderUnselectDownLeft" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0.47460938" right="0.59960938" top="0.49316406" bottom="0.52148438" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderUnselectDownRight" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0.60351563" right="0.72851563" top="0.49316406" bottom="0.52148438" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderSelectDownLeft" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0.64062500" right="0.76562500" top="0.21386719" bottom="0.24218750" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderSelectDownRight" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0.76953125" right="0.89453125" top="0.21386719" bottom="0.24218750" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderHighlightLeft" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0.74218750" right="0.86718750" top="0.15820313" bottom="0.18652344" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderHighlightRight" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0.87109375" right="0.99609375" top="0.15820313" bottom="0.18652344" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderUnselectUpMid" file="Interface\EncounterJournal\UI-EncounterJournalTextures_Tile" virtual="true" horizTile="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0" right="1" top="0.34375000" bottom="0.40039063" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderUnselectDownMid" file="Interface\EncounterJournal\UI-EncounterJournalTextures_Tile" virtual="true" horizTile="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0" right="1" top="0.28320313" bottom="0.33984375" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderSelectDownMid" file="Interface\EncounterJournal\UI-EncounterJournalTextures_Tile" virtual="true" horizTile="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0" right="1" top="0.40429688" bottom="0.46093750" />
+	</Texture>
+	<Texture name="AeonUIEncounterHeaderHighlightMid" file="Interface\EncounterJournal\UI-EncounterJournalTextures_Tile" virtual="true" horizTile="true">
+		<Size x="64" y="29" />
+		<TexCoords left="0" right="1" top="0.46484375" bottom="0.52148438" />
+	</Texture>
+
+	<Button name="AeonUIEncounterTabTemplate" frameLevel="510" virtual="true">
+		<Size x="63" y="57" />
+		<NormalTexture inherits="AeonUIEncounterTabUnselected" />
+		<PushedTexture inherits="AeonUIEncounterTabSelected" />
+		<DisabledTexture inherits="AeonUIEncounterTabUnselected" />
+		<HighlightTexture inherits="AeonUIEncounterTabHighlight" alphaMode="ADD" />
+	</Button>
+
+	<Frame name="AeonUIEncounterAbilityTemplate" virtual="true">
+		<Size x="5" y="24" />
+		<Frames>
+			<Button parentKey="button">
+				<Size x="5" y="24" />
+				<Anchors>
+					<Anchor point="TOPLEFT" />
+					<Anchor point="RIGHT" />
+				</Anchors>
+				<Layers>
+					<Layer level="OVERLAY">
+						<FontString parentKey="expandedIcon" inherits="GameFontNormalLarge">
+							<Size x="12" y="12" />
+							<Anchors>
+								<Anchor point="LEFT" x="5" y="0" />
+							</Anchors>
+						</FontString>
+						<Texture parentKey="abilityIcon">
+							<Size x="18" y="18" />
+							<Anchors>
+								<Anchor point="LEFT" relativeKey="$parent.expandedIcon" relativePoint="RIGHT" x="5" y="0" />
+							</Anchors>
+						</Texture>
+						<FontString parentKey="title" inherits="GameFontNormalMed3" justifyH="LEFT">
+							<Size x="5" y="10" />
+							<Anchors>
+								<Anchor point="LEFT" relativeKey="$parent.abilityIcon" relativePoint="RIGHT" x="5" y="-1" />
+								<Anchor point="RIGHT" x="-5" y="0" />
+							</Anchors>
+						</FontString>
+					</Layer>
+					<Layer level="BACKGROUND">
+						<Texture parentKey="eLeftUp" inherits="UI-PaperOverlay-PaperHeader-SelectUp-Left" hidden="true">
+							<Anchors>
+								<Anchor point="LEFT" x="-1" y="-1" />
+							</Anchors>
+						</Texture>
+						<Texture parentKey="eRightUp" inherits="UI-PaperOverlay-PaperHeader-SelectUp-Right" hidden="true">
+							<Anchors>
+								<Anchor point="RIGHT" x="3" y="-1" />
+							</Anchors>
+						</Texture>
+						<Texture parentKey="eLeftDown" inherits="AeonUIEncounterHeaderSelectDownLeft" hidden="true">
+							<Anchors>
+								<Anchor point="LEFT" relativeKey="$parent.eLeftUp" />
+							</Anchors>
+						</Texture>
+						<Texture parentKey="eRightDown" inherits="AeonUIEncounterHeaderSelectDownRight" hidden="true">
+							<Anchors>
+								<Anchor point="RIGHT" relativeKey="$parent.eRightUp" />
+							</Anchors>
+						</Texture>
+						<Texture parentKey="cLeftUp" inherits="AeonUIEncounterHeaderUnselectUpLeft">
+							<Anchors>
+								<Anchor point="LEFT" relativeKey="$parent.eLeftUp" />
+							</Anchors>
+						</Texture>
+						<Texture parentKey="cRightUp" inherits="AeonUIEncounterHeaderUnselectUpRight">
+							<Anchors>
+								<Anchor point="RIGHT" relativeKey="$parent.eRightUp" />
+							</Anchors>
+						</Texture>
+						<Texture parentKey="cLeftDown" inherits="AeonUIEncounterHeaderUnselectDownLeft" hidden="true">
+							<Anchors>
+								<Anchor point="LEFT" relativeKey="$parent.eLeftUp" />
+							</Anchors>
+						</Texture>
+						<Texture parentKey="cRightDown" inherits="AeonUIEncounterHeaderUnselectDownRight" hidden="true">
+							<Anchors>
+								<Anchor point="RIGHT" relativeKey="$parent.eRightUp" />
+							</Anchors>
+						</Texture>
+					</Layer>
+					<Layer level="BACKGROUND" textureSubLevel="-2">
+						<Texture parentKey="eMidUp" inherits="UI-PaperOverlay-PaperHeader-SelectUp-Mid" hidden="true">
+							<Anchors>
+								<Anchor point="LEFT" relativeKey="$parent.eLeftUp" relativePoint="RIGHT" x="-32" y="0" />
+								<Anchor point="RIGHT" relativeKey="$parent.eRightUp" relativePoint="LEFT" x="32" y="0" />
+							</Anchors>
+						</Texture>
+						<Texture parentKey="eMidDown" inherits="AeonUIEncounterHeaderSelectDownMid" hidden="true">
+							<Anchors>
+								<Anchor point="LEFT" relativeKey="$parent.eLeftDown" relativePoint="RIGHT" x="-32" y="0" />
+								<Anchor point="RIGHT" relativeKey="$parent.eRightDown" relativePoint="LEFT" x="32" y="0" />
+							</Anchors>
+						</Texture>
+						<Texture parentKey="cMidUp" inherits="AeonUIEncounterHeaderUnselectUpMid">
+							<Anchors>
+								<Anchor point="LEFT" relativeKey="$parent.eLeftUp" relativePoint="RIGHT" x="-32" y="0" />
+								<Anchor point="RIGHT" relativeKey="$parent.eRightUp" relativePoint="LEFT" x="32" y="0" />
+							</Anchors>
+						</Texture>
+						<Texture parentKey="cMidDown" inherits="AeonUIEncounterHeaderUnselectDownMid" hidden="true">
+							<Anchors>
+								<Anchor point="LEFT" relativeKey="$parent.eLeftDown" relativePoint="RIGHT" x="-32" y="0" />
+								<Anchor point="RIGHT" relativeKey="$parent.eRightDown" relativePoint="LEFT" x="32" y="0" />
+							</Anchors>
+						</Texture>
+					</Layer>
+					<Layer level="HIGHLIGHT">
+						<Texture parentKey="highlightLeft" inherits="AeonUIEncounterHeaderHighlightLeft">
+							<Anchors>
+								<Anchor point="LEFT" x="-1" y="-1" />
+							</Anchors>
+						</Texture>
+						<Texture parentKey="highlightRight" inherits="AeonUIEncounterHeaderHighlightRight">
+							<Anchors>
+								<Anchor point="RIGHT" x="3" y="-1" />
+							</Anchors>
+						</Texture>
+						<Texture inherits="AeonUIEncounterHeaderHighlightMid">
+							<Anchors>
+								<Anchor point="LEFT" relativeKey="$parent.highlightLeft" relativePoint="RIGHT" x="-32" y="0" />
+								<Anchor point="RIGHT" relativeKey="$parent.highlightRight" relativePoint="LEFT" x="32" y="0" />
+							</Anchors>
+						</Texture>
+					</Layer>
+				</Layers>
+			</Button>
+		</Frames>
+		<Layers>
+			<Layer level="ARTWORK">
+				<FontString parentKey="description" inherits="GameFontBlack" justifyH="LEFT" hidden="true">
+					<Anchors>
+						<Anchor point="TOP" relativeKey="$parent.button" relativePoint="BOTTOM" x="0" y="-9" />
+					</Anchors>
+					<Color r="0.25" g="0.1484375" b="0.02" a="1" />
+				</FontString>
+			</Layer>
+			<Layer level="BACKGROUND">
+				<Texture parentKey="descriptionBG" inherits="UI-PaperOverlay-AbilityTextBG" hidden="true">
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeKey="$parent.description" x="-9" y="12" />
+						<Anchor point="BOTTOMRIGHT" relativeKey="$parent.description" x="9" y="-11" />
+					</Anchors>
+				</Texture>
+				<Texture parentKey="descriptionBGBottom" inherits="UI-PaperOverlay-AbilityTextBottomBorder" hidden="true">
+					<Anchors>
+						<Anchor point="LEFT" relativeKey="$parent.descriptionBG" relativePoint="BOTTOMLEFT" />
+						<Anchor point="RIGHT" relativeKey="$parent.descriptionBG" relativePoint="BOTTOMRIGHT" />
+					</Anchors>
+				</Texture>
+			</Layer>
+		</Layers>
+	</Frame>
+
 	<Button name="AeonUIEncounterBossButtonTemplate" virtual="true">
 		<Size x="325" y="55" />
 		<Layers>
@@ -262,8 +505,20 @@
 										<Anchor point="TOPLEFT" x="0" y="-11" />
 									</Anchors>
 								</Texture>
+								<Texture parentKey="rightShadow" inherits="AeonUIEncounterRightPageHeader" hidden="true">
+									<Anchors>
+										<Anchor point="TOPRIGHT" x="0" y="-11" />
+									</Anchors>
+								</Texture>
 							</Layer>
 							<Layer level="OVERLAY">
+								<FontString parentKey="encounterTitle" inherits="GameFontNormalLarge" justifyH="LEFT" hidden="true">
+									<Size x="220" y="12" />
+									<Anchors>
+										<Anchor point="BOTTOMLEFT" relativePoint="TOPRIGHT" x="-350" y="-36" />
+									</Anchors>
+									<Color r="0.902" g="0.788" b="0.671" />
+								</FontString>
 								<FontString parentKey="instanceTitle" inherits="GameFontNormalLarge" justifyH="LEFT">
 									<Size x="290" y="12" />
 									<Anchors>
@@ -292,6 +547,82 @@
 								<NormalTexture inherits="AeonUIEncounterBossModelButton" />
 								<HighlightTexture inherits="AeonUIEncounterBossModelButton" alphaMode="ADD" />
 							</Button>
+							<Button parentKey="abilitiesTab" inherits="AeonUIEncounterTabTemplate" id="1">
+								<Anchors>
+									<Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="-12" y="-35" />
+								</Anchors>
+								<Layers>
+									<Layer level="OVERLAY">
+										<Texture parentKey="unselected" inherits="AeonUIEncounterTabBossIconUnselected">
+											<Anchors>
+												<Anchor point="RIGHT" x="-6" y="0" />
+											</Anchors>
+										</Texture>
+										<Texture parentKey="selected" inherits="AeonUIEncounterTabBossIconSelected" hidden="true">
+											<Anchors>
+												<Anchor point="CENTER" relativeKey="$parent.unselected" />
+											</Anchors>
+										</Texture>
+									</Layer>
+								</Layers>
+							</Button>
+							<Button parentKey="lootTab" inherits="AeonUIEncounterTabTemplate" id="2">
+								<Anchors>
+									<Anchor point="TOP" relativeKey="$parent.abilitiesTab" relativePoint="BOTTOM" x="0" y="2" />
+								</Anchors>
+								<Layers>
+									<Layer level="OVERLAY">
+										<Texture parentKey="unselected" inherits="AeonUIEncounterTabLootIconUnselected">
+											<Anchors>
+												<Anchor point="RIGHT" x="-6" y="0" />
+											</Anchors>
+										</Texture>
+										<Texture parentKey="selected" inherits="AeonUIEncounterTabLootIconSelected" hidden="true">
+											<Anchors>
+												<Anchor point="CENTER" relativeKey="$parent.unselected" />
+											</Anchors>
+										</Texture>
+									</Layer>
+								</Layers>
+							</Button>
+							<Button parentKey="modelTab" inherits="AeonUIEncounterTabTemplate" id="3">
+								<Anchors>
+									<Anchor point="TOP" relativeKey="$parent.lootTab" relativePoint="BOTTOM" x="0" y="2" />
+								</Anchors>
+								<Layers>
+									<Layer level="OVERLAY">
+										<Texture parentKey="unselected" inherits="AeonUIEncounterTabModelIconUnselected">
+											<Anchors>
+												<Anchor point="RIGHT" x="-6" y="0" />
+											</Anchors>
+										</Texture>
+										<Texture parentKey="selected" inherits="AeonUIEncounterTabModelIconSelected" hidden="true">
+											<Anchors>
+												<Anchor point="CENTER" relativeKey="$parent.unselected" />
+											</Anchors>
+										</Texture>
+									</Layer>
+								</Layers>
+							</Button>
+							<ScrollFrame parentKey="detailsScroll" inherits="ScrollFrameTemplate" hidden="true">
+								<Size x="350" y="383" />
+								<KeyValues>
+									<KeyValue key="scrollBarX" value="-15" type="number" />
+									<KeyValue key="scrollBarTopY" value="-6" type="number" />
+									<KeyValue key="scrollBarBottomY" value="6" type="number" />
+								</KeyValues>
+								<Anchors>
+									<Anchor point="BOTTOMRIGHT" x="-5" y="1" />
+								</Anchors>
+								<ScrollChild>
+									<Frame parentKey="child">
+										<Size x="320" y="372" />
+										<Anchors>
+											<Anchor point="TOPLEFT" />
+										</Anchors>
+									</Frame>
+								</ScrollChild>
+							</ScrollFrame>
 							<Frame parentKey="BossesScrollBox" inherits="WowScrollBoxList">
 								<Size x="338" y="382" />
 								<Anchors>
@@ -321,6 +652,7 @@
 		</Frames>
 	</Frame>
 
+	<Script file="Abilities.lua" />
 	<Script file="Window.lua" />
 	<Script file="EncounterJournal.lua" />
 </Ui>

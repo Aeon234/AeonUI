@@ -2,6 +2,7 @@ local AUI = select(2, ...)
 
 local L = AUI.L
 local Options = AUI.EncounterJournalOptions
+local Abilities = AUI.EncounterJournalAbilities
 
 local FRAME_NAME = "AeonUIEncounterJournal"
 local PORTRAIT = [[Interface\EncounterJournal\UI-EJ-PortraitIcon]]
@@ -20,6 +21,14 @@ local PORTRAIT_MASK = "Interface/CharacterFrame/TempPortraitAlphaMask"
 local LORE_COLOR = { 0.13, 0.07, 0.01 }
 -- The boss list's padding (top, bottom, left, right) and the space between rows.
 local BOSS_PADDING, BOSS_RIGHT, BOSS_SPACING = 10, 20, 15
+-- The side tabs by ID: their key and tooltip. Without overview data the first tab shows the abilities, as
+-- Retail's does for an instance with no overview.
+local SIDE_TABS = {
+	{ key = "abilitiesTab", tooltip = ABILITIES },
+	{ key = "lootTab", tooltip = LOOT_NOUN },
+	{ key = "modelTab", tooltip = MODEL },
+}
+local ABILITIES_TAB = 1
 
 ---@class AUIEncounterInstanceButton : Button
 ---@field name FontString
@@ -46,7 +55,21 @@ local BOSS_PADDING, BOSS_RIGHT, BOSS_SPACING = 10, 20, 15
 ---@class AUIEncounterInstanceIcon : Button
 ---@field icon Texture
 
+---@class AUIEncounterSideTab : Button
+---@field unselected Texture
+---@field selected Texture
+---@field tooltip string
+
+---@class AUIEncounterDetails : ScrollFrame
+---@field child Frame
+
 ---@class AUIEncounterInfo : Frame
+---@field encounterTitle FontString
+---@field rightShadow Texture
+---@field abilitiesTab AUIEncounterSideTab
+---@field lootTab AUIEncounterSideTab
+---@field modelTab AUIEncounterSideTab
+---@field detailsScroll AUIEncounterDetails
 ---@field instanceTitle FontString
 ---@field instanceButton AUIEncounterInstanceIcon
 ---@field BossesScrollBox WowScrollBoxList
@@ -69,8 +92,11 @@ local BOSS_PADDING, BOSS_RIGHT, BOSS_SPACING = 10, 20, 15
 ---@field lists table<string, table[]> each tab's instances, by `Options.TABS` kind
 ---@field selectedTab integer? the shown tab's ID
 ---@field instance table? the instance the page shows
+---@field boss table? the boss the page shows
+---@field sideTab integer the side tab's ID
 local Window = {
 	lists = {},
+	sideTab = ABILITIES_TAB,
 }
 AUI.EncounterJournalWindow = Window
 
@@ -104,11 +130,61 @@ local function InitializeButton(button, instance)
 end
 
 ---@param button AUIEncounterBossButton
+local function OnBossClick(button)
+	Window:OpenBoss(button.boss --[[@as table]])
+	PlaySound(SOUNDKIT.IG_ABILITY_PAGE_TURN)
+end
+
+---@param button AUIEncounterBossButton
 ---@param boss table
 local function InitializeBossButton(button, boss)
 	button:SetText(Options.BossName(AUI.JournalData, boss))
 	button.creature:SetTexture(boss.portrait or DEFAULT_BOSS)
 	button.boss = boss
+	button:SetScript("OnClick", OnBossClick)
+
+	if Window.boss == boss then
+		button:LockHighlight()
+	else
+		button:UnlockHighlight()
+	end
+end
+
+---@param tab AUIEncounterSideTab
+local function OnSideTabClick(tab)
+	Window:SetSideTab(tab:GetID())
+	PlaySound(SOUNDKIT.IG_ABILITY_PAGE_TURN)
+end
+
+---@param tab AUIEncounterSideTab
+local function OnSideTabEnter(tab)
+	GameTooltip:SetOwner(tab, "ANCHOR_CURSOR_RIGHT")
+	GameTooltip:SetText(tab.tooltip, nil, nil, nil, nil, true)
+end
+
+---@param tab AUIEncounterSideTab
+---@param enabled boolean
+local function SetSideTabEnabled(tab, enabled)
+	tab:SetEnabled(enabled)
+	tab:GetDisabledTexture():SetDesaturated(not enabled)
+	tab.unselected:SetDesaturated(not enabled)
+end
+
+---@return table[] entries the instance's bosses, for the nav bar's dropdown
+local function BossEntries()
+	local entries = {}
+
+	for index, boss in ipairs(Options.Bosses(Window.instance --[[@as table]])) do
+		entries[index] = {
+			text = Options.BossName(AUI.JournalData, boss),
+			id = index,
+			func = function(_, id)
+				Window:OpenBoss(Options.Bosses(Window.instance --[[@as table]])[id])
+			end,
+		}
+	end
+
+	return entries
 end
 
 ---@return table[] entries the shown tab's instances, for the nav bar's dropdown
@@ -177,6 +253,23 @@ function Window:Create()
 	end)
 	frame.encounter.instance.LoreScrollingFont:SetTextColor(CreateColor(unpack(LORE_COLOR)))
 
+	for id, data in ipairs(SIDE_TABS) do
+		local tab = info[data.key]
+
+		tab.tooltip = data.tooltip
+		tab:SetScript("OnClick", OnSideTabClick)
+		tab:SetScript("OnEnter", OnSideTabEnter)
+		tab:SetScript("OnLeave", GameTooltip_Hide)
+		SetSideTabEnabled(tab, id == ABILITIES_TAB)
+	end
+
+	info.detailsScroll:SetScript("OnShow", function()
+		Abilities:Follow(true)
+	end)
+	info.detailsScroll:SetScript("OnHide", function()
+		Abilities:Follow(false)
+	end)
+
 	PanelTemplates_SetNumTabs(frame, #frame.Tabs)
 
 	for id, tab in ipairs(frame.Tabs) do
@@ -200,6 +293,7 @@ function Window:SelectTab(id)
 
 	self.selectedTab = id
 	self.instance = nil
+	self.boss = nil
 	PanelTemplates_SetTab(frame, id)
 	NavBar_Reset(frame.navBar)
 	frame.encounter:Hide()
@@ -217,9 +311,18 @@ function Window:OpenInstance(instance, noButton)
 	local lore, info = encounter.instance, encounter.info
 	local name = Options.InstanceName(AUI.JournalData, instance)
 
+	if self.instance ~= instance then
+		Abilities:Reset()
+	end
+
 	self.instance = instance
+	self.boss = nil
 	frame.instanceSelect:Hide()
 	encounter:Show()
+	lore:Show()
+	info.encounterTitle:Hide()
+	info.rightShadow:Hide()
+	self:SetSideTab(self.sideTab)
 
 	lore.title:SetText(name)
 	lore.titleBG:SetWidth(lore.title:GetStringWidth() + 80)
@@ -233,6 +336,7 @@ function Window:OpenInstance(instance, noButton)
 
 	if not noButton then
 		NavBar_AddButton(frame.navBar, {
+			id = instance.key,
 			name = name,
 			OnClick = function()
 				self:OpenInstance(self.instance --[[@as table]], true)
@@ -240,6 +344,60 @@ function Window:OpenInstance(instance, noButton)
 			listFunc = InstanceEntries,
 		})
 	end
+end
+
+---Shows a boss on the instance's page: its name over the right page and the selected side tab's content, with a nav
+---bar button for it after the instance's.
+---@param boss table one of the shown instance's bosses
+function Window:OpenBoss(boss)
+	local frame = self.frame --[[@as AUIEncounterJournalFrame]]
+	local info = frame.encounter.info
+
+	if self.boss == boss then
+		return
+	end
+
+	NavBar_OpenTo(frame.navBar, (self.instance --[[@as table]]).key)
+	self.boss = boss
+	frame.encounter.instance:Hide()
+	info.encounterTitle:SetText(Options.BossName(AUI.JournalData, boss))
+	info.encounterTitle:Show()
+	info.rightShadow:Show()
+	Abilities:Show(info.detailsScroll.child, boss)
+	info.BossesScrollBox:ForEachFrame(InitializeBossButton)
+	self:SetSideTab(self.sideTab)
+
+	NavBar_AddButton(frame.navBar, {
+		id = boss,
+		name = Options.BossName(AUI.JournalData, boss),
+		OnClick = function()
+			self:SetSideTab(self.sideTab)
+		end,
+		listFunc = BossEntries,
+	})
+end
+
+---Selects a side tab: its icon and highlight, and its content while a boss is shown.
+---@param id integer a `SIDE_TABS` index
+function Window:SetSideTab(id)
+	local info = (self.frame --[[@as AUIEncounterJournalFrame]]).encounter.info
+
+	self.sideTab = id
+
+	for index, data in ipairs(SIDE_TABS) do
+		local tab = info[data.key]
+
+		tab.selected:SetShown(index == id)
+		tab.unselected:SetShown(index ~= id)
+
+		if index == id then
+			tab:LockHighlight()
+		else
+			tab:UnlockHighlight()
+		end
+	end
+
+	info.detailsScroll:SetShown(self.boss ~= nil and id == ABILITIES_TAB)
 end
 
 ---@return boolean

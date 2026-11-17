@@ -8,10 +8,16 @@ local Schema = AUI.Schema
 ---@field ENABLED_PATH string the page's switch
 ---@field TABS string[] the bottom tabs' kinds, in tab order
 ---@field TIER_ATLAS string the instance list's background
+---@field HEADER_TOP number the first ability header's offset below the scroll child's top
+---@field HEADER_GAP number the space below a collapsed header
+---@field DESCRIPTION_GAP number the space a shown description adds besides its own height
 local Options = {
 	ENABLED_PATH = "encounterJournal.enabled",
 	TABS = { "DUNGEONS", "RAIDS" },
 	TIER_ATLAS = "UI-EJ-Classic",
+	HEADER_TOP = 8,
+	HEADER_GAP = 6,
+	DESCRIPTION_GAP = 27,
 }
 AUI.EncounterJournalOptions = Options
 
@@ -47,6 +53,31 @@ function Options.Bosses(instance)
 	end
 
 	return list
+end
+
+---Places the ability headers top to bottom: each below the previous one by its height and the gap, or by its height,
+---its description and the description's gap while expanded.
+---@param headers { height: number, description: number? }[] each header's height and, while expanded, its description's
+---@param lore number the height of the text above the first header
+---@return number[] offsets each header's top, as a negative offset from the scroll child's top
+---@return number height the space the headers take, from the child's top to the last one's bottom
+function Options.AbilityOffsets(headers, lore)
+	local offsets = {}
+	local y = -(Options.HEADER_TOP + lore + Options.HEADER_GAP)
+
+	for index, header in ipairs(headers) do
+		offsets[index] = y
+		y = y - header.height - (header.description and header.description + Options.DESCRIPTION_GAP or Options.HEADER_GAP)
+	end
+
+	return offsets, -y
+end
+
+---Removes white color codes from an ability's description, so spell names stay dark on the parchment.
+---@param text string
+---@return string
+function Options.AbilityText(text)
+	return (text:gsub("|cffffffff(.-)|r", "%1"))
 end
 
 ---@param data AUIJournalData

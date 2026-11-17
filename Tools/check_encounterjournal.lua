@@ -200,6 +200,20 @@ end
 Equal("a classic boss's portrait, matched by name", Dungeon("BlackfathomDeeps").wings[1].bosses[1].portrait,
 	"Interface/EncounterJournal/UI-EJ-BOSS-Ghamoo-Ra")
 
+-- Abilities -----------------------------------------------------------------------------------------------
+
+local offsets, height = Options.AbilityOffsets({ { height = 24 }, { height = 24, description = 40 }, { height = 24 } }, 0)
+
+Equal("the first header sits below the top, as Retail's", offsets[1], -14)
+Equal("a collapsed header leaves a 6 gap", offsets[2], -14 - 24 - 6)
+Equal("an expanded one its description and 27", offsets[3], -14 - 24 - 6 - 24 - 40 - 27)
+Equal("the headers' height", height, 14 + 24 + 6 + 24 + 40 + 27 + 24 + 6)
+Equal("lore above the headers pushes them down by its height", Options.AbilityOffsets({ { height = 24 } }, 30)[1], -44)
+Equal("no headers, no height", select(2, Options.AbilityOffsets({}, 0)), 14)
+Equal("white spell names turn dark", Options.AbilityText("Casts |cffffffffFireball|r at |cffff0000you|r."),
+	"Casts Fireball at |cffff0000you|r.")
+Equal("a boss's abilities are spell IDs", type(Dungeon("BlackfathomDeeps").wings[1].bosses[1].abilities[1]), "number")
+
 Data.names = nil
 
 -- Settings ------------------------------------------------------------------------------------------------
