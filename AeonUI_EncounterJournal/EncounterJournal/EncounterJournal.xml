@@ -371,6 +371,36 @@
 		</Layers>
 	</Button>
 
+	<Texture name="AeonUIEncounterBossNameShadow" file="Interface\EncounterJournal\UI-EncounterJournalTextures" virtual="true">
+		<Size x="395" y="63" />
+		<TexCoords left="0.00195313" right="0.77343750" top="0.26953125" bottom="0.33105469" />
+	</Texture>
+
+	<Button name="AeonUIEncounterCreatureButtonTemplate" motionScriptsWhileDisabled="true" virtual="true" hidden="true">
+		<Size x="64" y="61" />
+		<Layers>
+			<Layer level="BACKGROUND" textureSubLevel="6">
+				<Texture parentKey="creature">
+					<Size x="40" y="40" />
+					<Anchors>
+						<Anchor point="CENTER" />
+					</Anchors>
+				</Texture>
+				<MaskTexture parentKey="CircleMask" file="Interface\CharacterFrame\TempPortraitAlphaMask" hWrapMode="CLAMPTOBLACKADDITIVE" vWrapMode="CLAMPTOBLACKADDITIVE">
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeKey="$parent.creature" relativePoint="TOPLEFT" />
+						<Anchor point="BOTTOMRIGHT" relativeKey="$parent.creature" relativePoint="BOTTOMRIGHT" />
+					</Anchors>
+					<MaskedTextures>
+						<MaskedTexture childKey="creature" />
+					</MaskedTextures>
+				</MaskTexture>
+			</Layer>
+		</Layers>
+		<NormalTexture inherits="AeonUIEncounterBossModelButton" />
+		<HighlightTexture inherits="AeonUIEncounterBossModelButton" alphaMode="ADD" />
+	</Button>
+
 	<Button name="AeonUIEncounterBossButtonTemplate" virtual="true">
 		<Size x="325" y="55" />
 		<Layers>
@@ -733,6 +763,52 @@
 									</EventFrame>
 								</Frames>
 							</Frame>
+							<ModelScene parentKey="model" inherits="ModelSceneMixinTemplate" hidden="true">
+								<Size x="390" y="423" />
+								<Anchors>
+									<Anchor point="BOTTOMRIGHT" x="-3" y="1" />
+								</Anchors>
+								<Layers>
+									<Layer level="BACKGROUND" textureSubLevel="1">
+										<Texture parentKey="dungeonBG" file="Interface\EncounterJournal\UI-EJ-BACKGROUND-Default">
+											<Size x="394" y="425" />
+											<Anchors>
+												<Anchor point="BOTTOMLEFT" x="0" y="-2" />
+											</Anchors>
+											<TexCoords left="0.76953125" right="0" top="0" bottom="0.830078125" />
+										</Texture>
+									</Layer>
+									<Layer level="OVERLAY">
+										<Texture file="Interface\EncounterJournal\UI-EJ-BossModelPaperFrame">
+											<Size x="393" y="424" />
+											<Anchors>
+												<Anchor point="BOTTOMRIGHT" x="3" y="0" />
+											</Anchors>
+											<TexCoords left="0.767578125" right="0" top="0" bottom="0.828125" />
+										</Texture>
+									</Layer>
+									<Layer level="OVERLAY" textureSubLevel="1">
+										<Texture inherits="AeonUIEncounterBossNameShadow">
+											<Anchors>
+												<Anchor point="BOTTOM" x="0" y="-2" />
+											</Anchors>
+										</Texture>
+									</Layer>
+									<Layer level="OVERLAY" textureSubLevel="2">
+										<FontString parentKey="imageTitle" inherits="QuestTitleFontBlackShadow" justifyH="CENTER">
+											<Size x="380" y="10" />
+											<Anchors>
+												<Anchor point="BOTTOM" x="0" y="6" />
+											</Anchors>
+										</FontString>
+									</Layer>
+								</Layers>
+							</ModelScene>
+							<Button parentKey="creatureButton" inherits="AeonUIEncounterCreatureButtonTemplate">
+								<Anchors>
+									<Anchor point="TOPLEFT" relativeKey="$parent.model" x="3" y="-35" />
+								</Anchors>
+							</Button>
 							<Frame parentKey="BossesScrollBox" inherits="WowScrollBoxList">
 								<Size x="338" y="382" />
 								<Anchors>
@@ -764,6 +840,7 @@
 
 	<Script file="Abilities.lua" />
 	<Script file="Loot.lua" />
+	<Script file="Model.lua" />
 	<Script file="Window.lua" />
 	<Script file="EncounterJournal.lua" />
 </Ui>

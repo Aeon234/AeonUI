@@ -11,6 +11,10 @@ local Schema = AUI.Schema
 ---@field HEADER_TOP number the first ability header's offset below the scroll child's top
 ---@field HEADER_GAP number the space below a collapsed header
 ---@field DESCRIPTION_GAP number the space a shown description adds besides its own height
+---@field MODEL_MIN_SIZE number the smallest extent a model is framed as, so a tiny or empty box keeps a usable zoom
+---@field ZOOM_PER_SIZE number the camera's distance per unit of the model's largest extent
+---@field ZOOM_IN number the closest the wheel zooms, as a share of the framed distance
+---@field ZOOM_OUT number the farthest the wheel zooms, as a share of the framed distance
 local Options = {
 	ENABLED_PATH = "encounterJournal.enabled",
 	TABS = { "DUNGEONS", "RAIDS" },
@@ -18,6 +22,10 @@ local Options = {
 	HEADER_TOP = 8,
 	HEADER_GAP = 6,
 	DESCRIPTION_GAP = 27,
+	MODEL_MIN_SIZE = 1,
+	ZOOM_PER_SIZE = 1.8,
+	ZOOM_IN = 0.5,
+	ZOOM_OUT = 1.5,
 }
 AUI.EncounterJournalOptions = Options
 
@@ -53,6 +61,21 @@ function Options.Bosses(instance)
 	end
 
 	return list
+end
+
+---Frames a loaded model for the orbit camera: the target at the model's middle height, the zoom distance in
+---proportion to its largest extent, and the wheel's zoom range around it.
+---@param bottom number[] the bounding box's low corner, `{ x, y, z }`
+---@param top number[] the bounding box's high corner
+---@return number targetZ
+---@return number zoom
+---@return number minZoom
+---@return number maxZoom
+function Options.CameraFit(bottom, top)
+	local size = math.max(top[1] - bottom[1], top[2] - bottom[2], top[3] - bottom[3], Options.MODEL_MIN_SIZE)
+	local zoom = size * Options.ZOOM_PER_SIZE
+
+	return (bottom[3] + top[3]) / 2, zoom, zoom * Options.ZOOM_IN, zoom * Options.ZOOM_OUT
 end
 
 ---@param boss table

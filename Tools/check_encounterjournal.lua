@@ -244,6 +244,20 @@ Equal("a boss's own loot keeps its order", Options.BossLoot(fixture.wings[1].bos
 Equal("a boss without loot has none", #Options.BossLoot(fixture.wings[2].bosses[3]), 0)
 Equal("every data loot row resolves", #Options.InstanceLoot(Dungeon("Deadmines")) > 0, true)
 
+-- Model camera --------------------------------------------------------------------------------------------
+
+local targetZ, zoom, minZoom, maxZoom = Options.CameraFit({ -1, -1, 0 }, { 1, 1, 4 })
+
+Equal("the camera aims at the model's middle height", targetZ, 2)
+Equal("its distance follows the largest extent", zoom, 4 * Options.ZOOM_PER_SIZE)
+Equal("the wheel zooms in to half", minZoom, zoom * Options.ZOOM_IN)
+Equal("and out to one and a half", maxZoom, zoom * Options.ZOOM_OUT)
+Equal("a wide model is framed by its width", select(2, Options.CameraFit({ -5, -1, 0 }, { 5, 1, 2 })),
+	10 * Options.ZOOM_PER_SIZE)
+Equal("an empty box keeps a usable zoom", select(2, Options.CameraFit({ 0, 0, 0 }, { 0, 0, 0 })),
+	Options.MODEL_MIN_SIZE * Options.ZOOM_PER_SIZE)
+Equal("a boss's model is a display ID", type(Dungeon("BlackfathomDeeps").wings[1].bosses[1].model), "number")
+
 Data.names = nil
 
 -- Settings ------------------------------------------------------------------------------------------------

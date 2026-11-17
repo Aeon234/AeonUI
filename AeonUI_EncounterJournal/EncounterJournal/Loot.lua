@@ -117,8 +117,7 @@ local function OnEnter(button)
 	end
 end
 
----@param button AUIEncounterItemRow
-local function OnLeave(button)
+local function OnLeave()
 	GameTooltip:Hide()
 	ResetCursor()
 end
