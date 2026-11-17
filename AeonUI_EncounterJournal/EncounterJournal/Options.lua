@@ -145,6 +145,72 @@ function Options.InstanceLoot(instance)
 	return rows
 end
 
+-- A faction's code in the quest data; "B" marks a quest for both.
+local FACTION_CODES = { Alliance = "A", Horde = "H" }
+
+---@param instance table
+---@param faction string? the player's faction group, `Alliance` or `Horde`; any other shows every quest
+---@return table[] quests the instance's dungeon quests the faction can take, in the data's order
+function Options.Quests(instance, faction)
+	local code, list = FACTION_CODES[faction or ""], {}
+
+	for _, quest in ipairs(instance.quests or {}) do
+		if not code or quest.side == "B" or quest.side == code then
+			list[#list + 1] = quest
+		end
+	end
+
+	return list
+end
+
+---@param quests table[] from `Options.Quests`
+---@param isDone fun(questID: number): boolean
+---@return integer done the quests handed in
+---@return integer total
+function Options.QuestProgress(quests, isDone)
+	local done = 0
+
+	for _, quest in ipairs(quests) do
+		if isDone(quest.id) then
+			done = done + 1
+		end
+	end
+
+	return done, #quests
+end
+
+---@param step number|number[] a prerequisite: one quest, or any one of several
+---@param isDone fun(questID: number): boolean
+---@return boolean done
+function Options.StepDone(step, isDone)
+	for _, id in ipairs(type(step) == "table" and step or { step }) do
+		if isDone(id) then
+			return true
+		end
+	end
+
+	return false
+end
+
+---The Quests tab's lines: a summary, then each quest, its giver and the quests it needs first, indented beneath it.
+---@param quests table[] from `Options.Quests`
+---@return table[] lines `{ kind = "SUMMARY" }`, `{ kind = "QUEST", quest = table }`, `{ kind = "GIVER", quest = table }`
+---or `{ kind = "PREREQ", step = number|number[] }`
+function Options.QuestLines(quests)
+	local lines = { { kind = "SUMMARY" } }
+
+	for _, quest in ipairs(quests) do
+		lines[#lines + 1] = { kind = "QUEST", quest = quest }
+		lines[#lines + 1] = { kind = "GIVER", quest = quest }
+
+		for _, step in ipairs(quest.prereqs or {}) do
+			lines[#lines + 1] = { kind = "PREREQ", step = step }
+		end
+	end
+
+	return lines
+end
+
 ---Lists everything the search can find, grouped as Retail's results are: instances, bosses, abilities, then items.
 ---An ability appears once per boss that has it; an item once per instance, under the first boss that drops it.
 ---@param data AUIJournalData

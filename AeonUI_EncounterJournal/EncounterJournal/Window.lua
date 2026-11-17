@@ -6,6 +6,7 @@ local Abilities = AUI.EncounterJournalAbilities
 local Loot = AUI.EncounterJournalLoot
 local Model = AUI.EncounterJournalModel
 local Search = AUI.EncounterJournalSearch
+local Quests = AUI.EncounterJournalQuests
 
 local FRAME_NAME = "AeonUIEncounterJournal"
 local PORTRAIT = [[Interface\EncounterJournal\UI-EJ-PortraitIcon]]
@@ -33,13 +34,15 @@ local SIDE_TABS = {
 	{ key = "abilitiesTab", tooltip = ABILITIES },
 	{ key = "lootTab", tooltip = LOOT_NOUN },
 	{ key = "modelTab", tooltip = MODEL },
+	{ key = "questsTab", tooltip = QUESTS_LABEL },
 }
-local ABILITIES_TAB, LOOT_TAB, MODEL_TAB = 1, 2, 3
+local ABILITIES_TAB, LOOT_TAB, MODEL_TAB, QUESTS_TAB = 1, 2, 3, 4
 
 ---@class AUIEncounterInstanceButton : Button
 ---@field name FontString
 ---@field bgImage Texture
 ---@field range FontString the level range
+---@field quests FontString the quests handed in
 ---@field instance table? the instance it opens
 
 ---@class AUIEncounterInstanceSelect : Frame
@@ -61,6 +64,7 @@ local ABILITIES_TAB, LOOT_TAB, MODEL_TAB = 1, 2, 3
 ---@field title FontString
 ---@field LoreScrollingFont ScrollingFontTemplate
 ---@field LoreScrollBar EventFrame
+---@field quests FontString the quests handed in
 
 ---@class AUIEncounterInstanceIcon : Button
 ---@field icon Texture
@@ -79,8 +83,10 @@ local ABILITIES_TAB, LOOT_TAB, MODEL_TAB = 1, 2, 3
 ---@field abilitiesTab AUIEncounterSideTab
 ---@field lootTab AUIEncounterSideTab
 ---@field modelTab AUIEncounterSideTab
+---@field questsTab AUIEncounterSideTab
 ---@field detailsScroll AUIEncounterDetails
 ---@field LootContainer AUIEncounterLootContainer
+---@field QuestContainer AUIEncounterQuestContainer
 ---@field model AUIEncounterModelScene
 ---@field creatureButton AUIEncounterCreatureButton
 ---@field instanceTitle FontString
@@ -142,12 +148,23 @@ local function OnInstanceClick(button)
 	PlaySound(SOUNDKIT.IG_SPELLBOOK_OPEN)
 end
 
+---Shows how many of an instance's quests for the player's faction are handed in, or hides the count without any.
+---@param text FontString
+---@param instance table
+local function SetQuestCount(text, instance)
+	local done, total = Quests:Progress(instance)
+
+	text:SetText(("%s %d/%d"):format(QUESTS_LABEL, done, total))
+	text:SetShown(total > 0)
+end
+
 ---@param button AUIEncounterInstanceButton
 ---@param instance table
 local function InitializeButton(button, instance)
 	button.name:SetText(Options.InstanceName(AUI.JournalData, instance))
 	button.range:SetText(Options.LevelText(instance.levels))
 	button.range:SetShown(instance.levels ~= nil)
+	SetQuestCount(button.quests, instance)
 	SetPicture(button.bgImage, instance)
 	button.instance = instance
 	button:SetScript("OnClick", OnInstanceClick)
@@ -309,6 +326,7 @@ function Window:Create()
 
 	Loot:Setup(info.LootContainer)
 	Model:Setup(info.model, info.creatureButton)
+	Quests:Setup(info.QuestContainer)
 	Search:Setup(frame.searchBox, frame.searchResults)
 	Search.select = function(result)
 		self:OpenResult(result)
@@ -377,7 +395,9 @@ function Window:OpenInstance(instance, noButton)
 	SetSideTabEnabled(info.abilitiesTab, true)
 	SetSideTabEnabled(info.lootTab, #loot > 0)
 	SetSideTabEnabled(info.modelTab, false)
+	SetSideTabEnabled(info.questsTab, instance.quests ~= nil and #instance.quests > 0)
 	Loot:Show(loot, false)
+	Quests:Show(instance)
 	Model:SetBackground(instance)
 	self:SetSideTab(self.sideTab)
 
@@ -386,6 +406,7 @@ function Window:OpenInstance(instance, noButton)
 	lore.loreBG:SetTexture(instance.loreImage or DEFAULT_LORE)
 	lore.LoreScrollingFont:SetText(Options.Lore(AUI.JournalData, instance) or "")
 	lore.LoreScrollBar:SetShown(lore.LoreScrollingFont:HasScrollableExtent())
+	SetQuestCount(lore.quests, instance)
 
 	info.instanceTitle:SetText(name)
 	-- A masked texture refuses texture coordinates, so the round icon shows the whole picture, as Retail's does.
@@ -463,12 +484,16 @@ function Window:SetSideTab(id)
 	end
 
 	local onBoss, onLoot, onModel = self.boss ~= nil, id == LOOT_TAB, id == MODEL_TAB
+	local onQuests = id == QUESTS_TAB
+	-- Loot and Quests cover the right page as a list, as Retail's loot list does.
+	local onList = onLoot or onQuests
 
 	self.sideTab = id
-	encounter.instance:SetShown(not onBoss and not onLoot)
-	info.encounterTitle:SetShown(onBoss and not onLoot and not onModel)
-	info.rightShadow:SetShown((onBoss or onLoot) and not onModel)
+	encounter.instance:SetShown(not onBoss and not onList)
+	info.encounterTitle:SetShown(onBoss and not onList and not onModel)
+	info.rightShadow:SetShown((onBoss or onList) and not onModel)
 	info.LootContainer:SetShown(onLoot)
+	info.QuestContainer:SetShown(onQuests)
 	Model:SetShown(onBoss and onModel)
 
 	for index, data in ipairs(SIDE_TABS) do

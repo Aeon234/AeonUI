@@ -488,6 +488,27 @@
 		<HighlightTexture inherits="UI-Common-SearchBarHighlightLg" />
 	</Button>
 
+	<Button name="AeonUIEncounterQuestLineTemplate" virtual="true">
+		<Size x="320" y="22" />
+		<Layers>
+			<Layer level="ARTWORK">
+				<Texture parentKey="icon">
+					<Size x="14" y="14" />
+					<Anchors>
+						<Anchor point="LEFT" />
+					</Anchors>
+				</Texture>
+				<FontString parentKey="text" inherits="GameFontNormal" justifyH="LEFT" wordwrap="false">
+					<Anchors>
+						<Anchor point="LEFT" x="18" y="0" />
+						<Anchor point="RIGHT" x="-4" y="0" />
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<HighlightTexture file="Interface\QuestFrame\UI-QuestTitleHighlight" alphaMode="ADD" alpha="0.25" />
+	</Button>
+
 	<Button name="AeonUIEncounterBossButtonTemplate" virtual="true">
 		<Size x="325" y="55" />
 		<Layers>
@@ -567,6 +588,12 @@
 					<Size x="100" y="12" />
 					<Anchors>
 						<Anchor point="BOTTOMLEFT" x="7" y="7" />
+					</Anchors>
+				</FontString>
+				<FontString parentKey="quests" inherits="GameFontNormal" justifyH="RIGHT" hidden="true">
+					<Size x="100" y="12" />
+					<Anchors>
+						<Anchor point="BOTTOMRIGHT" x="-7" y="7" />
 					</Anchors>
 				</FontString>
 			</Layer>
@@ -703,6 +730,11 @@
 								</Texture>
 							</Layer>
 							<Layer level="OVERLAY">
+								<FontString parentKey="quests" inherits="GameFontNormal" justifyH="LEFT" hidden="true">
+									<Anchors>
+										<Anchor point="BOTTOMLEFT" x="38" y="126" />
+									</Anchors>
+								</FontString>
 								<FontString parentKey="title" inherits="QuestFont_Super_Huge" justifyH="CENTER" justifyV="BOTTOM">
 									<Size x="320" y="35" />
 									<Anchors>
@@ -852,6 +884,47 @@
 									</Layer>
 								</Layers>
 							</Button>
+							<Button parentKey="questsTab" inherits="AeonUIEncounterTabTemplate" id="4">
+								<Anchors>
+									<Anchor point="TOP" relativeKey="$parent.modelTab" relativePoint="BOTTOM" x="0" y="2" />
+								</Anchors>
+								<Layers>
+									<Layer level="OVERLAY">
+										<Texture parentKey="unselected" atlas="QuestNormal">
+											<Size x="26" y="26" />
+											<Anchors>
+												<Anchor point="RIGHT" x="-17" y="0" />
+											</Anchors>
+										</Texture>
+										<Texture parentKey="selected" atlas="QuestNormal" hidden="true">
+											<Size x="30" y="30" />
+											<Anchors>
+												<Anchor point="CENTER" relativeKey="$parent.unselected" />
+											</Anchors>
+										</Texture>
+									</Layer>
+								</Layers>
+							</Button>
+							<Frame parentKey="QuestContainer" frameStrata="HIGH" hidden="true">
+								<Size x="345" y="382" />
+								<Anchors>
+									<Anchor point="BOTTOMRIGHT" x="-5" y="1" />
+								</Anchors>
+								<Frames>
+									<Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+										<Size x="330" y="372" />
+										<Anchors>
+											<Anchor point="BOTTOMRIGHT" x="-20" y="1" />
+										</Anchors>
+									</Frame>
+									<EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="5" y="-5" />
+											<Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="5" y="5" />
+										</Anchors>
+									</EventFrame>
+								</Frames>
+							</Frame>
 							<ScrollFrame parentKey="detailsScroll" inherits="ScrollFrameTemplate" hidden="true">
 								<Size x="350" y="383" />
 								<KeyValues>
@@ -969,6 +1042,7 @@
 	<Script file="Abilities.lua" />
 	<Script file="Loot.lua" />
 	<Script file="Model.lua" />
+	<Script file="Quests.lua" />
 	<Script file="Search.lua" />
 	<Script file="Window.lua" />
 	<Script file="EncounterJournal.lua" />

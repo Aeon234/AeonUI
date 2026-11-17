@@ -300,6 +300,56 @@ Equal("a boss's own loot keeps its order", Options.BossLoot(fixture.wings[1].bos
 Equal("a boss without loot has none", #Options.BossLoot(fixture.wings[2].bosses[3]), 0)
 Equal("every data loot row resolves", #Options.InstanceLoot(Dungeon("Deadmines")) > 0, true)
 
+-- Quests --------------------------------------------------------------------------------------------------
+
+local questInstance = { quests = {
+	{ id = 1, name = "Alliance", side = "A", level = 14, prereqs = { 10, { 11, 12 } } },
+	{ id = 2, name = "Horde", side = "H", level = 15 },
+	{ id = 3, name = "Both", side = "B", level = 16 },
+} }
+local function Ids(list)
+	local ids = {}
+
+	for index, quest in ipairs(list) do
+		ids[index] = quest.id
+	end
+
+	return table.concat(ids, " ")
+end
+local finished = { [1] = true, [11] = true }
+local function Finished(id)
+	return finished[id] == true
+end
+
+Equal("an Alliance player's quests", Ids(Options.Quests(questInstance, "Alliance")), "1 3")
+Equal("a Horde player's", Ids(Options.Quests(questInstance, "Horde")), "2 3")
+Equal("no faction sees every quest", Ids(Options.Quests(questInstance, nil)), "1 2 3")
+Equal("no quests, an empty list", #Options.Quests({}, "Alliance"), 0)
+Equal("handed in of total", table.concat({ Options.QuestProgress(Options.Quests(questInstance, "Alliance"), Finished) },
+	"/"), "1/2")
+Equal("a single prerequisite not done", Options.StepDone(10, Finished), false)
+Equal("either of two, one done", Options.StepDone({ 11, 12 }, Finished), true)
+
+local lineKinds = {}
+
+for index, line in ipairs(Options.QuestLines(Options.Quests(questInstance, "Alliance"))) do
+	lineKinds[index] = line.kind
+end
+
+Equal("the tab's lines: summary, each quest, its giver, its prerequisites",
+	table.concat(lineKinds, " "), "SUMMARY QUEST GIVER PREREQ PREREQ QUEST GIVER")
+Equal("the Hall of Thanes has its quests", #Dungeon("HallOfThanes").quests > 0, true)
+Equal("a quest records its giver's spot", Dungeon("HallOfThanes").quests[1].map ~= nil, true)
+Equal("the raids have no quest data yet", Dungeon("HyjalSummit").quests, nil)
+
+local named = 0
+
+for _ in pairs(Data.questNames) do
+	named = named + 1
+end
+
+Equal("prerequisites' names imported", named > 0, true)
+
 -- Model camera --------------------------------------------------------------------------------------------
 
 local targetZ, zoom, minZoom, maxZoom = Options.CameraFit({ -1, -1, 0 }, { 1, 1, 4 })

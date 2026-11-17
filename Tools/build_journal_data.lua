@@ -1,7 +1,8 @@
 -- Builds the Encounter Journal's data from the installed Forever journal addons: NaowhForever_DungeonJournal for the
 -- instances, bosses, models, loot, abilities and names; NeedRoll for each dungeon's level range and the creature display
 -- IDs Naowh lacks; ForeverDungeonJournal for each instance's description, and the ranges and display IDs neither of the
--- others has. Boss levels come from Naowh, then AeonUI_Maps' dungeon map pins, then ForeverDungeonJournal. Each instance Blizzard drew for its own journal takes that journal's button, lore and background
+-- others has. Boss levels come from Naowh, then AeonUI_Maps' dungeon map pins, then ForeverDungeonJournal. Dungeon
+-- quests and their prerequisites come from Naowh, the prerequisites' quest givers from Attune. Each instance Blizzard drew for its own journal takes that journal's button, lore and background
 -- pictures, checked against an export of the client's interface art. Writes AeonUI_EncounterJournal/Data/Instances.lua,
 -- one Data/Names/<locale>.lua per locale and Data/Missing.md, the list of what the sources lack.
 --
@@ -12,6 +13,7 @@ local ART_EXPORT = (arg[2] or "C:/Games/World of Warcraft/_classic_beta_/Blizzar
 local NAOWH = ADDONS .. "/NaowhForever_DungeonJournal/"
 local FDJ_ROOT = ADDONS .. "/ForeverDungeonJournal/"
 local NEEDROLL = ADDONS .. "/NeedRoll/"
+local ATTUNE = ADDONS .. "/Attune/"
 local MAPS_DATA = "AeonUI_Maps/WorldMap/DungeonData.lua"
 local OUT = "AeonUI_EncounterJournal/Data/"
 local WINDOWS = package.config:sub(1, 1) == "\\"
@@ -23,7 +25,11 @@ local FDJ_LOCALE = { esMX = "esES" }
 local BOSS_KEYS = { "npc", "name", "model", "portrait", "level", "kind", "creatureType", "title", "rare", "optional", "quest",
 	"trash", "chest", "encounters", "abilities", "loot", "chance" }
 local INSTANCE_KEYS = { "key", "name", "instanceID", "raid", "new", "closed", "note", "levels", "zone", "area",
-	"territory", "entrance", "button", "art", "loreImage", "background", "lore", "wings" }
+	"territory", "entrance", "button", "art", "loreImage", "background", "lore", "wings", "quests" }
+local QUEST_KEYS = { "id", "name", "level", "side", "shareable", "where", "map", "x", "y", "prereqs" }
+-- The positions in a Naowh quest record (its `C.QUEST`).
+local QUEST_ID, QUEST_NAME, QUEST_LEVEL, QUEST_SIDE, QUEST_SHAREABLE, QUEST_WHERE, QUEST_MAP, QUEST_X, QUEST_Y =
+	1, 2, 3, 4, 5, 6, 7, 8, 9
 
 -- The name each instance's pictures carry in Blizzard's journal (`UI-EJ-DUNGEONBUTTON-<name>`, `UI-EJ-LOREBG-<name>`,
 -- `UI-EJ-BACKGROUND-<name>`), by Naowh's key; BUTTON_NAMES holds the buttons named differently.
@@ -110,6 +116,8 @@ Run(NAOWH .. "Data/Items.lua")
 Run(NAOWH .. "Data/Abilities.lua")
 Run(NAOWH .. "Data/BossInfo.lua")
 Run(NAOWH .. "Data/Art.lua")
+Run(NAOWH .. "Data/Quests.lua")
+Run(NAOWH .. "Data/QuestChains.lua")
 
 for file in Read(NAOWH .. "DungeonJournal.xml"):gmatch('<Script file="Data\\Dungeons\\([^"]+)"') do
 	Run(NAOWH .. "Data/Dungeons/" .. file)
@@ -312,6 +320,70 @@ local function Boss(boss, dungeon, fdjName)
 	return out
 end
 
+-- Quests -----------------------------------------------------------------------------------------------------------------
+
+_G.Attune_Data = {}
+Run(ATTUNE .. "AttuneQuestGivers.lua")
+
+local attuneVersion = Read(ATTUNE .. "Attune.toc"):match("## Version:%s*([^\r\n]+)")
+local questsByMap = {}
+
+for _, entry in ipairs(naowh.Journal.QuestData) do
+	questsByMap[entry.map] = entry.quests
+end
+
+-- Facts about every quest a dungeon quest needs first: its name and where its giver stands.
+local questNames, questGivers = {}, {}
+
+---@param id number a prerequisite's quest ID
+local function NoteQuest(id)
+	questNames[id] = questNames[id] or naowh.Journal.QuestChainNames[id]
+
+	local giver = Attune_Data.questGivers[id]
+
+	if giver and not questGivers[id] then
+		questGivers[id] = { map = giver[1], x = giver[2], y = giver[3], name = giver[4] }
+	end
+end
+
+---An instance's dungeon quests, each with the quests it needs first (a step may be any one of several).
+---@param dungeon table Naowh's instance
+---@return table[]? quests
+local function Quests(dungeon)
+	local list = dungeon.instance and questsByMap[dungeon.instance]
+
+	if not list then
+		return nil
+	end
+
+	local out = {}
+
+	for index, quest in ipairs(list) do
+		local prereqs = naowh.Journal.QuestPrereqs[quest[QUEST_ID]]
+
+		for _, step in ipairs(prereqs or {}) do
+			for _, id in ipairs(type(step) == "table" and step or { step }) do
+				NoteQuest(id)
+			end
+		end
+
+		out[index] = {
+			id = quest[QUEST_ID],
+			name = quest[QUEST_NAME],
+			level = quest[QUEST_LEVEL],
+			side = quest[QUEST_SIDE],
+			shareable = quest[QUEST_SHAREABLE],
+			where = naowh.Journal.QuestWhere[quest[QUEST_ID]] or quest[QUEST_WHERE],
+			map = quest[QUEST_MAP],
+			x = quest[QUEST_X],
+			y = quest[QUEST_Y],
+			prereqs = prereqs,
+		}
+	end
+
+	return out
+end
+
 local instances = {}
 
 for _, dungeon in ipairs(dungeons) do
@@ -347,6 +419,7 @@ for _, dungeon in ipairs(dungeons) do
 		background = Picture("UI-EJ-BACKGROUND-", BLIZZARD_NAMES[dungeon.key]),
 		lore = source and source.entry.description,
 		wings = wings,
+		quests = Quests(dungeon),
 		fdjName = source and source.name,
 	}
 end
@@ -452,7 +525,8 @@ function Serialize(value, depth, key)
 
 	if #value > 0 then
 		local indent = ("\t"):rep(depth + 1)
-		local order = key == "bosses" and BOSS_KEYS or key == "instances" and INSTANCE_KEYS or nil
+		local order = key == "bosses" and BOSS_KEYS or key == "instances" and INSTANCE_KEYS
+			or key == "quests" and QUEST_KEYS or nil
 		local lines = {}
 
 		for index, item in ipairs(value) do
@@ -490,9 +564,12 @@ Write(OUT .. "Instances.lua", HEADER .. "local AUI = select(2, ...)\n\n"
 	.. "---@field build string the Forever build the source data was read from\n"
 	.. "---@field instances table[] dungeons and raids in level order\n"
 	.. "---@field notYet table<number, table> facts for loot items the client does not know yet\n"
+	.. "---@field questNames table<number, string> the English names of quests a dungeon quest needs first\n"
+	.. "---@field questGivers table<number, table> where those quests' givers stand: `map`, `x`, `y`, `name`\n"
 	.. "---@field names table? the client locale's names, from Names/<locale>.lua\n"
 	.. "AUI.JournalData = " .. Map({ build = naowh.Journal.DATA_BUILD, instances = exported,
-		notYet = naowh.Journal.NotYet }, { "build", "instances", "notYet" }, 0) .. "\n")
+		notYet = naowh.Journal.NotYet, questNames = questNames, questGivers = questGivers },
+		{ "build", "instances", "notYet", "questNames", "questGivers" }, 0) .. "\n")
 
 -- Names/<locale>.lua ----------------------------------------------------------------------------------------------------
 
