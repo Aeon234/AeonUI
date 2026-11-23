@@ -1,7 +1,7 @@
 -- Checks the load path: every file the .toc files and their .xml files name exists, and every AeonUI-owned .lua file
 -- is loaded exactly once. Libraries under AeonUI/Libs/ are followed only where embeds.xml names them. AeonUI/ is the
--- base addon and each AeonUI_* folder a feature addon: it needs its own .toc, depending on the base, on the base's clients and version, with no saved
--- variables of its own.
+-- base addon and each AeonUI_* folder a feature addon: it needs its own .toc, depending on the base, on some or all of
+-- the base's clients and on its version, with no saved variables of its own.
 -- Run from any directory with Lua 5.1: lua Tools/check_manifest.lua
 
 local root = (arg and arg[0] or ""):match("^(.-)[^/\\]*$") .. "../"
@@ -77,6 +77,26 @@ local function Field(toc, name)
 	return toc:match("##%s*" .. name .. "%s*:%s*([^\r\n]-)%s*[\r\n]")
 end
 
+---@return boolean subset every interface the feature's .toc lists is one the base's lists
+local function InterfaceSubset(toc, base)
+	local listed = {}
+
+	for id in (Field(base, "Interface") or ""):gmatch("%d+") do
+		listed[id] = true
+	end
+
+	local any = false
+
+	for id in (Field(toc, "Interface") or ""):gmatch("%d+") do
+		if not listed[id] then
+			return false
+		end
+		any = true
+	end
+
+	return any
+end
+
 ---@return string? toc the .toc's text
 local function LoadToc(folder, name)
 	local path = folder .. name .. ".toc"
@@ -107,8 +127,8 @@ for line in folders:lines() do
 		if Field(toc, "Dependencies") ~= "AeonUI" then
 			Problem(name .. ".toc must declare ## Dependencies: AeonUI")
 		end
-		if Field(toc, "Interface") ~= Field(base, "Interface") then
-			Problem(name .. ".toc must list the base's ## Interface")
+		if not InterfaceSubset(toc, base) then
+			Problem(name .. ".toc must list some or all of the base's ## Interface")
 		end
 		if Field(toc, "Version") ~= Field(base, "Version") then
 			Problem(name .. ".toc must list the base's ## Version")

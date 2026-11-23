@@ -17,6 +17,7 @@ local PAGES = {
 		"unitFrameTargetTarget" },
 	AeonUI_Tooltip = { "tooltipGeneral", "tooltipUnits", "tooltipItems" },
 	AeonUI_Character = { "character" },
+	AeonUI_BlizzardFrames = { "blizzardPlayerFrame" },
 	AeonUI_EncounterJournal = { "encounterJournal" },
 	AeonUI_Maps = { "minimap", "worldMap" },
 	AeonUI_QoL = { "automation", "deleteCheapestItem", "merchantWindow", "travelersLog", "hiddenSettings", "macros", "playerMenu", "input",
@@ -39,11 +40,33 @@ local function FeatureAddons()
 	return addons
 end
 
+---@return table<string, boolean> clients the clients whose interface the addon's .toc lists: a Retail interface is
+---six digits (120105), Forever's five (16001)
+local function TocClients(addon)
+	local file = assert(io.open(("%s%s/%s.toc"):format(root, addon, addon), "rb"))
+	local interface = file:read("*a"):match("##%s*Interface%s*:%s*([^\r\n]*)") or ""
+	file:close()
+
+	local clients = {}
+
+	for id in interface:gmatch("%d+") do
+		clients[#id >= 6 and "retail" or "forever"] = true
+	end
+
+	return clients
+end
+
 -- Parent: one interpreter per combination, since each boot leaves its stubs and globals behind ------------------
 
 if not arg[1] then
 	local lua = arg[-1] or "lua"
 	local addons = FeatureAddons()
+	local clientsOf = {}
+	local booted = 0
+
+	for _, addon in ipairs(addons) do
+		clientsOf[addon] = TocClients(addon)
+	end
 
 	for mask = 0, 2 ^ #addons - 1 do
 		local chosen, bits = {}, mask
@@ -56,19 +79,31 @@ if not arg[1] then
 		end
 
 		for _, client in ipairs({ "retail", "forever" }) do
-			local command = ('"%s" "%scheck_boot.lua" %s "%s"'):format(lua, dir, client, table.concat(chosen, ","))
+			local loadable = true
 
-			-- cmd.exe strips one pair of outer quotes from the whole line.
-			local status = os.execute(windows and '"' .. command .. '"' or command)
+			-- The client never loads an addon whose .toc does not list it.
+			for _, addon in ipairs(chosen) do
+				loadable = loadable and clientsOf[addon][client] == true
+			end
 
-			if status ~= 0 and status ~= true then
-				print(("check_boot: failed on %s with [%s]"):format(client, table.concat(chosen, ", ")))
-				os.exit(1)
+			if loadable then
+				local command = ('"%s" "%scheck_boot.lua" %s "%s"'):format(lua, dir, client, table.concat(chosen, ","))
+
+				-- cmd.exe strips one pair of outer quotes from the whole line.
+				local status = os.execute(windows and '"' .. command .. '"' or command)
+
+				if status ~= 0 and status ~= true then
+					print(("check_boot: failed on %s with [%s]"):format(client, table.concat(chosen, ", ")))
+					os.exit(1)
+				end
+
+				booted = booted + 1
 			end
 		end
 	end
 
-	print(("check_boot: %d combinations of %d feature addons booted on both clients"):format(2 ^ #addons, #addons))
+	print(("check_boot: %d boots of %d combinations of %d feature addons, each on the clients its addons list"):format(
+		booted, 2 ^ #addons, #addons))
 
 	return
 end
