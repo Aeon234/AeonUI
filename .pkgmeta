@@ -26,6 +26,7 @@ move-folders:
   AeonUI/AeonUI_QoL: AeonUI_QoL
   AeonUI/AeonUI_Character: AeonUI_Character
   AeonUI/AeonUI_EncounterJournal: AeonUI_EncounterJournal
+  AeonUI/AeonUI_BlizzardFrames: AeonUI_BlizzardFrames
 
 ignore:
   - .pkgmeta

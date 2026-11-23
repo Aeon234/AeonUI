@@ -3,6 +3,7 @@ local AUI = select(2, ...)
 -- Sidebar order. A group's header is declared before its first available page.
 local GROUPS = {
 	{ key = "unitFrames", header = "unitFramesHeader", title = "Unit Frames" },
+	{ key = "blizzardFrames", header = "blizzardFramesHeader", title = "Blizzard Frames" },
 	{ key = "maps", header = "mapsHeader", title = "Maps" },
 	{ key = "tooltip", header = "tooltipHeader", title = "Tooltip" },
 	{ key = "windows", header = "windowsHeader", title = "Windows" },

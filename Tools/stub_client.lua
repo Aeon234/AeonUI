@@ -15,7 +15,8 @@
 --   generator                                                                             dropdown buttons
 --   checked                                                                               check buttons
 --   file, atlas, color, vertex, coords, desaturated, blend, gradient, rotation, snap, bias  textures
---   text, font, fontObject, textColor, justifyH, wordWrap, shadowColor, shadowOffset      font strings
+--   text, font, fontObject, textColor, justifyH, justifyV, wordWrap, shadowColor,
+--   shadowOffset                                                                          font strings
 --   font, fontObject                                                                      message frames
 --   text, autoFocus, highlighted, focused, focusCleared                                   edit boxes
 --   value, min, max, statusColor, reverseFill, statusTexture, timer, interpolation,
@@ -568,6 +569,9 @@ local FontString = Type(Region, {
 	end,
 	SetJustifyH = State(function(self, justify)
 		self.justifyH = justify
+	end),
+	SetJustifyV = State(function(self, justify)
+		self.justifyV = justify
 	end),
 	SetWordWrap = State(function(self, wrap)
 		self.wordWrap = wrap
