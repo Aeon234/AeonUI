@@ -2,16 +2,21 @@ local AUI = select(2, ...)
 
 local Options = AUI.BlizzardPlayerOptions
 
----Changes to Blizzard's player frame (Forever): the name centered in its banner and each text's font. Blizzard keeps
+---Changes to Blizzard's player frame (Forever): the name centered in its banner, each text's font, class-colored health
+---and the health texts' position. Blizzard keeps
 ---the frame; hooks on its `PlayerFrame_*` functions reapply the changes after Blizzard's own updates.
 ---@class AUIBlizzardPlayerFrame
 ---@field active boolean started
 ---@field standDown boolean the oUF player frame replaces Blizzard's this session
 ---@field fonts table<FontString, Font> each restyled text's Blizzard font object, until restored
+---@field tinted boolean the health fill is desaturated and class-colored
+---@field textMoved boolean the health texts sit away from Blizzard's middle anchors
 local BlizzardPlayer = {
 	active = false,
 	standDown = false,
 	fonts = {},
+	tinted = false,
+	textMoved = false,
 }
 AUI.BlizzardPlayerFrame = BlizzardPlayer
 
@@ -64,6 +69,45 @@ function BlizzardPlayer:ApplyFont(text)
 	end
 end
 
+---Tints the health bar's desaturated fill with the player's class color, or gives back Blizzard's fill.
+function BlizzardPlayer:ApplyClassColor()
+	local healthBar = PlayerFrame_GetHealthBar()
+	local color
+
+	if self:Owns() and AUI.Profile:Get(Options.CLASS_COLOR_PATH) == true then
+		local _, class = UnitClass("player")
+
+		color = class and C_ClassColor.GetClassColor(class)
+	end
+
+	if color then
+		healthBar:GetStatusBarTexture():SetDesaturated(true)
+		healthBar:SetStatusBarColor(color:GetRGB())
+		self.tinted = true
+	elseif self.tinted then
+		healthBar:GetStatusBarTexture():SetDesaturated(false)
+		healthBar:SetStatusBarColor(1, 1, 1)
+		self.tinted = false
+	end
+end
+
+---Anchors the health texts to the bar's top, middle or bottom; MIDDLE is Blizzard's own.
+function BlizzardPlayer:ApplyHealthText()
+	local position = self:Owns() and AUI.Profile:Get(Options.HEALTH_TEXT_PATH) or "MIDDLE"
+
+	if position == "MIDDLE" and not self.textMoved then
+		return
+	end
+
+	local container = PlayerFrame_GetHealthBarContainer()
+
+	for key, anchor in pairs(Options.HEALTH_TEXT_ANCHORS[position]) do
+		container[key]:ClearAllPoints()
+		container[key]:SetPoint(anchor[1], container, anchor[1], anchor[2], anchor[3])
+	end
+	self.textMoved = position ~= "MIDDLE"
+end
+
 ---Brings the frame in line with the settings, putting back Blizzard's look for anything turned off.
 function BlizzardPlayer:Apply()
 	-- Blizzard's own anchor first, so a name no longer centered returns to it.
@@ -73,6 +117,9 @@ function BlizzardPlayer:Apply()
 	for _, text in ipairs(Options.TEXTS) do
 		self:ApplyFont(text)
 	end
+
+	self:ApplyClassColor()
+	self:ApplyHealthText()
 end
 
 function BlizzardPlayer:Hook()

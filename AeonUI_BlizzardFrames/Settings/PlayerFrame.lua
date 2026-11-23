@@ -3,7 +3,10 @@ local AUI = select(2, ...)
 local L = AUI.L
 local lib = LibStub("LibAeonSettings-1.0")
 
----The Player Frame page, under the Blizzard Frames header: the Name, Health Text and Power Text cards.
+-- The Text Position choices' labels.
+local POSITION_NAMES = { TOP = "Top", MIDDLE = "Middle", BOTTOM = "Bottom" }
+
+---The Player Frame page, under the Blizzard Frames header: the Name, Health and Power Text cards.
 ---@class AUISettingsBlizzardPlayer
 local SettingsBlizzardPlayer = {}
 AUI.SettingsBlizzardPlayer = SettingsBlizzardPlayer
@@ -69,7 +72,27 @@ function SettingsBlizzardPlayer:Declare(window)
 		default = Settings:Default(Options.CENTER_NAME_PATH),
 	})
 	self:DeclareFont(name, "name")
-	self:DeclareFont(page:Section("blizzardPlayerHealth", L["Health Text"]), "health")
+	local health = page:Section("blizzardPlayerHealth", HEALTH)
+	local positions = {}
+
+	for index, value in ipairs(Options.HEALTH_TEXT_POSITIONS) do
+		positions[index] = { value = value, text = L[POSITION_NAMES[value]] }
+	end
+
+	health:Checkbox({
+		id = "classColor",
+		label = L["Class-Colored Health"],
+		path = Options.CLASS_COLOR_PATH,
+		default = Settings:Default(Options.CLASS_COLOR_PATH),
+	})
+	health:Dropdown({
+		id = "healthTextPosition",
+		label = L["Text Position"],
+		path = Options.HEALTH_TEXT_PATH,
+		default = Settings:Default(Options.HEALTH_TEXT_PATH),
+		options = positions,
+	})
+	self:DeclareFont(health, "health")
 	self:DeclareFont(page:Section("blizzardPlayerPower", L["Power Text"]), "power")
 end
 

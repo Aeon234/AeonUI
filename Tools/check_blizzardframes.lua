@@ -1,6 +1,7 @@
 -- Checks AeonUI_BlizzardFrames outside the game: the settings fields' defaults, the page and its place, the player's
--- name centered in its banner and given back to Blizzard's anchor, each text's font set and given back, the vehicle art's
--- and the oUF player frame's stand-down. Drawing and the real player frame are not exercised.
+-- name centered in its banner and given back to Blizzard's anchor, each text's font set and given back, the health fill's
+-- class color and the health texts' position set and given back, the vehicle art's and the oUF player frame's
+-- stand-down. Drawing and the real player frame are not exercised.
 -- Run from any directory with Lua 5.1: lua Tools/check_blizzardframes.lua
 -- Loads the real files against the shared stub client. Exits non-zero on the first failed check.
 
@@ -10,7 +11,17 @@ local Equal = client.Equal
 
 -- Environment ---------------------------------------------------------------------------------------------
 
-NAME = "Name"
+NAME, HEALTH = "Name", "Health"
+function UnitClass(unit)
+	assert(unit == "player")
+
+	return "Mage", "MAGE"
+end
+C_ClassColor = { GetClassColor = function(class)
+	return class == "MAGE" and { GetRGB = function()
+		return 0.25, 0.78, 0.92
+	end } or nil
+end }
 SlashCmdList = {}
 LibStub = function()
 	return { OUTLINES = { { value = "SLUG", text = "Slug" } } }
@@ -51,13 +62,17 @@ PlayerName:SetFontObject(SMALL)
 PlayerName:SetWidth(116)
 PlayerName:SetJustifyH("CENTER")
 main.HealthBarsContainer = CreateFrame("Frame", nil, main)
+main.HealthBarsContainer.HealthBar = CreateFrame("StatusBar", nil, main.HealthBarsContainer)
+main.HealthBarsContainer.HealthBar:SetStatusBarTexture("health")
 main.ManaBarArea = CreateFrame("Frame", nil, main)
 main.ManaBarArea.ManaBar = CreateFrame("StatusBar", nil, main.ManaBarArea)
 
 local health, mana = main.HealthBarsContainer, main.ManaBarArea.ManaBar
-for _, key in ipairs({ "HealthBarText", "LeftText", "RightText" }) do
+local BLIZZARD_POINTS = { HealthBarText = { "CENTER", 0, 0 }, LeftText = { "LEFT", 2, 0 }, RightText = { "RIGHT", -2, 0 } }
+for key, point in pairs(BLIZZARD_POINTS) do
 	health[key] = health:CreateFontString()
 	health[key]:SetFontObject(STATUS)
+	health[key]:SetPoint(point[1], point[2], point[3])
 end
 for _, key in ipairs({ "ManaBarText", "LeftText", "RightText" }) do
 	mana[key] = mana:CreateFontString()
@@ -66,6 +81,9 @@ end
 
 function PlayerFrame_GetHealthBarContainer()
 	return health
+end
+function PlayerFrame_GetHealthBar()
+	return health.HealthBar
 end
 function PlayerFrame_GetManaBar()
 	return mana
@@ -134,6 +152,8 @@ end
 -- Settings ------------------------------------------------------------------------------------------------
 
 Equal("Center Name on", Default(Options.CENTER_NAME_PATH), true)
+Equal("class color off", Default(Options.CLASS_COLOR_PATH), false)
+Equal("health texts in the middle", Default(Options.HEALTH_TEXT_PATH), "MIDDLE")
 for _, text in ipairs(Options.TEXTS) do
 	Equal(text .. " keeps Blizzard's font", Default(Options:TextPath(text, "custom")), false)
 	Equal(text .. "'s outline starts at Slug", Default(Options:TextPath(text, "outline")), "SLUG")
@@ -185,7 +205,17 @@ Equal("its title", pageInfo.title, "Player Frame")
 Equal("under Blizzard Frames", pageInfo.under, "blizzardFramesHeader")
 Equal("the module's group", declared.group, "blizzardFrames")
 Equal("three cards", ("%s %s %s"):format(page.sections[1].title, page.sections[2].title, page.sections[3].title),
-	"Name Health Text Power Text")
+	"Name Health Power Text")
+Equal("the Health card", Rows(page.sections[2]), "Checkbox Class-Colored Health=blizzardFrames.player.classColor | "
+	.. "Dropdown Text Position=blizzardFrames.player.health.position | "
+	.. "Checkbox Custom Font=blizzardFrames.player.health.custom | "
+	.. "Dropdown Font=blizzardFrames.player.health.font if healthCustomFont | "
+	.. "Slider Size=blizzardFrames.player.health.size if healthCustomFont | "
+	.. "Dropdown Outline=blizzardFrames.player.health.outline if healthCustomFont")
+Equal("the positions in order", ("%s=%s %s=%s %s=%s"):format(page.sections[2].rows[2].options[1].value,
+	page.sections[2].rows[2].options[1].text, page.sections[2].rows[2].options[2].value,
+	page.sections[2].rows[2].options[2].text, page.sections[2].rows[2].options[3].value,
+	page.sections[2].rows[2].options[3].text), "TOP=Top MIDDLE=Middle BOTTOM=Bottom")
 Equal("the Name card", Rows(page.sections[1]), "Checkbox Center Name=blizzardFrames.player.centerName | "
 	.. "Checkbox Custom Font=blizzardFrames.player.name.custom | "
 	.. "Dropdown Font=blizzardFrames.player.name.font if nameCustomFont | "
@@ -262,6 +292,47 @@ Equal("the font back after the vehicle", health.LeftText.font[1], "font:Expressw
 Set(Options:TextPath("health", "custom"), false)
 Equal("Blizzard's font object back when off", health.LeftText:GetFontObject(), STATUS)
 Equal("Blizzard's size back when off", health.LeftText.font[2], 10)
+
+-- Class color: Blizzard's fill untouched until turned on.
+local fill = health.HealthBar:GetStatusBarTexture()
+Equal("Blizzard's fill untouched while off", fill.desaturated, nil)
+Equal("no tint while off", health.HealthBar.statusColor, nil)
+Set(Options.CLASS_COLOR_PATH, true)
+Equal("the fill desaturated", fill.desaturated, true)
+Equal("tinted with the class color", table.concat(health.HealthBar.statusColor, " "), "0.25 0.78 0.92")
+PlayerFrame_ToVehicleArt()
+Equal("Blizzard's fill in a vehicle", fill.desaturated, false)
+Equal("untinted in a vehicle", table.concat(health.HealthBar.statusColor, " "), "1 1 1")
+PlayerFrame_ToPlayerArt()
+Equal("tinted again after the vehicle", table.concat(health.HealthBar.statusColor, " "), "0.25 0.78 0.92")
+Set(Options.CLASS_COLOR_PATH, false)
+Equal("Blizzard's fill back when off", fill.desaturated, false)
+
+-- Health text position: Blizzard's middle anchors untouched until moved.
+local function Points()
+	local parts = {}
+
+	for _, key in ipairs({ "LeftText", "HealthBarText", "RightText" }) do
+		local point = health[key].points[1]
+		parts[#parts + 1] = ("%s %s,%s"):format(point[1], tostring(point[4] or point[2]), tostring(point[5] or point[3]))
+	end
+
+	return table.concat(parts, "; ")
+end
+
+local MIDDLE = "LEFT 2,0; CENTER 0,0; RIGHT -2,0"
+Equal("Blizzard's anchors while in the middle", Points(), MIDDLE)
+Set(Options.HEALTH_TEXT_PATH, "TOP")
+Equal("texts at the top", Points(), "TOPLEFT 2,-1; TOP 0,-1; TOPRIGHT -2,-1")
+Equal("one anchor each", #health.LeftText.points, 1)
+Set(Options.HEALTH_TEXT_PATH, "BOTTOM")
+Equal("texts at the bottom", Points(), "BOTTOMLEFT 2,1; BOTTOM 0,1; BOTTOMRIGHT -2,1")
+PlayerFrame_ToVehicleArt()
+Equal("Blizzard's anchors in a vehicle", Points(), MIDDLE)
+PlayerFrame_ToPlayerArt()
+Equal("at the bottom again after the vehicle", Points(), "BOTTOMLEFT 2,1; BOTTOM 0,1; BOTTOMRIGHT -2,1")
+Set(Options.HEALTH_TEXT_PATH, "MIDDLE")
+Equal("Blizzard's anchors back in the middle", Points(), MIDDLE)
 
 Set(Options:TextPath("name", "custom"), true)
 Equal("the name takes its font", table.concat(PlayerName.font, " "), "font:Friz Quadrata TT 10 SLUG")
