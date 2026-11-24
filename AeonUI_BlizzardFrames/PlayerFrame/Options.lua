@@ -6,6 +6,12 @@ local Schema = AUI.Schema
 ---@class AUIBlizzardPlayerOptions
 ---@field CENTER_NAME_PATH string
 ---@field CLASS_COLOR_PATH string health tinted with the player's class color
+---@field HIDE_RESOURCE_PATH string the power bar hidden and health grown into its row
+---@field LAYOUTS table<string, {texture: string, art: string, atlas: string}> each Hide Resource layout: AeonUI's art,
+---the `PlayerFrameContainer` texture it replaces and that texture's Blizzard atlas
+---@field HEALTH_GROWTH number pixels the health bar, its container and its mask grow by to fill the row below
+---@field HEALTH_BASE {container: number, bar: number, mask: number} Blizzard's heights for the health bar container,
+---the bar and its mask
 ---@field HEALTH_TEXT_PATH string a `blizzardHealthTextPosition` choice
 ---@field HEALTH_TEXT_POSITIONS string[] the Text Position choices, in the order the page lists them
 ---@field HEALTH_TEXT_ANCHORS table<string, table<string, {[1]: string, [2]: number, [3]: number}>> each position's
@@ -19,6 +25,23 @@ local Schema = AUI.Schema
 local Options = {
 	CENTER_NAME_PATH = "blizzardFrames.player.centerName",
 	CLASS_COLOR_PATH = "blizzardFrames.player.classColor",
+	HIDE_RESOURCE_PATH = "blizzardFrames.player.hideResource",
+	LAYOUTS = {
+		MERGED = {
+			texture = "Interface\\AddOns\\AeonUI\\Media\\Textures\\PlayerFrame\\Merged",
+			art = "FrameTexture",
+			atlas = "UI-HUD-UnitFrame-Player-PortraitOn",
+		},
+		MERGED_RESOURCE = {
+			texture = "Interface\\AddOns\\AeonUI\\Media\\Textures\\PlayerFrame\\MergedClassResource",
+			art = "AlternatePowerFrameTexture",
+			atlas = "UI-HUD-UnitFrame-Player-PortraitOn-ClassResource",
+		},
+	},
+	-- The 2x art's health row ends at y 89 and the row below it at 111, 22 texels lower.
+	HEALTH_GROWTH = 11,
+	-- Camelot's PlayerFrame_UpdateHealthBarVisuals sizes.
+	HEALTH_BASE = { container = 15, bar = 20, mask = 32 },
 	HEALTH_TEXT_PATH = "blizzardFrames.player.health.position",
 	HEALTH_TEXT_POSITIONS = { "TOP", "MIDDLE", "BOTTOM" },
 	HEALTH_TEXT_ANCHORS = {
@@ -35,6 +58,17 @@ local Options = {
 }
 AUI.BlizzardPlayerOptions = Options
 
+---@param hide boolean Hide Resource is on
+---@param alternate boolean Blizzard shows the alternate power bar in a third row, as for a druid in an animal form
+---@return string? layout a `LAYOUTS` key, or nil for Blizzard's own
+function Options:Layout(hide, alternate)
+	if not hide then
+		return nil
+	end
+
+	return alternate and "MERGED_RESOURCE" or "MERGED"
+end
+
 ---@param text string a `TEXTS` key
 ---@param field string "custom", "font", "size" or "outline"
 ---@return string path
@@ -46,6 +80,7 @@ Schema:Choices("blizzardHealthTextPosition", Options.HEALTH_TEXT_POSITIONS)
 
 Schema:Boolean(Options.CENTER_NAME_PATH, true)
 Schema:Boolean(Options.CLASS_COLOR_PATH, false)
+Schema:Boolean(Options.HIDE_RESOURCE_PATH, false)
 Schema:Choice(Options.HEALTH_TEXT_PATH, "blizzardHealthTextPosition", "MIDDLE")
 
 for _, text in ipairs(Options.TEXTS) do

@@ -85,6 +85,13 @@ function SettingsBlizzardPlayer:Declare(window)
 		path = Options.CLASS_COLOR_PATH,
 		default = Settings:Default(Options.CLASS_COLOR_PATH),
 	})
+	health:Checkbox({
+		id = "hideResource",
+		label = L["Hide Resource"],
+		description = L["Health fills the power bar's row; a druid's mana keeps its own row in an animal form."],
+		path = Options.HIDE_RESOURCE_PATH,
+		default = Settings:Default(Options.HIDE_RESOURCE_PATH),
+	})
 	health:Dropdown({
 		id = "healthTextPosition",
 		label = L["Text Position"],

@@ -1,7 +1,8 @@
 -- Checks AeonUI_BlizzardFrames outside the game: the settings fields' defaults, the page and its place, the player's
 -- name centered in its banner and given back to Blizzard's anchor, each text's font set and given back, the health fill's
--- class color and the health texts' position set and given back, the vehicle art's and the oUF player frame's
--- stand-down. Drawing and the real player frame are not exercised.
+-- class color and the health texts' position set and given back, Hide Resource's layouts (two and three rows, a druid's
+-- shapeshift, the wait for combat to end, Blizzard's art swaps resetting the bars), the vehicle art's and the oUF player
+-- frame's stand-down. Drawing and the real player frame are not exercised; a texture stands in for the health mask.
 -- Run from any directory with Lua 5.1: lua Tools/check_blizzardframes.lua
 -- Loads the real files against the shared stub client. Exits non-zero on the first failed check.
 
@@ -64,6 +65,15 @@ PlayerName:SetJustifyH("CENTER")
 main.HealthBarsContainer = CreateFrame("Frame", nil, main)
 main.HealthBarsContainer.HealthBar = CreateFrame("StatusBar", nil, main.HealthBarsContainer)
 main.HealthBarsContainer.HealthBar:SetStatusBarTexture("health")
+main.HealthBarsContainer.HealthBarMask = main.HealthBarsContainer:CreateTexture()
+TextureKitConstants = { UseAtlasSize = true }
+PlayerFrame.PlayerFrameContainer = CreateFrame("Frame", nil, PlayerFrame)
+PlayerFrame.PlayerFrameContainer.FrameTexture = PlayerFrame.PlayerFrameContainer:CreateTexture()
+PlayerFrame.PlayerFrameContainer.AlternatePowerFrameTexture = PlayerFrame.PlayerFrameContainer:CreateTexture()
+local frameArt = PlayerFrame.PlayerFrameContainer.FrameTexture
+local resourceArt = PlayerFrame.PlayerFrameContainer.AlternatePowerFrameTexture
+frameArt:SetAtlas("UI-HUD-UnitFrame-Player-PortraitOn")
+resourceArt:SetAtlas("UI-HUD-UnitFrame-Player-PortraitOn-ClassResource")
 main.ManaBarArea = CreateFrame("Frame", nil, main)
 main.ManaBarArea.ManaBar = CreateFrame("StatusBar", nil, main.ManaBarArea)
 
@@ -85,6 +95,18 @@ end
 function PlayerFrame_GetHealthBar()
 	return health.HealthBar
 end
+local alternatePowerBar
+function PlayerFrame_GetAlternatePowerBar()
+	return alternatePowerBar
+end
+-- Camelot's sizes; protected, so a call from AeonUI in combat fails.
+function PlayerFrame_UpdateHealthBarVisuals()
+	assert(not InCombatLockdown(), "PlayerFrame_UpdateHealthBarVisuals in combat")
+	main.HealthBarsContainer:SetHeight(15)
+	main.HealthBarsContainer.HealthBar:SetHeight(20)
+	main.HealthBarsContainer.HealthBarMask:SetHeight(32)
+	main.HealthBarsContainer.HealthBarMask:SetAtlas("UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health-Mask")
+end
 function PlayerFrame_GetManaBar()
 	return mana
 end
@@ -93,8 +115,14 @@ function PlayerFrame_UpdatePlayerNameTextAnchor()
 	PlayerName:ClearAllPoints()
 	PlayerName:SetPoint("CENTER", main, "TOPLEFT", 149, -37)
 end
+-- Blizzard's art swap, secure even in combat: the frame's atlas and the bars' geometry reset.
 function PlayerFrame_ToPlayerArt()
 	PlayerFrame.state = "player"
+	frameArt:SetAtlas("UI-HUD-UnitFrame-Player-PortraitOn")
+	local combat = client.combat
+	client.combat = false
+	PlayerFrame_UpdateHealthBarVisuals()
+	client.combat = combat
 	PlayerFrame_UpdatePlayerNameTextAnchor()
 end
 function PlayerFrame_ToVehicleArt()
@@ -102,6 +130,7 @@ function PlayerFrame_ToVehicleArt()
 	PlayerFrame_UpdatePlayerNameTextAnchor()
 end
 PlayerFrame_UpdatePlayerNameTextAnchor()
+PlayerFrame_UpdateHealthBarVisuals()
 
 -- Addon ---------------------------------------------------------------------------------------------------
 
@@ -154,6 +183,10 @@ end
 Equal("Center Name on", Default(Options.CENTER_NAME_PATH), true)
 Equal("class color off", Default(Options.CLASS_COLOR_PATH), false)
 Equal("health texts in the middle", Default(Options.HEALTH_TEXT_PATH), "MIDDLE")
+Equal("Hide Resource off", Default(Options.HIDE_RESOURCE_PATH), false)
+Equal("no layout while shown", Options:Layout(false, true), nil)
+Equal("two rows merge without a third", Options:Layout(true, false), "MERGED")
+Equal("rows 1 and 2 merge above a third", Options:Layout(true, true), "MERGED_RESOURCE")
 for _, text in ipairs(Options.TEXTS) do
 	Equal(text .. " keeps Blizzard's font", Default(Options:TextPath(text, "custom")), false)
 	Equal(text .. "'s outline starts at Slug", Default(Options:TextPath(text, "outline")), "SLUG")
@@ -207,15 +240,16 @@ Equal("the module's group", declared.group, "blizzardFrames")
 Equal("three cards", ("%s %s %s"):format(page.sections[1].title, page.sections[2].title, page.sections[3].title),
 	"Name Health Power Text")
 Equal("the Health card", Rows(page.sections[2]), "Checkbox Class-Colored Health=blizzardFrames.player.classColor | "
+	.. "Checkbox Hide Resource=blizzardFrames.player.hideResource | "
 	.. "Dropdown Text Position=blizzardFrames.player.health.position | "
 	.. "Checkbox Custom Font=blizzardFrames.player.health.custom | "
 	.. "Dropdown Font=blizzardFrames.player.health.font if healthCustomFont | "
 	.. "Slider Size=blizzardFrames.player.health.size if healthCustomFont | "
 	.. "Dropdown Outline=blizzardFrames.player.health.outline if healthCustomFont")
-Equal("the positions in order", ("%s=%s %s=%s %s=%s"):format(page.sections[2].rows[2].options[1].value,
-	page.sections[2].rows[2].options[1].text, page.sections[2].rows[2].options[2].value,
-	page.sections[2].rows[2].options[2].text, page.sections[2].rows[2].options[3].value,
-	page.sections[2].rows[2].options[3].text), "TOP=Top MIDDLE=Middle BOTTOM=Bottom")
+Equal("the positions in order", ("%s=%s %s=%s %s=%s"):format(page.sections[2].rows[3].options[1].value,
+	page.sections[2].rows[3].options[1].text, page.sections[2].rows[3].options[2].value,
+	page.sections[2].rows[3].options[2].text, page.sections[2].rows[3].options[3].value,
+	page.sections[2].rows[3].options[3].text), "TOP=Top MIDDLE=Middle BOTTOM=Bottom")
 Equal("the Name card", Rows(page.sections[1]), "Checkbox Center Name=blizzardFrames.player.centerName | "
 	.. "Checkbox Custom Font=blizzardFrames.player.name.custom | "
 	.. "Dropdown Font=blizzardFrames.player.name.font if nameCustomFont | "
@@ -333,6 +367,62 @@ PlayerFrame_ToPlayerArt()
 Equal("at the bottom again after the vehicle", Points(), "BOTTOMLEFT 2,1; BOTTOM 0,1; BOTTOMRIGHT -2,1")
 Set(Options.HEALTH_TEXT_PATH, "MIDDLE")
 Equal("Blizzard's anchors back in the middle", Points(), MIDDLE)
+
+-- Hide Resource.
+local mask = health.HealthBarMask
+local function Heights()
+	return ("%s/%s/%s"):format(health.height, health.HealthBar.height, mask.height)
+end
+local BLIZZARD_HEIGHTS, GROWN = "15/20/32", "26/31/43"
+
+Equal("Blizzard's heights while off", Heights(), BLIZZARD_HEIGHTS)
+Set(Options.HIDE_RESOURCE_PATH, true)
+Equal("health grown into the power row", Heights(), GROWN)
+Equal("the merged art", frameArt.file, Options.LAYOUTS.MERGED.texture)
+Equal("the art's full texture", table.concat(frameArt.coords, ","), "0,1,0,1")
+Equal("the power bar faded out", mana:GetAlpha(), 0)
+
+-- A druid shifts to an animal form out of combat: Blizzard's three-row art, then rows 1 and 2 merged.
+alternatePowerBar = CreateFrame("StatusBar")
+PlayerFrame_ToPlayerArt()
+Equal("health grown above the third row", Heights(), GROWN)
+Equal("the merged three-row art", resourceArt.file, Options.LAYOUTS.MERGED_RESOURCE.texture)
+Equal("the two-row art back to Blizzard's", frameArt.atlas, "UI-HUD-UnitFrame-Player-PortraitOn")
+Equal("the form's resource faded out", mana:GetAlpha(), 0)
+
+-- Back to caster form in combat: Blizzard resets the bars, AeonUI waits.
+client:SetCombat(true)
+alternatePowerBar = nil
+PlayerFrame_ToPlayerArt()
+Equal("Blizzard's heights in combat", Heights(), BLIZZARD_HEIGHTS)
+Equal("the three-row art back to Blizzard's", resourceArt.atlas, "UI-HUD-UnitFrame-Player-PortraitOn-ClassResource")
+Equal("the power bar shown in combat", mana:GetAlpha(), 1)
+Equal("waiting for combat to end", Module.waiting, true)
+client:SetCombat(false)
+client:Fire("PLAYER_REGEN_ENABLED")
+Equal("merged once combat ends", Heights(), GROWN)
+Equal("no longer waiting", Module.waiting, false)
+Equal("the two-row merged art again", frameArt.file, Options.LAYOUTS.MERGED.texture)
+
+-- Turned off in combat: nothing protected changes until it ends.
+client:SetCombat(true)
+Set(Options.HIDE_RESOURCE_PATH, false)
+Equal("still merged in combat", Heights(), GROWN)
+client:SetCombat(false)
+client:Fire("PLAYER_REGEN_ENABLED")
+Equal("Blizzard's heights once combat ends", Heights(), BLIZZARD_HEIGHTS)
+Equal("Blizzard's art back", frameArt.atlas, "UI-HUD-UnitFrame-Player-PortraitOn")
+Equal("the power bar back", mana:GetAlpha(), 1)
+
+-- The vehicle art: Blizzard's layout, merged again after.
+Set(Options.HIDE_RESOURCE_PATH, true)
+PlayerFrame_ToVehicleArt()
+Equal("no layout in a vehicle", Module.layout, nil)
+Equal("the power bar shown in a vehicle", mana:GetAlpha(), 1)
+PlayerFrame_ToPlayerArt()
+Equal("merged after the vehicle", Heights(), GROWN)
+Set(Options.HIDE_RESOURCE_PATH, false)
+Equal("Blizzard's heights when off", Heights(), BLIZZARD_HEIGHTS)
 
 Set(Options:TextPath("name", "custom"), true)
 Equal("the name takes its font", table.concat(PlayerName.font, " "), "font:Friz Quadrata TT 10 SLUG")

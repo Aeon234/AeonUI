@@ -2,8 +2,8 @@ local AUI = select(2, ...)
 
 local Options = AUI.BlizzardPlayerOptions
 
----Changes to Blizzard's player frame (Forever): the name centered in its banner, each text's font, class-colored health
----and the health texts' position. Blizzard keeps
+---Changes to Blizzard's player frame (Forever): the name centered in its banner, each text's font, class-colored health,
+---the health texts' position and health grown over the hidden power bar. Blizzard keeps
 ---the frame; hooks on its `PlayerFrame_*` functions reapply the changes after Blizzard's own updates.
 ---@class AUIBlizzardPlayerFrame
 ---@field active boolean started
@@ -11,12 +11,15 @@ local Options = AUI.BlizzardPlayerOptions
 ---@field fonts table<FontString, Font> each restyled text's Blizzard font object, until restored
 ---@field tinted boolean the health fill is desaturated and class-colored
 ---@field textMoved boolean the health texts sit away from Blizzard's middle anchors
+---@field layout string? the Hide Resource layout applied, a `LAYOUTS` key
+---@field waiting boolean a layout change waits for combat to end
 local BlizzardPlayer = {
 	active = false,
 	standDown = false,
 	fonts = {},
 	tinted = false,
 	textMoved = false,
+	waiting = false,
 }
 AUI.BlizzardPlayerFrame = BlizzardPlayer
 
@@ -108,6 +111,69 @@ function BlizzardPlayer:ApplyHealthText()
 	self.textMoved = position ~= "MIDDLE"
 end
 
+---Puts back what a layout changed outside Blizzard's bar geometry: the art's atlas and the power bar's alpha. Blizzard's
+---art swaps reset the geometry themselves.
+function BlizzardPlayer:ForgetLayout()
+	if not self.layout then
+		return
+	end
+
+	local layout = Options.LAYOUTS[self.layout]
+
+	PlayerFrame.PlayerFrameContainer[layout.art]:SetAtlas(layout.atlas, TextureKitConstants.UseAtlasSize)
+	PlayerFrame_GetManaBar():SetAlpha(1)
+	self.layout = nil
+end
+
+---@param key string a `Options.LAYOUTS` key
+function BlizzardPlayer:SetLayout(key)
+	local layout, base, growth = Options.LAYOUTS[key], Options.HEALTH_BASE, Options.HEALTH_GROWTH
+	local container, art = PlayerFrame_GetHealthBarContainer(), PlayerFrame.PlayerFrameContainer[layout.art]
+
+	container:SetHeight(base.container + growth)
+	PlayerFrame_GetHealthBar():SetHeight(base.bar + growth)
+	container.HealthBarMask:SetHeight(base.mask + growth)
+	art:SetTexture(layout.texture)
+	art:SetTexCoord(0, 1, 0, 1)
+	PlayerFrame_GetManaBar():SetAlpha(0)
+	self.layout = key
+end
+
+---Grows health into the power bar's row while Hide Resource is on. The bars are protected, so a change in combat
+---waits for it to end; until then Blizzard's own layout shows.
+function BlizzardPlayer:ApplyLayout()
+	local hide = self:Owns() and AUI.Profile:Get(Options.HIDE_RESOURCE_PATH) == true
+	local wanted = Options:Layout(hide, PlayerFrame_GetAlternatePowerBar() ~= nil)
+
+	if wanted == self.layout then
+		return
+	end
+
+	if InCombatLockdown() then
+		if not self.waiting then
+			self.waiting = true
+			AUI.Events:Register("PLAYER_REGEN_ENABLED", self, self.OnCombatEnded)
+		end
+
+		return
+	end
+
+	if self.layout then
+		self:ForgetLayout()
+		PlayerFrame_UpdateHealthBarVisuals()
+	end
+
+	if wanted then
+		self:SetLayout(wanted)
+	end
+end
+
+function BlizzardPlayer:OnCombatEnded()
+	self.waiting = false
+	AUI.Events:Unregister("PLAYER_REGEN_ENABLED", self)
+	self:ApplyLayout()
+end
+
 ---Brings the frame in line with the settings, putting back Blizzard's look for anything turned off.
 function BlizzardPlayer:Apply()
 	-- Blizzard's own anchor first, so a name no longer centered returns to it.
@@ -120,6 +186,13 @@ function BlizzardPlayer:Apply()
 
 	self:ApplyClassColor()
 	self:ApplyHealthText()
+	self:ApplyLayout()
+end
+
+---After Blizzard's art swap, which resets the bars' geometry.
+function BlizzardPlayer:OnArtChanged()
+	self:ForgetLayout()
+	self:Apply()
 end
 
 function BlizzardPlayer:Hook()
@@ -127,10 +200,10 @@ function BlizzardPlayer:Hook()
 		BlizzardPlayer:ApplyName()
 	end)
 	hooksecurefunc("PlayerFrame_ToVehicleArt", function()
-		BlizzardPlayer:Apply()
+		BlizzardPlayer:OnArtChanged()
 	end)
 	hooksecurefunc("PlayerFrame_ToPlayerArt", function()
-		BlizzardPlayer:Apply()
+		BlizzardPlayer:OnArtChanged()
 	end)
 end
 
