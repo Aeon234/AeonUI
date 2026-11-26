@@ -56,24 +56,41 @@ local function TocClients(addon)
 	return clients
 end
 
+---@return string[] dependencies the feature addons the addon's .toc depends on, besides the base
+local function TocDependencies(addon)
+	local file = assert(io.open(("%s%s/%s.toc"):format(root, addon, addon), "rb"))
+	local field = file:read("*a"):match("##%s*Dependencies%s*:%s*([^\r\n]*)") or ""
+	file:close()
+
+	local dependencies = {}
+
+	for name in field:gmatch("AeonUI_[%w_]+") do
+		dependencies[#dependencies + 1] = name
+	end
+
+	return dependencies
+end
+
 -- Parent: one interpreter per combination, since each boot leaves its stubs and globals behind ------------------
 
 if not arg[1] then
 	local lua = arg[-1] or "lua"
 	local addons = FeatureAddons()
-	local clientsOf = {}
+	local clientsOf, dependenciesOf = {}, {}
 	local booted = 0
 
 	for _, addon in ipairs(addons) do
 		clientsOf[addon] = TocClients(addon)
+		dependenciesOf[addon] = TocDependencies(addon)
 	end
 
 	for mask = 0, 2 ^ #addons - 1 do
-		local chosen, bits = {}, mask
+		local chosen, picked, bits = {}, {}, mask
 
 		for _, addon in ipairs(addons) do
 			if bits % 2 == 1 then
 				chosen[#chosen + 1] = addon
+				picked[addon] = true
 			end
 			bits = math.floor(bits / 2)
 		end
@@ -81,9 +98,13 @@ if not arg[1] then
 		for _, client in ipairs({ "retail", "forever" }) do
 			local loadable = true
 
-			-- The client never loads an addon whose .toc does not list it.
+			-- The client never loads an addon whose .toc does not list it, or one missing a dependency.
 			for _, addon in ipairs(chosen) do
 				loadable = loadable and clientsOf[addon][client] == true
+
+				for _, dependency in ipairs(dependenciesOf[addon]) do
+					loadable = loadable and picked[dependency] == true
+				end
 			end
 
 			if loadable then

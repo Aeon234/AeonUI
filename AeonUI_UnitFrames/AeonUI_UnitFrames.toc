@@ -5,7 +5,7 @@
 ## Author: Aeon
 ## Version: @project-version@
 
-## Dependencies: AeonUI
+## Dependencies: AeonUI, AeonUI_FrameKit
 
 ## Category: Unit Frames
 

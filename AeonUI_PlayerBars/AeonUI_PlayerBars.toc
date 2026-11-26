@@ -1,0 +1,12 @@
+## Interface: 120105,, 16001
+## Title: |cff00a3e3Aeon|r|cfff2e6c8UI|r Player Bars
+## Notes: The player's resources, cast bar and swing timer for |cff00a3e3Aeon|r|cfff2e6c8UI|r.
+## IconTexture: Interface\AddOns\AeonUI\Media\Textures\Logo.png
+## Author: Aeon
+## Version: @project-version@
+
+## Dependencies: AeonUI, AeonUI_FrameKit
+
+## Category: Unit Frames
+
+Namespace.lua

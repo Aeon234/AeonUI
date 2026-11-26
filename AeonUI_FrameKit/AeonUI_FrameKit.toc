@@ -1,0 +1,12 @@
+## Interface: 120105,, 16001
+## Title: |cff00a3e3Aeon|r|cfff2e6c8UI|r Frame Kit
+## Notes: Shared frame code for |cff00a3e3Aeon|r|cfff2e6c8UI|r Unit Frames and Player Bars.
+## IconTexture: Interface\AddOns\AeonUI\Media\Textures\Logo.png
+## Author: Aeon
+## Version: @project-version@
+
+## Dependencies: AeonUI
+
+## Category: Unit Frames
+
+Namespace.lua

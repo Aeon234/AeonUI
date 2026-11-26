@@ -20,6 +20,8 @@ externals:
 
 move-folders:
   AeonUI/AeonUI: AeonUI
+  AeonUI/AeonUI_FrameKit: AeonUI_FrameKit
+  AeonUI/AeonUI_PlayerBars: AeonUI_PlayerBars
   AeonUI/AeonUI_UnitFrames: AeonUI_UnitFrames
   AeonUI/AeonUI_Tooltip: AeonUI_Tooltip
   AeonUI/AeonUI_Maps: AeonUI_Maps

@@ -124,8 +124,15 @@ for line in folders:lines() do
 	local name = line:match("([^/\\]+)[/\\]?$")
 	local toc = LoadToc(name .. "/", name)
 	if toc and base then
-		if Field(toc, "Dependencies") ~= "AeonUI" then
-			Problem(name .. ".toc must declare ## Dependencies: AeonUI")
+		local dependencies = Field(toc, "Dependencies") or ""
+
+		if not (dependencies == "AeonUI" or dependencies:match("^AeonUI, ")) then
+			Problem(name .. ".toc must declare ## Dependencies: AeonUI, then any other AeonUI_* addons")
+		end
+		for other in dependencies:gmatch(",%s*([^,%s]+)") do
+			if not other:match("^AeonUI_") or not Read(other .. "/" .. other .. ".toc") then
+				Problem(name .. ".toc depends on " .. other .. ", which is no AeonUI_* folder")
+			end
 		end
 		if not InterfaceSubset(toc, base) then
 			Problem(name .. ".toc must list some or all of the base's ## Interface")
