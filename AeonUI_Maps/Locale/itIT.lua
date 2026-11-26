@@ -10,6 +10,12 @@ L["Map"] = "Mappa"
 L["Map Size"] = "Dimensione mappa"
 L["Forever Minimal Shaded"] = "Forever Minimal Shaded"
 L["Bronze"] = "Bronzo"
+L["Calendar"] = "Calendario"
+L["Addon Compartment"] = "Scomparto degli addon"
+L["Header"] = "Intestazione"
+L["Position"] = "Posizione"
+L["Top"] = "In alto"
+L["Bottom"] = "In basso"
 
 -- Map Options page (Settings)
 L["Unexplored Areas"] = "Aree inesplorate"

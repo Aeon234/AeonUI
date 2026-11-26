@@ -53,6 +53,30 @@ Minimap.ZoomHitArea = CreateFrame("Frame", nil, Minimap)
 CreateFrame("Frame", "MinimapBackdrop", Minimap)
 MinimapCompassTexture = MinimapBackdrop:CreateTexture()
 MinimapCompassTextureUnderlay = MinimapBackdrop:CreateTexture()
+-- Forever's header: tracking, zone text, calendar and addon compartment as Blizzard anchors them.
+local zone = CreateFrame("Button", nil, MinimapCluster)
+MinimapCluster.ZoneTextButton = zone
+zone:SetSize(152, 23)
+zone:SetPoint("TOP", MinimapCluster, "TOP", 10, 0)
+MinimapZoneText = zone:CreateFontString()
+MinimapZoneText:SetSize(110, 12)
+MinimapZoneText:SetPoint("LEFT", zone, "LEFT", 8, -1)
+local tracking = CreateFrame("Frame", nil, MinimapCluster)
+MinimapCluster.Tracking = tracking
+tracking:SetSize(17, 17)
+tracking:SetPoint("RIGHT", zone, "LEFT")
+tracking.Button = CreateFrame("DropdownButton", nil, tracking)
+tracking.Button:SetSize(23, 23)
+CreateFrame("Button", "GameTimeFrame", MinimapCluster):SetSize(23, 23)
+GameTimeFrame:SetPoint("TOPLEFT", zone, "TOPRIGHT", -4, 0)
+CreateFrame("DropdownButton", "AddonCompartmentFrame", MinimapCluster):SetSize(23, 22)
+AddonCompartmentFrame:SetPoint("TOP", GameTimeFrame, "BOTTOM", 0, 1)
+function MinimapCluster:SetHeaderUnderneath(underneath)
+	zone:ClearAllPoints()
+	zone:SetPoint(underneath and "BOTTOM" or "TOP", self, underneath and "BOTTOM" or "TOP", -1, underneath and 8 or 0)
+	AddonCompartmentFrame:ClearAllPoints()
+	AddonCompartmentFrame:SetPoint(underneath and "BOTTOM" or "TOP", GameTimeFrame, underneath and "TOP" or "BOTTOM")
+end
 -- Forever's reconfiguring on every rotateMinimap change: the frame art's size and Blizzard's own mask again.
 function MinimapCluster:UpdateMinimapConfig()
 	self.MinimapContainer:SetSize(215, 226)
@@ -68,7 +92,7 @@ assert(loadfile(root .. "AeonUI/Core/Core.lua"))("AeonUI", AUI)
 AUI.L = setmetatable({}, { __index = function(_, key)
 	return key
 end })
-AUI.can = { minimapConfig = true, bronzeBorder = true }
+AUI.can = { minimapConfig = true, bronzeBorder = true, minimapHeader = true }
 local registered = {}
 AUI.Events = {
 	Register = function(_, event, owner, handler)
@@ -132,6 +156,8 @@ Equal("150 accepted", (Schema:CheckValue("minimap.size", 150)), true)
 Equal("default style", AUI.Profile:Get("minimap.border.style"), "FOREVER_MINIMAL_SHADED")
 Equal("a stored BRONZE is a valid choice", (Schema:CheckValue("minimap.border.style", "BRONZE")), true)
 Equal("an old style is not", (Schema:CheckValue("minimap.border.style", "METAL")), false)
+Equal("the earlier layout's calendar and compartment tables stay valid", (Schema:ValidateConfig({ minimap = {
+	calendar = { iconSize = 100 }, compartment = { enabled = true } } })), true)
 
 -- Side and style ------------------------------------------------------------------------------------------
 
@@ -216,6 +242,118 @@ Schema:Write(stored, "minimap.border.style", "FOREVER_MINIMAL_SHADED")
 Map:OnProfileChanged("minimap.border.style")
 NextFrame()
 Equal("back to Forever hides it", Map.bronze:IsShown(), false)
+
+-- Header -----------------------------------------------------------------------------------------------
+
+---@param frame table
+---@param index integer?
+---@return string anchor the point, the frame it is relative to and the relative point
+local function Anchor(frame, index)
+	local point, relative, relativePoint, x, y = frame:GetPoint(index)
+	local names = { [Minimap] = "map", [zone] = "zone", [tracking] = "tracking", [GameTimeFrame] = "calendar",
+		[AddonCompartmentFrame] = "compartment" }
+
+	return ("%s %s %s %s %s"):format(point, names[relative] or "?", relativePoint, x or 0, y or 0)
+end
+
+Equal("calendar and compartment default on", AUI.Profile:Get("minimap.calendar.enabled")
+	and AUI.Profile:Get("minimap.compartment.enabled"), true)
+-- The row sits past the Forever Minimal Shaded art (5) by its offset (0), centered half its height (11.5) further.
+Equal("tracking starts on the map's left edge, its button flush", Anchor(tracking), "LEFT map TOPLEFT 3 16.5")
+Equal("the zone text follows tracking", Anchor(zone, 1), "LEFT tracking RIGHT 0 0")
+Equal("and stretches to the calendar", Anchor(zone, 2), "RIGHT calendar LEFT 4 0")
+Equal("the calendar sits beside the compartment", Anchor(GameTimeFrame), "RIGHT compartment LEFT 1 0")
+Equal("the compartment ends the row on the map's right edge", Anchor(AddonCompartmentFrame),
+	"RIGHT map TOPRIGHT 0 16.5")
+Equal("the compartment is sized up to match its art to the row", AddonCompartmentFrame:GetWidth() .. " "
+	.. AddonCompartmentFrame:GetHeight(), "26 26")
+Equal("the zone's text widens with it", Anchor(MinimapZoneText, 2), "RIGHT zone RIGHT -8 -1")
+
+Schema:Write(stored, "minimap.calendar.enabled", false)
+Map:OnProfileChanged("minimap.calendar.enabled")
+NextFrame()
+Equal("calendar off puts it away", GameTimeFrame:IsVisible(), false)
+Equal("and the zone text reaches the compartment", Anchor(zone, 2), "RIGHT compartment LEFT 4 0")
+Schema:Write(stored, "minimap.compartment.enabled", false)
+Map:OnProfileChanged("minimap.compartment.enabled")
+NextFrame()
+Equal("both off, the zone text reaches the map's edge", Anchor(zone, 2), "RIGHT map TOPRIGHT 0 16.5")
+Schema:Clear(stored, "minimap.calendar.enabled")
+Schema:Clear(stored, "minimap.compartment.enabled")
+Map:OnProfileChanged(nil)
+NextFrame()
+Equal("back on, both return", GameTimeFrame:IsVisible() and AddonCompartmentFrame:IsVisible(), true)
+Equal("and the row is whole again", Anchor(zone, 2), "RIGHT calendar LEFT 4 0")
+
+AddonCompartmentFrame:Hide()
+AddonCompartmentFrame:GetScript("OnHide")()
+Equal("Blizzard hiding the empty compartment closes the gap", Anchor(GameTimeFrame), "RIGHT map TOPRIGHT 0 16.5")
+AddonCompartmentFrame:Show()
+AddonCompartmentFrame:GetScript("OnShow")()
+tracking:Hide()
+tracking:GetScript("OnHide")()
+Equal("without tracking the zone text starts at the map's edge", Anchor(zone, 1), "LEFT map TOPLEFT 0 16.5")
+tracking:Show()
+tracking:GetScript("OnShow")()
+
+Equal("the header's offset stops at 10", (Schema:CheckValue("minimap.header.offset", 11)), false)
+Schema:Write(stored, "minimap.header.offset", 10)
+Schema:Write(stored, "minimap.header.position", "BOTTOM")
+Map:OnProfileChanged("minimap.header.position")
+NextFrame()
+Equal("at the bottom the row lines up below the map, the offset further", Anchor(tracking),
+	"LEFT map BOTTOMLEFT 3 -26.5")
+Equal("and keeps the compartment in the row", Anchor(AddonCompartmentFrame), "RIGHT map BOTTOMRIGHT 0 -26.5")
+Schema:Write(stored, "minimap.border.style", "BRONZE")
+Map:OnProfileChanged("minimap.border.style")
+NextFrame()
+Equal("the bronze frame's deeper bottom pushes it out", Anchor(tracking), "LEFT map BOTTOMLEFT 3 -29.5")
+Schema:Clear(stored, "minimap.border.style")
+Schema:Clear(stored, "minimap.header.offset")
+Schema:Clear(stored, "minimap.header.position")
+Map:OnProfileChanged(nil)
+NextFrame()
+MinimapCluster:SetHeaderUnderneath(true)
+Equal("Edit Mode's Header Underneath does not move the row", Anchor(tracking), "LEFT map TOPLEFT 3 16.5")
+MinimapCluster:SetHeaderUnderneath(false)
+
+-- Retail's header: a bar holding the zone text and the clock, tracking's button inside its frame.
+local border = CreateFrame("Frame", nil, MinimapCluster)
+MinimapCluster.BorderTop = border
+border:SetSize(175, 16)
+zone:ClearAllPoints()
+zone:SetPoint("LEFT", border, "LEFT", 4, 0)
+tracking.Button:SetSize(13, 14)
+CreateFrame("Button", "TimeManagerClockButton", MinimapCluster):SetPoint("TOPRIGHT", border, "TOPRIGHT", -4, 0)
+Map:StretchZoneText()
+Map:OnProfileChanged(nil)
+NextFrame()
+local names = { [border] = "bar", [TimeManagerClockButton] = "clock" }
+---@param frame table
+---@param index integer?
+---@return string anchor
+local function RetailAnchor(frame, index)
+	local point, relative, relativePoint, x, y = frame:GetPoint(index)
+
+	return ("%s %s %s %s %s"):format(point, names[relative] or Anchor(frame, index):match("^%S+ (%S+)"), relativePoint,
+		x or 0, y or 0)
+end
+Equal("on Retail tracking's frame starts at the map's edge", Anchor(tracking), "LEFT map TOPLEFT 0 13")
+Equal("the bar follows it with Blizzard's gap", Anchor(border, 1), "LEFT tracking RIGHT 2 0")
+Equal("and stretches to the calendar", Anchor(border, 2), "RIGHT calendar LEFT -1 0")
+Equal("the calendar keeps a gap to the compartment", Anchor(GameTimeFrame), "RIGHT compartment LEFT -1 0")
+Equal("Retail's compartment matches its buttons", AddonCompartmentFrame:GetWidth(), 18)
+Equal("the zone button ends at the clock", RetailAnchor(zone, 2), "RIGHT clock LEFT 8 0")
+Equal("its text spans it", RetailAnchor(MinimapZoneText, 1) .. ", " .. RetailAnchor(MinimapZoneText, 2),
+	"LEFT zone LEFT 2 1, RIGHT zone RIGHT -2 1")
+Schema:Write(stored, "minimap.header.position", "BOTTOM")
+Map:OnProfileChanged("minimap.header.position")
+NextFrame()
+Equal("a Retail header at the bottom", Anchor(AddonCompartmentFrame), "RIGHT map BOTTOMRIGHT 0 -13")
+Schema:Clear(stored, "minimap.header.position")
+MinimapCluster.BorderTop = nil
+Map:OnProfileChanged(nil)
+NextFrame()
 
 -- Combat and coalescing -----------------------------------------------------------------------------------
 

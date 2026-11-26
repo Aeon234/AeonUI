@@ -10,6 +10,12 @@ L["Map"] = "地图"
 L["Map Size"] = "地图大小"
 L["Forever Minimal Shaded"] = "Forever Minimal Shaded"
 L["Bronze"] = "青铜"
+L["Calendar"] = "日历"
+L["Addon Compartment"] = "插件收纳盒"
+L["Header"] = "标题栏"
+L["Position"] = "位置"
+L["Top"] = "顶部"
+L["Bottom"] = "底部"
 
 -- Map Options page (Settings)
 L["Unexplored Areas"] = "未探索区域"

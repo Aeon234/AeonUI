@@ -10,6 +10,12 @@ L["Map"] = "지도"
 L["Map Size"] = "지도 크기"
 L["Forever Minimal Shaded"] = "Forever Minimal Shaded"
 L["Bronze"] = "청동"
+L["Calendar"] = "달력"
+L["Addon Compartment"] = "애드온 보관함"
+L["Header"] = "헤더"
+L["Position"] = "위치"
+L["Top"] = "위"
+L["Bottom"] = "아래"
 
 -- Map Options page (Settings)
 L["Unexplored Areas"] = "미탐험 지역"

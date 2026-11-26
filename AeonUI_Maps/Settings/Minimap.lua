@@ -55,6 +55,53 @@ function SettingsMinimap:Declare(window)
 		default = Settings:Default("minimap.border.style"),
 		options = self:BorderOptions(),
 	})
+
+	self:DeclareHeader(page)
+end
+
+---The Header card: where the row of tracking, zone text, calendar and addon compartment sits, and which buttons it
+---shows.
+---@param page table
+function SettingsMinimap:DeclareHeader(page)
+	if not AUI.can.minimapHeader then
+		return
+	end
+
+	local Settings = AUI.Settings
+	local header = page:Section("header", L["Header"])
+
+	header:Dropdown({
+		id = "headerPosition",
+		label = L["Position"],
+		path = "minimap.header.position",
+		default = Settings:Default("minimap.header.position"),
+		options = {
+			{ value = "TOP", text = L["Top"] },
+			{ value = "BOTTOM", text = L["Bottom"] },
+		},
+	})
+	header:Slider({
+		id = "headerOffset",
+		resettable = true,
+		label = L["Y Offset"],
+		path = "minimap.header.offset",
+		default = Settings:Default("minimap.header.offset"),
+		min = 0,
+		max = 10,
+		step = 1,
+	})
+	header:Checkbox({
+		id = "calendar",
+		label = L["Calendar"],
+		path = "minimap.calendar.enabled",
+		default = Settings:Default("minimap.calendar.enabled"),
+	})
+	header:Checkbox({
+		id = "compartment",
+		label = L["Addon Compartment"],
+		path = "minimap.compartment.enabled",
+		default = Settings:Default("minimap.compartment.enabled"),
+	})
 end
 
 AUI.Modules:Register({

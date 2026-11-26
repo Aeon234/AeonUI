@@ -10,11 +10,26 @@ local BRONZE_OUT = { left = 9, top = 11, right = 7, bottom = 8 }
 -- The room Blizzard's container keeps around its map: 215 by 226 around 198.
 local CONTAINER_PAD = { width = 17, height = 28 }
 local CLEAR = { r = 0, g = 0, b = 0, a = 0 }
+-- How far the Forever Minimal Shaded art reaches past the map: its 10.5-texel outset at the border's 0.5 art scale.
+local SHADED_OUT = 5
+-- Each client's header, keyed by the bar that stretches: Forever's zone text button or Retail's `BorderTop`, which holds
+-- the zone text and the clock. `tracking` is Blizzard's gap after the tracking button; `bar` and `button` how far a
+-- button overlaps the bar or the button to its left, negative for a gap; `compartment` the addon compartment's side,
+-- whose Forever art draws smaller inside its frame than the other buttons' (measured in game).
+local HEADER = {
+	zone = { tracking = 0, bar = 4, button = 1, compartment = 26 },
+	border = { tracking = 2, bar = -1, button = -1, compartment = 18 },
+}
 
 Schema:Choices("minimapBorderStyle", { "FOREVER_MINIMAL_SHADED", "BRONZE" })
 Schema:Boolean("minimap.enabled", false)
 Schema:Number("minimap.size", 100, 100, 150, true)
 Schema:Choice("minimap.border.style", "minimapBorderStyle", "FOREVER_MINIMAL_SHADED")
+Schema:Choices("minimapHeaderPosition", { "TOP", "BOTTOM" })
+Schema:Choice("minimap.header.position", "minimapHeaderPosition", "TOP")
+Schema:Number("minimap.header.offset", 0, 0, 10, true)
+Schema:Boolean("minimap.calendar.enabled", true)
+Schema:Boolean("minimap.compartment.enabled", true)
 
 ---@class AUIMinimapGeometry
 ---@field width number the square's side
@@ -118,6 +133,32 @@ function Map:TakeOver()
 		end)
 	end
 
+	if AUI.can.minimapHeader then
+		self:StretchZoneText()
+
+		-- Retail's clock, which the zone text ends at, loads on demand.
+		if MinimapCluster.BorderTop then
+			EventUtil.ContinueOnAddOnLoaded("Blizzard_TimeManager", function()
+				Map:StretchZoneText()
+			end)
+		end
+
+		-- Edit Mode's Header Underneath anchors the header's frames back to the cluster.
+		hooksecurefunc(MinimapCluster, "SetHeaderUnderneath", function()
+			Map:LayHeader()
+		end)
+
+		-- Blizzard shows and hides these as tracking turns on and addons register.
+		for _, frame in ipairs({ MinimapCluster.Tracking, AddonCompartmentFrame }) do
+			frame:HookScript("OnShow", function()
+				Map:LayHeader()
+			end)
+			frame:HookScript("OnHide", function()
+				Map:LayHeader()
+			end)
+		end
+	end
+
 	if C_AddOns.IsAddOnLoaded(HYBRID_ADDON) then
 		self:MaskHybrid()
 	else
@@ -159,6 +200,103 @@ function Map:Shape()
 	end
 end
 
+---Lets the zone text widen with the row. Forever's keeps its left inset and gains the same inset on the right; Retail's
+---zone button runs from its bar's left to the clock, and its text, centered in a fixed width, is pinned to both sides.
+function Map:StretchZoneText()
+	local zone, bar, clock = MinimapCluster.ZoneTextButton, MinimapCluster.BorderTop, TimeManagerClockButton
+
+	if not bar then
+		MinimapZoneText:SetPoint("RIGHT", zone, "RIGHT", -8, -1)
+
+		return
+	end
+
+	MinimapZoneText:ClearAllPoints()
+	MinimapZoneText:SetPoint("LEFT", zone, "LEFT", 2, 1)
+	MinimapZoneText:SetPoint("RIGHT", zone, "RIGHT", -2, 1)
+
+	-- Blizzard's zone button reaches 8 into the clock's left edge, under its hit inset.
+	if clock then
+		zone:SetPoint("RIGHT", clock, "LEFT", 8, 0)
+	else
+		zone:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
+	end
+end
+
+---@param bottom boolean the header is below the map
+---@return number gap the header's distance from the map: past the border's art, then the profile's offset
+function Map:HeaderGap(bottom)
+	local reach = SHADED_OUT
+
+	if self:BorderStyle() == "BRONZE" then
+		reach = bottom and BRONZE_OUT.bottom or BRONZE_OUT.top
+	end
+
+	return reach + AUI.Profile:Get("minimap.header.offset")
+end
+
+---Lines the header up along the map's top or bottom edge, tracking first, then the bar holding the zone text, the
+---calendar and the addon compartment. The bar stretches over whatever width the shown buttons leave, so the row always
+---spans the map.
+function Map:LayHeader()
+	if not self.active or not AUI.can.minimapHeader then
+		return
+	end
+
+	local tracking = MinimapCluster.Tracking
+	local bar = MinimapCluster.BorderTop or MinimapCluster.ZoneTextButton
+	local spacing = MinimapCluster.BorderTop and HEADER.border or HEADER.zone
+	local bottom = AUI.Profile:Get("minimap.header.position") == "BOTTOM"
+	local edge = bottom and "BOTTOM" or "TOP"
+	local y = self:HeaderGap(bottom) + bar:GetHeight() / 2
+
+	y = bottom and -y or y
+	bar:ClearAllPoints()
+
+	if tracking:IsShown() then
+		-- Forever's button is wider than its frame and centered on it; Retail's sits inside its frame.
+		local overhang = math.max(0, (tracking.Button:GetWidth() - tracking:GetWidth()) / 2)
+
+		tracking:ClearAllPoints()
+		tracking:SetPoint("LEFT", Minimap, edge .. "LEFT", overhang, y)
+		bar:SetPoint("LEFT", tracking, "RIGHT", spacing.tracking, 0)
+	else
+		bar:SetPoint("LEFT", Minimap, edge .. "LEFT", 0, y)
+	end
+
+	local anchor, point, x, offset = Minimap, edge .. "RIGHT", 0, y
+
+	for _, button in ipairs({ AddonCompartmentFrame, GameTimeFrame }) do
+		if button:GetParent() ~= self.hidden and button:IsShown() then
+			button:ClearAllPoints()
+			button:SetPoint("RIGHT", anchor, point, x, offset)
+			anchor, point, x, offset = button, "LEFT", spacing.button, 0
+		end
+	end
+
+	if anchor ~= Minimap then
+		x = spacing.bar
+	end
+
+	bar:SetPoint("RIGHT", anchor, point, x, offset)
+end
+
+---Shows or puts away the calendar and the addon compartment, sizes the compartment as the row's other buttons, then lays
+---the header out again.
+function Map:ApplyHeader()
+	if not AUI.can.minimapHeader then
+		return
+	end
+
+	local Profile = AUI.Profile
+	local side = (MinimapCluster.BorderTop and HEADER.border or HEADER.zone).compartment
+
+	AddonCompartmentFrame:SetSize(side, side)
+	GameTimeFrame:SetParent(Profile:Get("minimap.calendar.enabled") and MinimapCluster or self.hidden)
+	AddonCompartmentFrame:SetParent(Profile:Get("minimap.compartment.enabled") and MinimapCluster or self.hidden)
+	self:LayHeader()
+end
+
 ---Sizes and borders the map from the active profile. Out of combat only; in combat the latest request waits for combat
 ---to end.
 function Map:Apply()
@@ -191,6 +329,7 @@ function Map:Apply()
 	border:Apply({ style = bronze and "NONE" or "FOREVER_MINIMAL_SHADED", color = AUI.Border.ART_COLOR,
 		background = CLEAR })
 	border:SetFrameLevel(Minimap:GetFrameLevel() + 1)
+	self:ApplyHeader()
 
 	-- A zoom change makes the map draw again at its new size.
 	local zoom = Minimap:GetZoom()

@@ -11,6 +11,8 @@ AUI.Capabilities = Capabilities
 ---@field compartment boolean the addon compartment entry point
 ---@field gameMenu boolean the game menu lays out pooled buttons from a template it names (`GameMenuFrame.buttonPool`)
 ---@field minimapConfig boolean the minimap cluster re-applies its own mask when rotation changes (Forever)
+---@field bronzeBorder boolean the client has the heavy bronze frame atlas (`heavybronze-frame-basic`)
+---@field minimapHeader boolean the minimap's header has tracking, zone text, calendar and addon compartment
 ---@field foreverArt boolean the client draws Forever's art for shared atlases, which places some differently
 ---@field retailSpells boolean the client is Retail, whose classes' spells the current buff categories list
 ---@field dielCycle boolean the client reports day and night itself (`C_DateAndTime.IsDayTime`, Forever)
@@ -98,6 +100,9 @@ function Capabilities:Resolve()
 	can.gameMenu = GameMenuFrame ~= nil and GameMenuFrame.buttonPool ~= nil and GameMenuFrame.buttonTemplate ~= nil
 		and GameMenuFrame.Layout ~= nil
 	can.minimapConfig = MinimapCluster ~= nil and MinimapCluster.UpdateMinimapConfig ~= nil
+	can.bronzeBorder = C_Texture ~= nil and C_Texture.GetAtlasInfo("heavybronze-frame-basic") ~= nil
+	can.minimapHeader = MinimapCluster ~= nil and MinimapCluster.ZoneTextButton ~= nil and MinimapCluster.Tracking ~= nil
+		and GameTimeFrame ~= nil and AddonCompartmentFrame ~= nil
 	can.foreverArt = WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
 	can.retailSpells = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
 	can.dielCycle = C_DateAndTime ~= nil and C_DateAndTime.IsDayTime ~= nil
