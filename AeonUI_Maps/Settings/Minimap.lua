@@ -56,6 +56,21 @@ function SettingsMinimap:Declare(window)
 		options = self:BorderOptions(),
 	})
 
+	if AUI.can.minimapDiel then
+		map:Dropdown({
+			id = "dielCorner",
+			label = L["Day and Night"],
+			path = "minimap.diel.corner",
+			default = Settings:Default("minimap.diel.corner"),
+			options = {
+				{ value = "BOTTOMLEFT", text = L["Bottom Left"] },
+				{ value = "BOTTOMRIGHT", text = L["Bottom Right"] },
+				{ value = "TOPLEFT", text = L["Top Left"] },
+				{ value = "TOPRIGHT", text = L["Top Right"] },
+			},
+		})
+	end
+
 	self:DeclareHeader(page)
 end
 

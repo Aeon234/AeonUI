@@ -53,7 +53,8 @@ Minimap.ZoomHitArea = CreateFrame("Frame", nil, Minimap)
 CreateFrame("Frame", "MinimapBackdrop", Minimap)
 MinimapCompassTexture = MinimapBackdrop:CreateTexture()
 MinimapCompassTextureUnderlay = MinimapBackdrop:CreateTexture()
--- Forever's header: tracking, zone text, calendar and addon compartment as Blizzard anchors them.
+-- Forever's header: tracking, zone text, calendar and addon compartment as Blizzard anchors them, and the day and night
+-- frame on the container's center.
 local zone = CreateFrame("Button", nil, MinimapCluster)
 MinimapCluster.ZoneTextButton = zone
 zone:SetSize(152, 23)
@@ -71,11 +72,18 @@ CreateFrame("Button", "GameTimeFrame", MinimapCluster):SetSize(23, 23)
 GameTimeFrame:SetPoint("TOPLEFT", zone, "TOPRIGHT", -4, 0)
 CreateFrame("DropdownButton", "AddonCompartmentFrame", MinimapCluster):SetSize(23, 22)
 AddonCompartmentFrame:SetPoint("TOP", GameTimeFrame, "BOTTOM", 0, 1)
+local diel = CreateFrame("Frame", nil, MinimapCluster.MinimapContainer)
+MinimapCluster.DielFrame = diel
+diel:SetPoint("CENTER", MinimapCluster.MinimapContainer, "CENTER", 55, 86)
 function MinimapCluster:SetHeaderUnderneath(underneath)
 	zone:ClearAllPoints()
 	zone:SetPoint(underneath and "BOTTOM" or "TOP", self, underneath and "BOTTOM" or "TOP", -1, underneath and 8 or 0)
 	AddonCompartmentFrame:ClearAllPoints()
 	AddonCompartmentFrame:SetPoint(underneath and "BOTTOM" or "TOP", GameTimeFrame, underneath and "TOP" or "BOTTOM")
+end
+function MinimapCluster:SetEditModeScale(scale)
+	diel:ClearAllPoints()
+	diel:SetPoint("CENTER", self.MinimapContainer, "CENTER", 55 * scale, 86 * scale)
 end
 -- Forever's reconfiguring on every rotateMinimap change: the frame art's size and Blizzard's own mask again.
 function MinimapCluster:UpdateMinimapConfig()
@@ -243,7 +251,7 @@ Map:OnProfileChanged("minimap.border.style")
 NextFrame()
 Equal("back to Forever hides it", Map.bronze:IsShown(), false)
 
--- Header -----------------------------------------------------------------------------------------------
+-- Header and day and night ------------------------------------------------------------------------------
 
 ---@param frame table
 ---@param index integer?
@@ -268,6 +276,7 @@ Equal("the compartment ends the row on the map's right edge", Anchor(AddonCompar
 Equal("the compartment is sized up to match its art to the row", AddonCompartmentFrame:GetWidth() .. " "
 	.. AddonCompartmentFrame:GetHeight(), "26 26")
 Equal("the zone's text widens with it", Anchor(MinimapZoneText, 2), "RIGHT zone RIGHT -8 -1")
+Equal("day and night sits on the map's bottom-left corner", Anchor(diel), "CENTER map BOTTOMLEFT 0 0")
 
 Schema:Write(stored, "minimap.calendar.enabled", false)
 Map:OnProfileChanged("minimap.calendar.enabled")
@@ -316,6 +325,16 @@ NextFrame()
 MinimapCluster:SetHeaderUnderneath(true)
 Equal("Edit Mode's Header Underneath does not move the row", Anchor(tracking), "LEFT map TOPLEFT 3 16.5")
 MinimapCluster:SetHeaderUnderneath(false)
+
+for _, corner in ipairs({ "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT" }) do
+	Schema:Write(stored, "minimap.diel.corner", corner)
+	Map:OnProfileChanged("minimap.diel.corner")
+	NextFrame()
+	Equal("day and night moves to " .. corner, Anchor(diel), "CENTER map " .. corner .. " 0 0")
+end
+MinimapCluster:SetEditModeScale(1.2)
+Equal("Edit Mode's scale keeps it on the corner", Anchor(diel), "CENTER map TOPRIGHT 0 0")
+Schema:Clear(stored, "minimap.diel.corner")
 
 -- Retail's header: a bar holding the zone text and the clock, tracking's button inside its frame.
 local border = CreateFrame("Frame", nil, MinimapCluster)

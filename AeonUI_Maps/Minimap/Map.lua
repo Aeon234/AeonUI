@@ -20,6 +20,8 @@ local HEADER = {
 	zone = { tracking = 0, bar = 4, button = 1, compartment = 26 },
 	border = { tracking = 2, bar = -1, button = -1, compartment = 18 },
 }
+-- The map's corner the day and night frame is centered on, for each stored placement.
+local DIEL_CORNERS = { "BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT" }
 
 Schema:Choices("minimapBorderStyle", { "FOREVER_MINIMAL_SHADED", "BRONZE" })
 Schema:Boolean("minimap.enabled", false)
@@ -30,6 +32,8 @@ Schema:Choice("minimap.header.position", "minimapHeaderPosition", "TOP")
 Schema:Number("minimap.header.offset", 0, 0, 10, true)
 Schema:Boolean("minimap.calendar.enabled", true)
 Schema:Boolean("minimap.compartment.enabled", true)
+Schema:Choices("minimapDielCorner", DIEL_CORNERS)
+Schema:Choice("minimap.diel.corner", "minimapDielCorner", "BOTTOMLEFT")
 
 ---@class AUIMinimapGeometry
 ---@field width number the square's side
@@ -159,6 +163,13 @@ function Map:TakeOver()
 		end
 	end
 
+	-- Forever's day and night frame is placed again from the container's center whenever Edit Mode scales the map.
+	if MinimapCluster.DielFrame then
+		hooksecurefunc(MinimapCluster, "SetEditModeScale", function()
+			Map:PlaceDiel()
+		end)
+	end
+
 	if C_AddOns.IsAddOnLoaded(HYBRID_ADDON) then
 		self:MaskHybrid()
 	else
@@ -281,6 +292,20 @@ function Map:LayHeader()
 	bar:SetPoint("RIGHT", anchor, point, x, offset)
 end
 
+---Centers Forever's day and night frame on the profile's corner of the map, so it follows the map's size and Edit Mode's
+---scale.
+function Map:PlaceDiel()
+	local diel = MinimapCluster.DielFrame
+
+	if not self.active or not diel then
+		return
+	end
+
+	diel:ClearAllPoints()
+	diel:SetPoint("CENTER", Minimap, AUI.Profile:Get("minimap.diel.corner"))
+	diel:SetFrameLevel(Minimap:GetFrameLevel() + 2)
+end
+
 ---Shows or puts away the calendar and the addon compartment, sizes the compartment as the row's other buttons, then lays
 ---the header out again.
 function Map:ApplyHeader()
@@ -330,6 +355,7 @@ function Map:Apply()
 		background = CLEAR })
 	border:SetFrameLevel(Minimap:GetFrameLevel() + 1)
 	self:ApplyHeader()
+	self:PlaceDiel()
 
 	-- A zoom change makes the map draw again at its new size.
 	local zoom = Minimap:GetZoom()
