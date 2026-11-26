@@ -206,14 +206,14 @@ function Layer:Shape()
 	local margin = PIN_SIZE / 2
 	local map = AUI.Minimap
 	local geometry = map.active and map.geometry
+	local facing = C_CVar.GetCVarBool("rotateMinimap") and AUI:Readable(GetPlayerFacing()) or nil
 
+	-- The square stays aligned with the screen while the terrain under it turns.
 	if geometry then
 		rectangle.halfWidth, rectangle.halfHeight = geometry.width / 2 - margin, geometry.height / 2 - margin
 
-		return rectangle
+		return rectangle, facing
 	end
-
-	local facing = C_CVar.GetCVarBool("rotateMinimap") and AUI:Readable(GetPlayerFacing()) or nil
 
 	round.radius = Minimap:GetWidth() / 2 - margin
 

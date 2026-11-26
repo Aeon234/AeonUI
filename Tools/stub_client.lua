@@ -848,6 +848,12 @@ local Minimap = Type(Frame, {
 	GetZoomLevels = function(self)
 		return self.zoomLevels
 	end,
+	SetMaskTexture = State(function(self, mask)
+		self.mask = mask
+	end),
+	SetArchBlobRingScalar = State(),
+	SetQuestBlobRingScalar = State(),
+	SetTaskBlobRingScalar = State(),
 })
 
 local StatusBar = Type(Frame, {

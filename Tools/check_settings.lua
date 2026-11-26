@@ -399,8 +399,7 @@ end
 
 for _, file in ipairs({ "AeonUI/Core/Callbacks.lua", "AeonUI/Core/Capabilities.lua", "AeonUI/Core/Modules.lua", "AeonUI/Core/Broker.lua",
 	"AeonUI/Profile/Schema.lua", "AeonUI/Profile/Store.lua", "AeonUI/Profile/Profile.lua", "AeonUI/Media/Media.lua", "AeonUI/UI/Border.lua",
-	"AeonUI_Maps/Minimap/Layout.lua", "AeonUI_Maps/Minimap/Elements.lua", "AeonUI_Maps/Minimap/Rows.lua", "AeonUI_Maps/Minimap/Fade.lua", "AeonUI_Maps/Minimap/Text.lua",
-	"AeonUI_Maps/Minimap/Difficulty.lua", "AeonUI_Maps/Minimap/Buttons.lua", "AeonUI_Maps/Minimap/Map.lua", "AeonUI_Maps/WorldMap/Markers.lua", "AeonUI_Maps/WorldMap/Options.lua",
+	"AeonUI_Maps/Minimap/Map.lua", "AeonUI_Maps/WorldMap/Markers.lua", "AeonUI_Maps/WorldMap/Options.lua",
 	"AeonUI_Tooltip/Tooltip/Options.lua", "AeonUI_Tooltip/Tooltip/Tooltip.lua", "AeonUI/Interface/UIScale.lua", "AeonUI/Interface/GameMenuScale.lua",
 	"AeonUI_QoL/Automation/Options.lua", "AeonUI_QoL/Automation/GameSettings.lua", "AeonUI_QoL/Menus/Options.lua", "AeonUI_QoL/Input/Options.lua",
 	"AeonUI_QoL/Input/FocusShortcut.lua", "AeonUI_QoL/Alerts/Options.lua", "AeonUI_QoL/Interface/Options.lua", "AeonUI_QoL/Interface/LootRolls.lua", "AeonUI_QoL/Interface/Interface.lua", "AeonUI_QoL/ScreenText/Options.lua",
@@ -411,7 +410,7 @@ for _, file in ipairs({ "AeonUI/Core/Callbacks.lua", "AeonUI/Core/Capabilities.l
 	"AeonUI_QoL/MerchantWindow/Options.lua", "AeonUI_QoL/MerchantWindow/BottomBar.lua", "AeonUI_QoL/MerchantWindow/MerchantWindow.lua",
 	"AeonUI_QoL/HiddenSettings/Options.lua", "AeonUI_QoL/HiddenSettings/CVarHolder.lua", "AeonUI_QoL/HiddenSettings/HiddenSettings.lua",
 	"AeonUI_QoL/Macros/Options.lua", "AeonUI_QoL/Macros/Macros.lua", "AeonUI/Settings/Window.lua", "AeonUI/Settings/General.lua", "AeonUI_FrameKit/Settings/FrameCopy.lua", "AeonUI_FrameKit/Settings/AllFrames.lua", "AeonUI_FrameKit/Settings/FramePage.lua", "AeonUI_UnitFrames/Settings/AllFrames.lua", "AeonUI_UnitFrames/Settings/Previews.lua", "AeonUI_UnitFrames/Settings/FramePage.lua", "AeonUI_PlayerBars/Settings/ResourcePreview.lua", "AeonUI_PlayerBars/Settings/PlayerResources.lua", "AeonUI_PlayerBars/Settings/CastBar.lua", "AeonUI_PlayerBars/Settings/SwingTimer.lua",
-	"AeonUI_Maps/Settings/MinimapEditor.lua", "AeonUI_Maps/Settings/Minimap.lua", "AeonUI_Maps/Settings/WorldMap.lua", "AeonUI_Tooltip/Settings/Tooltip.lua",
+	"AeonUI_Maps/Settings/Minimap.lua", "AeonUI_Maps/Settings/WorldMap.lua", "AeonUI_Tooltip/Settings/Tooltip.lua",
 	"AeonUI_QoL/Settings/Automation.lua", "AeonUI_QoL/Settings/DeleteCheapestItem.lua", "AeonUI_QoL/Settings/MerchantWindow.lua",
 	"AeonUI_QoL/Settings/HiddenSettings.lua", "AeonUI_QoL/Settings/Macros.lua", "AeonUI_QoL/Settings/PlayerMenu.lua", "AeonUI_QoL/Settings/Input.lua",
 	"AeonUI_QoL/Settings/Alerts.lua", "AeonUI_QoL/Settings/Notifications.lua", "AeonUI_QoL/Settings/RaidMarkers.lua", "AeonUI_QoL/Settings/Interface.lua",
@@ -966,93 +965,26 @@ Equal("with its icon", minimapPage.info.icon, Media.sidebar.minimap)
 Equal("tinted as its title", minimapPage.info.iconTint, true)
 Equal("it carries the module's switch", minimapPage.info.switch.path, "minimap.enabled")
 Equal("which defaults off", minimapPage.info.switch.default, false)
-Equal("the layout editor is its preview", type(minimapPage.preview.refresh), "function")
-local minimapIDs = {}
-for index, section in ipairs(minimapSections) do
-	minimapIDs[index] = section.id
-end
-Equal("the map's cards, then each element's", table.concat(minimapIDs, " "),
-	"map fade zoom border rows zone difficulty clock mail tracking coordinates calendar compartment")
-Equal("the elements' cards are headed once", minimapSections.zone.title ~= nil and minimapSections.difficulty.title,
-	nil)
-local outlineChoices = {}
-for index, option in ipairs(minimapSections.difficulty.settings.difficultyText_outline.options) do
-	outlineChoices[index] = option.value
-end
-Equal("every outline the library offers is a valid choice", table.concat(outlineChoices, " "),
-	table.concat(AUI.Schema.choices.fontOutline, " "))
-Equal("icon size follows day and night", minimapSections.clock.settings.iconSize.depends, "dayNight")
-Equal("the rows' text opens from its row", minimapSections.rows.settings.rowsText_size.details, "rowsText")
-Equal("which reads the rows' text", minimapSections.rows.settings.rowsText_size.path, "minimap.text.size")
-Equal("and sums it up", minimapSections.rows.settings.rowsText.summary(),
-	("%s, %d"):format(Profile:Get("minimap.text.font"), Profile:Get("minimap.text.size")))
-Equal("the zone offers no text color", minimapSections.zone.settings.zoneText_color, nil)
-Equal("the clock does", minimapSections.clock.settings.clockText_color.inherits.path, "minimap.text.color")
-Equal("an element's text follows its switch", minimapSections.clock.settings.clockText.depends, "clock")
-local tiers = 0
-for _, setting in ipairs(minimapSections.difficulty.settings) do
-	tiers = tiers + (setting.details == "difficultyColors" and 1 or 0)
-end
-Equal("a color for each difficulty tier", tiers, 5)
-Equal("the mail's card has no footer", #minimapSections.mail.notes, 0)
-
+Equal("one card, the map's", #minimapSections .. " " .. minimapSections[1].id, "1 map")
+local mapSettings = minimapSections.map.settings
+Equal("Map Size reads the size", mapSettings.size.path, "minimap.size")
+Equal("from 100 to 150 % in tens", mapSettings.size.min .. " " .. mapSettings.size.max .. " " .. mapSettings.size.step,
+	"100 150 10")
+Equal("Border Style reads the style", mapSettings.borderStyle.path, "minimap.border.style")
 for _, section in ipairs(minimapSections) do
-	local key = section.id
-	local element = AUI.MinimapElements.byKey[key]
-
-	if element then
-		local switch = section.settings[1]
-
-		Equal(key .. " is headed by its switch", switch.kind, "Toggle")
-		Equal(key .. " switch is the element's", switch.path, AUI.MinimapElements:EnabledPath(key))
-		Equal(key .. " switch defaults on", switch.default, true)
-
-		for index = 2, #section.settings do
-			local setting = section.settings[index]
-
-			Equal(setting.id .. " follows something in its card", setting.depends ~= nil or setting.details ~= nil, true)
-		end
-	end
-
 	for _, setting in ipairs(section.settings) do
 		if setting.path then
 			Equal(setting.id .. " names a setting", AUI.Schema:Field(setting.path) ~= nil, true)
-			local field = AUI.Schema:Field(setting.path)
-			local source = field.shared and AUI.Schema:Field(field.shared) or field
-
-			Equal(setting.id .. " carries its default", setting.default == nil, source.default == nil)
-			Equal(setting.id .. " follows what its field follows", setting.inherits and setting.inherits.path,
-				field.shared)
+			Equal(setting.id .. " carries its default", setting.default, AUI.Schema:Field(setting.path).default)
 		end
 	end
 end
-
-local fade = minimapSections.fade.settings
-Equal("mouseover opacity follows its fade", fade.fadeMouseoverOpacity.depends, "fadeMouseover")
-Equal("combat opacity follows its fade", fade.fadeCombatOpacity.depends, "fadeCombat")
-Equal("row height is on the page", minimapSections.rows.settings.rowHeight.path, "minimap.rows.height")
-Equal("precision is a plain count of decimal places", minimapSections.coordinates.settings.precision.format, nil)
-
-local borderSection = minimapSections.border
-Equal("every border style is offered", #borderSection.settings.borderStyle.options, #AUI.Border.STYLES)
-local borderSettings = borderSection.settings
-Equal("border color is free with Metal", borderSettings.borderColor.blocked(), nil)
-Equal("thickness is free with Metal", borderSettings.borderThickness.blocked(), nil)
-Equal("the shadow is off by default", borderSettings.showShadow.default, false)
-Equal("shadow size follows Show Shadow", borderSettings.shadowSize.depends, "showShadow")
-Equal("shadow color follows Show Shadow", borderSettings.shadowColor.depends, "showShadow")
-Profile:Set("minimap.border.style", "NONE")
-Equal("border color needs a style", type(borderSettings.borderColor.blocked()), "string")
-Equal("thickness needs an art style", type(borderSettings.borderThickness.blocked()), "string")
-Profile:Set("minimap.border.style", "FOREVER")
-Equal("Forever keeps its own colors", type(borderSettings.borderColor.blocked()), "string")
-Equal("Forever takes a thickness", borderSettings.borderThickness.blocked(), nil)
-Profile:Set("minimap.border.style", "FOREVER_MINIMAL")
-Equal("Forever Minimal takes a color", borderSettings.borderColor.blocked(), nil)
-Profile:Set("minimap.border.style", "METAL")
-local resetSlider = minimapSections.zoom.settings.zoomReset
-Equal("a zero reset reads Never", resetSlider.format(0), "Never")
-Equal("a reset reads in seconds", resetSlider.format(15), "15 s")
+AUI.can.bronzeBorder = true
+Equal("Bronze is offered where the atlas exists", #AUI.SettingsMinimap:BorderOptions(), 2)
+AUI.can.bronzeBorder = false
+Equal("only Forever Minimal Shaded without it", AUI.SettingsMinimap:BorderOptions()[1].value .. " "
+	.. #AUI.SettingsMinimap:BorderOptions(), "FOREVER_MINIMAL_SHADED 1")
+AUI.can.bronzeBorder = nil
 
 -- Tooltip pages -------------------------------------------------------------------------------------------------
 
@@ -1203,10 +1135,6 @@ Equal("the Units page's choice cards", ChoiceCards(window.pages.tooltipUnits), "
 Equal("the Items page's", ChoiceCards(window.pages.tooltipItems), "tooltipDetailLines tooltipDetailIDLines")
 Equal("a unit line says what it adds in its tooltip",
 	type(window.pages.tooltipUnits.sections.tooltipUnitLines.settings.colorLevels.tooltip), "string")
-Equal("the layout editor's stage is as tall as the diagram", window.pages.minimap.preview.height,
-	AUI.MinimapEditor:Height())
-Equal("which is its margins, four rows and the map", AUI.MinimapEditor:Height(), 180)
-
 -- Edit mode ----------------------------------------------------------------------------------------------------
 
 AUI.EditTargets.registration = nil
@@ -1214,21 +1142,9 @@ AUI.EditTargets:Register()
 local placement = placements.AeonUI
 Equal("edit mode is registered", placement ~= nil, true)
 Equal("no target while the module is off this session", #placement.declaration.targets(), 0)
-AUI.Minimap.active, AUI.Minimap.holder = true, {}
-local target = placement.declaration.targets()[1]
-Equal("the minimap is a target", target and target.key, "minimap")
-Equal("it moves the module's frame", target.frame, AUI.Minimap.holder)
-Equal("it starts at the default place", target.default, AUI.Minimap.DEFAULT_POSITION)
-Equal("Element Options lands on its page", target.settings.page, "minimap")
-Equal("on the Map card, which offers Edit Position", target.settings.section, "map")
-Equal("no stored position at first", placement.declaration.get("minimap"), nil)
-placement.declaration.set("minimap", { point = "TOPLEFT", x = 12, y = -30 })
-Equal("a moved position is saved in the profile", Profile:Get("minimap.position").point, "TOPLEFT")
-Equal("and read back", placement.declaration.get("minimap").x, 12)
-placement.declaration.set("minimap", { point = "NOWHERE", x = 0, y = 0 })
-Equal("a malformed position is refused", Profile:Get("minimap.position").point, "TOPLEFT")
-Equal("an unknown key reads nothing", placement.declaration.get("other"), nil)
-AUI.Minimap.active, AUI.Minimap.holder = false, nil
+AUI.Minimap.active = true
+Equal("no minimap target: Edit Mode places Blizzard's", #placement.declaration.targets(), 0)
+AUI.Minimap.active = false
 AUI.CastBar.frame = {}
 Equal("no Cast Bar target while it is off", #placement.declaration.targets(), 0)
 Profile:Set("castBar.enabled", true)
@@ -1340,77 +1256,6 @@ Equal("reset saves a new store", AeonUIDB, Profile.root)
 Equal("reset reloads", reloads, 1)
 Equal("the export dialog is registered", StaticPopupDialogs.AEONUI_DIAGNOSTIC_EXPORT.hasEditBox, true)
 Equal("Escape on the reset dialog is harmless", resetPopup.button2, CANCEL)
-
--- The layout editor ----------------------------------------------------------------------------------------------
-
-local Editor = AUI.MinimapEditor
-window = Load(nil)
-Equal("elements are named by their cards", AUI.SettingsMinimap:ElementTitle("difficulty"), "Instance Difficulty")
-Equal("the calendar offers an icon size", window.pages.minimap.sections.calendar.settings.calendarIconSize.path,
-	"minimap.calendar.iconSize")
-Equal("the calendar's icon starts larger", AUI.Settings:Default("minimap.calendar.iconSize"), 100)
-Equal("the compartment has no icon to size", window.pages.minimap.sections.compartment.settings.compartmentIconSize,
-	nil)
-local slots = {
-	{ row = "TOP1", index = 1, x = 10, y = 11 }, { row = "TOP1", index = 2, x = 60, y = 11 },
-	{ row = "TOP2", index = 1, x = 10, y = 39 }, { row = "TOP2", index = 2, x = 90, y = 39 },
-}
-local slot = Editor:NearestSlot(slots, 70, 30)
-Equal("a drop goes to the nearest row", slot.row, "TOP2")
-Equal("at the nearest place in it", slot.index, 2)
-local function Shown(key)
-	return key ~= "craftingOrders"
-end
-local top2 = { "mail", "craftingOrders", "tracking", "coordinates" }
-Equal("a place among shown elements skips those the client cannot show",
-	Editor:ListIndex(top2, "coordinates", 2, Shown), 3)
-Equal("the dragged element is left out", Editor:ListIndex(top2, "mail", 1, Shown), 2)
-Equal("past the last shown element is the end", Editor:ListIndex(top2, "mail", 9, Shown), 4)
-local geometry = { left = 70, top = { TOP1 = 14, TOP2 = 42, BOTTOM1 = 116, BOTTOM2 = 144 } }
-local rows = { TOP1 = { "zone", "clock" }, TOP2 = { "mail" }, BOTTOM1 = {}, BOTTOM2 = {} }
-local widths = { zone = 40, clock = 30, mail = 20 }
-local places = Editor:Positions(rows, widths, geometry)
-Equal("pieces sit left to right", places.zone.x .. " " .. places.clock.x, "74 118")
-Equal("inside their row", places.zone.y, 16)
-places = Editor:Positions(rows, widths, geometry, { key = "clock", target = { row = "TOP2", index = 1 } })
-Equal("a carried piece's target row opens a gap for it", places.mail.x, 108)
-Equal("where it will land", places.clock.x .. " " .. places.clock.y, "74 44")
-Equal("its own row closes up", places.zone.x, 74)
-places = Editor:Positions(rows, widths, geometry, { key = "zone", target = { row = "TOP1", index = 2 } })
-Equal("within its row it changes places", places.clock.x .. " " .. places.zone.x, "74 108")
-places = Editor:Positions(rows, widths, geometry, { key = "zone" })
-Equal("without a target everything keeps its place", places.zone.x .. " " .. places.clock.x, "74 118")
-local dragSlots = Editor:Slots(rows, widths, geometry, "clock")
-Equal("slots leave the carried piece out", #dragSlots, 2 + 2 + 1 + 1)
-Equal("before the first piece", dragSlots[1].x .. " " .. dragSlots[1].index, "72 1")
-Equal("and after the last", dragSlots[2].x .. " " .. dragSlots[2].index, "116 2")
-Equal("at the row's middle", dragSlots[1].y, 25)
-
--- The minimap's preview ------------------------------------------------------------------------------------------
-
-local Elements = AUI.MinimapElements
-window = Settings:Window()
-window.page = "minimap"
-window:Open()
-Equal("opening on the Minimap page shows the minimap's samples", Elements.previewers.settings, true)
-window:SelectPage("general")
-Equal("another page takes them away", Elements.previewers.settings, nil)
-window:SelectPage("minimap")
-Equal("the Minimap page brings them back", Elements.previewers.settings, true)
-window.frame:Hide()
-Equal("hiding the window takes them away", Elements.previewers.settings, nil)
-window:Open()
-Equal("opening it again on the Minimap page brings them back", Elements.previewers.settings, true)
-window.frame:Hide()
-
--- Crafting orders, on a client with them --------------------------------------------------------------------------
-
-AUI.can.craftingOrders = true
-window = Load(nil)
-local craftingCard = window.pages.minimap.sections.craftingOrders
-Equal("crafting orders get a card after mail", window.pages.minimap.sections[10], craftingCard)
-Equal("which turns the element on or off", craftingCard.settings[1].path, "minimap.elements.craftingOrders.enabled")
-AUI.can.craftingOrders = nil
 
 -- World Map, on a client with marker data -------------------------------------------------------------------------
 

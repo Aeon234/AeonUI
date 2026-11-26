@@ -14,11 +14,9 @@ Locale\Locale.xml
 Minimap\Minimap.xml
 WorldMap\WorldMap.xml
 Settings\Minimap.lua
-Settings\MinimapEditor.lua
 Settings\WorldMap.lua
 
 #@do-not-package@
-Dev\MinimapProbe.lua
 Dev\WorldMapProbe.xml
 Dev\Commands.lua
 #@end-do-not-package@

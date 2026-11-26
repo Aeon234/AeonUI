@@ -5,7 +5,6 @@ local Codec = AUI.Codec
 
 ---@class AUIDev
 ---@field commands table<string, fun(rest: string)> commands the feature addons add
----@field MinimapProbe AUIMinimapProbe? the M0 minimap probe, from AeonUI_Maps/Dev/MinimapProbe.lua
 ---@field WorldMapProbe AUIWorldMapProbe? the W0 world map probe, from AeonUI_Maps/Dev/WorldMapProbe.lua
 ---@field DeleteCheapestItemProbe AUIDeleteCheapestItemProbe? the S0 Delete Cheapest Item probe, from
 ---AeonUI_QoL/Dev/DeleteCheapestItemProbe.lua

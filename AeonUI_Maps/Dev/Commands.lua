@@ -11,7 +11,7 @@ local function Rect(frame)
 		frame:GetWidth() * scale, frame:GetHeight() * scale, scale)
 end
 
----Prints where the Minimap module's frame and Blizzard's map are on screen, and the map's clamping.
+---Prints where Blizzard's minimap cluster, its container and the map are on screen, and the border style drawn.
 local function MapReport()
 	local module = AUI.Minimap
 
@@ -21,45 +21,11 @@ local function MapReport()
 		return
 	end
 
-	local left, right, top, bottom = Minimap:GetClampRectInsets()
-
 	AUI:Print("map: screen %.0f x %.0f", GetPhysicalScreenSize())
-	AUI:Print("holder: %s", Rect(module.holder --[[@as Frame]]))
+	AUI:Print("MinimapCluster: %s", Rect(MinimapCluster))
+	AUI:Print("MinimapContainer: %s", Rect(MinimapCluster.MinimapContainer))
 	AUI:Print("Minimap: %s", Rect(Minimap))
-	AUI:Print("clamped %s, clamp insets %.1f %.1f %.1f %.1f, mask %s", tostring(Minimap:IsClampedToScreen()), left,
-		right, top, bottom, tostring(module.mask):match("[^\\]+$") or "?")
-end
-
----Places a minimap row element.
----@param line string `<element> <top1|top2|bottom1|bottom2|hidden> [order]`, lowercased
-local function PlaceElement(line)
-	local key, row, order = line:match("^(%S+)%s+(%S+)%s*(%d*)$")
-	local element = key and AUI.MinimapElements.byKey[key]
-
-	if not element then
-		local keys = {}
-
-		for _, known in ipairs(AUI.MinimapElements.list) do
-			keys[#keys + 1] = known.key
-		end
-
-		AUI:Print("usage: /aui dev row <%s> <top1|top2|bottom1|bottom2|hidden> [order]", table.concat(keys, "|"))
-
-		return
-	end
-
-	local elements = AUI.MinimapElements
-
-	if not tContains(elements.LISTS, row:upper()) then
-		AUI:Print("row: %s is not a row", row)
-
-		return
-	end
-
-	local layout = elements:Move(elements:Layout(), key, row:upper(), tonumber(order))
-	local ok, problem = AUI.Profile:Set(elements.LAYOUT_PATH, layout)
-
-	AUI:Print("row: %s %s", key, ok and "placed" or tostring(problem))
+	AUI:Print("border %s", module:BorderStyle())
 end
 
 ---Prints the player's position as a world map marker row, ready to paste into WorldMap/Data.lua under its map.
@@ -84,17 +50,7 @@ end
 local Dev = AUI.Dev
 
 Dev:Register("map", MapReport)
-Dev:Register("row", PlaceElement)
 Dev:Register("mark", Mark)
-Dev:Register("preview", function()
-	local elements = AUI.MinimapElements
-
-	elements:SetPreview(not elements.previewers.dev, "dev")
-	AUI:Print("preview: %s", elements.previewers.dev and "on" or "off")
-end)
-Dev:Register("minimap", function(rest)
-	(Dev.MinimapProbe --[[@as AUIMinimapProbe]]):Command(rest)
-end)
 Dev:Register("worldmap", function(rest)
 	(Dev.WorldMapProbe --[[@as AUIWorldMapProbe]]):Command(rest)
 end)
