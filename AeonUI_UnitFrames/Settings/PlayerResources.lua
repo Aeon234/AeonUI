@@ -204,7 +204,7 @@ function Page:DeclareClassResource(page)
 	local dividers = "classDividers"
 
 	local function Plain()
-		local look = AUI.UnitFrame:BarLook(key)
+		local look = Options:BarLook(key)
 
 		return AUI.Border:CellDividerWidth(look.borderStyle, look.borderThickness) == nil
 	end

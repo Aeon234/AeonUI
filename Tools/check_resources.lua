@@ -77,9 +77,6 @@ AUI.UnitFrame = {
 	CreateBar = function(_, frame)
 		return CreateFrame("StatusBar", nil, frame), frame:CreateTexture(), AUI.Border:Create()
 	end,
-	BarLook = function()
-		return {}
-	end,
 	StyleBar = function() end,
 	AnchorBackground = function() end,
 }
@@ -179,7 +176,7 @@ AUI.oUF = {
 }
 
 assert(loadfile(root .. "AeonUI/Profile/Schema.lua"))("AeonUI", AUI)
-assert(loadfile(root .. "AeonUI_UnitFrames/Frames/Options.lua"))("AeonUI", AUI)
+assert(loadfile(root .. "AeonUI_FrameKit/Frames/Options.lua"))("AeonUI", AUI)
 assert(loadfile(root .. "AeonUI_UnitFrames/Frames/PowerColor.lua"))("AeonUI", AUI)
 assert(loadfile(root .. "AeonUI_UnitFrames/Frames/PlayerPower.lua"))("AeonUI", AUI)
 assert(loadfile(root .. "AeonUI_UnitFrames/Frames/ClassPower.lua"))("AeonUI", AUI)
@@ -189,6 +186,10 @@ local Schema, Options, PowerColor, ClassPower, Frames = AUI.Schema, AUI.UnitFram
 	AUI.Frames
 local ALL = Options.ALL
 local config = Schema:Defaults()
+
+Options.BarLook = function()
+	return {}
+end
 
 AUI.Profile = {
 	Get = function(_, path)

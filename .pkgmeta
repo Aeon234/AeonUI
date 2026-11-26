@@ -37,6 +37,7 @@ ignore:
   - Tools
   - AeonUI/Dev
   - AeonUI_UnitFrames/Dev
+  - AeonUI_PlayerBars/Dev
   - AeonUI_Maps/Dev
   - AeonUI_QoL/Dev
   - "*.md"

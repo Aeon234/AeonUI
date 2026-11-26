@@ -1,0 +1,50 @@
+if GetLocale() ~= "deDE" then
+	return
+end
+
+local L = select(2, ...).L
+
+-- Cast bars: the Cast Bar page and All Frames (Settings)
+L["Cast Bar"] = "Zauberleiste"
+L["Show Cast Bar"] = "Zauberleiste anzeigen"
+L["Always Show"] = "Immer anzeigen"
+L["Frame Strata"] = "Fensterebene"
+L["Background"] = "Hintergrund"
+L["Low"] = "Niedrig"
+L["Medium"] = "Mittel"
+L["High"] = "Hoch"
+L["Dialog"] = "Dialog"
+L["Fill Color"] = "Füllfarbe"
+L["Gradient"] = "Farbverlauf"
+L["Gradient End Color"] = "Endfarbe des Verlaufs"
+L["Gradient Direction"] = "Verlaufsrichtung"
+L["Not Interruptible"] = "Nicht unterbrechbar"
+L["Show Spark"] = "Funken anzeigen"
+L["Reverse Fill"] = "Füllung umkehren"
+L["Smooth Animation"] = "Weiche Animation"
+L["Icon"] = "Symbol"
+L["Icon Side"] = "Symbolseite"
+L["Text Shadow"] = "Textschatten"
+L["Spell Name"] = "Zaubername"
+L["Show Spell Name"] = "Zaubername anzeigen"
+L["Max Length"] = "Maximale Länge"
+L["Time"] = "Zeit"
+L["Show Time"] = "Zeit anzeigen"
+L["Time Format"] = "Zeitformat"
+L["Remaining"] = "Verbleibend"
+L["Elapsed"] = "Vergangen"
+L["Remaining / Total"] = "Verbleibend / Gesamt"
+L["Elapsed / Total"] = "Vergangen / Gesamt"
+L["Channeling"] = "Kanalisieren"
+L["Feedback"] = "Rückmeldung"
+L["Show Interrupted and Failed"] = "Unterbrochen und Fehlgeschlagen anzeigen"
+L["Hold Time"] = "Haltezeit"
+L["Fade Out"] = "Ausblenden"
+L["Stage %d"] = "Stufe %d"
+L["Hold"] = "Halten"
+
+-- Player Bars' and unit frames' pages (Settings)
+L["Bars"] = "Leisten"
+L["Colors"] = "Farben"
+L["Always"] = "Immer"
+L["Spacing"] = "Abstand"

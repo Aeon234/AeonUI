@@ -1,0 +1,50 @@
+local AUI = select(2, ...)
+
+---@class AUILocale : table<string, string>
+local L = setmetatable({}, { __index = AUI.L })
+AUI.L = L
+
+-- Cast bars: the Cast Bar page and All Frames (Settings)
+L["Cast Bar"] = "Cast Bar"
+L["Show Cast Bar"] = "Show Cast Bar"
+L["Always Show"] = "Always Show"
+L["Frame Strata"] = "Frame Strata"
+L["Background"] = "Background"
+L["Low"] = "Low"
+L["Medium"] = "Medium"
+L["High"] = "High"
+L["Dialog"] = "Dialog"
+L["Fill Color"] = "Fill Color"
+L["Gradient"] = "Gradient"
+L["Gradient End Color"] = "Gradient End Color"
+L["Gradient Direction"] = "Gradient Direction"
+L["Not Interruptible"] = "Not Interruptible"
+L["Show Spark"] = "Show Spark"
+L["Reverse Fill"] = "Reverse Fill"
+L["Smooth Animation"] = "Smooth Animation"
+L["Icon"] = "Icon"
+L["Icon Side"] = "Icon Side"
+L["Text Shadow"] = "Text Shadow"
+L["Spell Name"] = "Spell Name"
+L["Show Spell Name"] = "Show Spell Name"
+L["Max Length"] = "Max Length"
+L["Time"] = "Time"
+L["Show Time"] = "Show Time"
+L["Time Format"] = "Time Format"
+L["Remaining"] = "Remaining"
+L["Elapsed"] = "Elapsed"
+L["Remaining / Total"] = "Remaining / Total"
+L["Elapsed / Total"] = "Elapsed / Total"
+L["Channeling"] = "Channeling"
+L["Feedback"] = "Feedback"
+L["Show Interrupted and Failed"] = "Show Interrupted and Failed"
+L["Hold Time"] = "Hold Time"
+L["Fade Out"] = "Fade Out"
+L["Stage %d"] = "Stage %d"
+L["Hold"] = "Hold"
+
+-- Player Bars' and unit frames' pages (Settings)
+L["Bars"] = "Bars"
+L["Colors"] = "Colors"
+L["Always"] = "Always"
+L["Spacing"] = "Spacing"

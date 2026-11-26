@@ -309,7 +309,7 @@ Load("AeonUI/Profile/Schema.lua")
 local Schema = AUI.Schema
 local config
 
-Load("AeonUI_UnitFrames/Frames/Options.lua")
+Load("AeonUI_FrameKit/Frames/Options.lua")
 config = Schema:Defaults()
 AUI.Profile = {
 	Get = function(_, path)
@@ -338,8 +338,8 @@ C_StringUtil.CreateNumericRuleFormatter = function()
 end
 
 AUI.can.castBar = true
-Load("AeonUI_UnitFrames/CastBar/Options.lua")
-Load("AeonUI_UnitFrames/CastBar/CastBar.lua")
+Load("AeonUI_FrameKit/CastBar/Options.lua")
+Load("AeonUI_FrameKit/CastBar/CastBar.lua")
 Load("AeonUI_UnitFrames/CastBar/UnitCastBar.lua")
 
 local Options, Tags, Text, Frames = AUI.UnitFrameOptions, AUI.Tags, AUI.Text, AUI.Frames
@@ -1016,12 +1016,12 @@ Equal("the look follows All Frames", Schema:Read(config, castBase .. "name.size"
 Equal("not the standalone bar", Schema:Read(config, "castBar.name.size"), 14)
 Schema:Write(config, Options.ALL .. "castBars.name.size", 14)
 Schema:Write(config, TargetPath("bars.borderStyle"), "THIN_LINE")
-Equal("the border follows the frame's", UnitFrame:BarLook("target", "castBar.bars").borderStyle, "THIN_LINE")
-Equal("so does the shadow", UnitFrame:BarLook("target", "castBar.bars").shadow, nil)
+Equal("the border follows the frame's", Options:BarLook("target", "castBar.bars").borderStyle, "THIN_LINE")
+Equal("so does the shadow", Options:BarLook("target", "castBar.bars").shadow, nil)
 Schema:Write(config, Options:Path("target", "bars.showShadow"), true)
-Equal("on with its frame", UnitFrame:BarLook("target", "castBar.bars").shadow.size, 4)
+Equal("on with its frame", Options:BarLook("target", "castBar.bars").shadow.size, 4)
 Schema:Write(config, Options:Path("target", "castBar.bars.showShadow"), false)
-Equal("or off alone", UnitFrame:BarLook("target", "castBar.bars").shadow, nil)
+Equal("or off alone", Options:BarLook("target", "castBar.bars").shadow, nil)
 Schema:Write(config, Options:Path("target", "castBar.bars.showShadow"), nil)
 Schema:Write(config, Options:Path("target", "bars.showShadow"), nil)
 Schema:Write(config, TargetPath("bars.borderStyle"), nil)

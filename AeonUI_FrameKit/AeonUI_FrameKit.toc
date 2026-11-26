@@ -10,3 +10,6 @@
 ## Category: Unit Frames
 
 Namespace.lua
+Locale\Locale.xml
+Frames\Options.lua
+CastBar\CastBar.xml

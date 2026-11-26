@@ -374,7 +374,7 @@ function FramePreview:Refresh(state, preview)
 	}, share, label == DEAD)
 
 	self.holder:SetSize(width, height)
-	UnitFrame:StyleBar(bar, self.background, self.border, UnitFrame:BarLook(key))
+	UnitFrame:StyleBar(bar, self.background, self.border, Options:BarLook(key))
 	UnitFrame:ShowHover(self.border, key, label == HOVER)
 
 	if self.portrait then
@@ -606,7 +606,7 @@ function ResourcePreview:DrawPower(state, width, height, y, preview)
 	self.powerHolder:ClearAllPoints()
 	self.powerHolder:SetPoint("TOPLEFT", self.holder, "TOPLEFT", (self.holder:GetWidth() - width) / 2, -y)
 	self.powerHolder:SetSize(width, height)
-	UnitFrame:StyleBar(bar, self.background, self.border, UnitFrame:BarLook(key))
+	UnitFrame:StyleBar(bar, self.background, self.border, Options:BarLook(key))
 	bar:SetReverseFill(reverse)
 	bar:SetValue(share)
 	UnitFrame:AnchorBackground(bar, self.background, reverse)

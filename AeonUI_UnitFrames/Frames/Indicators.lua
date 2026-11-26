@@ -231,7 +231,7 @@ end
 ---@param key string
 ---@return boolean ring threat draws a ring around the frame: its border is a line or absent, with no band to color
 function Indicators:UsesThreatRing(key)
-	local style = AUI.UnitFrame:BarLook(key).borderStyle
+	local style = Options:BarLook(key).borderStyle
 
 	return style == "THIN_LINE" or style == "NONE"
 end

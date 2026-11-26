@@ -193,7 +193,7 @@ end
 function Portrait:Place(widgets, settings, anchor, key)
 	local holder = widgets.holder
 	local size = self:Size(key, settings)
-	local look = AUI.UnitFrame:BarLook(key)
+	local look = Options:BarLook(key)
 	local fill = look.background
 	local left = settings.side == "LEFT"
 	local attached = settings.style == "attached"

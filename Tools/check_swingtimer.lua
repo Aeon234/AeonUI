@@ -1,4 +1,4 @@
--- Checks AeonUI_UnitFrames/SwingTimer/ outside the game: which rows show, nothing built or registered while off, the
+-- Checks AeonUI_PlayerBars/SwingTimer/ outside the game: which rows show, nothing built or registered while off, the
 -- defaults, swings run from duration objects, secret values read as no information, a row's end and its grace, range
 -- edges and the shared flag, a weapon swap, the visibility rules, edit mode's sample and turning off and on again.
 -- Run from any directory with Lua 5.1: lua Tools/check_swingtimer.lua
@@ -247,7 +247,7 @@ AUI.Media = {
 }
 AUI.CastBarOptions = { FOREVER_MINIMAL = { minHeight = 16, color = { r = 0.4, g = 0.3, b = 0.2 } } }
 
-for _, file in ipairs({ "AeonUI_UnitFrames/SwingTimer/Options.lua", "AeonUI_UnitFrames/SwingTimer/SwingTimer.lua" }) do
+for _, file in ipairs({ "AeonUI_PlayerBars/SwingTimer/Options.lua", "AeonUI_PlayerBars/SwingTimer/SwingTimer.lua" }) do
 	assert(loadfile(root .. file))("AeonUI", AUI)
 end
 

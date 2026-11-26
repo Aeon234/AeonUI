@@ -1,0 +1,50 @@
+if GetLocale() ~= "zhTW" then
+	return
+end
+
+local L = select(2, ...).L
+
+-- Cast bars: the Cast Bar page and All Frames (Settings)
+L["Cast Bar"] = "施法條"
+L["Show Cast Bar"] = "顯示施法條"
+L["Always Show"] = "總是顯示"
+L["Frame Strata"] = "框架層級"
+L["Background"] = "背景"
+L["Low"] = "低"
+L["Medium"] = "中"
+L["High"] = "高"
+L["Dialog"] = "對話框"
+L["Fill Color"] = "填充顏色"
+L["Gradient"] = "漸層"
+L["Gradient End Color"] = "漸層結束顏色"
+L["Gradient Direction"] = "漸層方向"
+L["Not Interruptible"] = "不可打斷"
+L["Show Spark"] = "顯示火花"
+L["Reverse Fill"] = "反向填充"
+L["Smooth Animation"] = "平滑動畫"
+L["Icon"] = "圖示"
+L["Icon Side"] = "圖示位置"
+L["Text Shadow"] = "文字陰影"
+L["Spell Name"] = "法術名稱"
+L["Show Spell Name"] = "顯示法術名稱"
+L["Max Length"] = "最大長度"
+L["Time"] = "時間"
+L["Show Time"] = "顯示時間"
+L["Time Format"] = "時間格式"
+L["Remaining"] = "剩餘"
+L["Elapsed"] = "已過"
+L["Remaining / Total"] = "剩餘 / 總計"
+L["Elapsed / Total"] = "已過 / 總計"
+L["Channeling"] = "引導"
+L["Feedback"] = "回饋"
+L["Show Interrupted and Failed"] = "顯示已打斷和失敗"
+L["Hold Time"] = "保持時間"
+L["Fade Out"] = "淡出"
+L["Stage %d"] = "階段 %d"
+L["Hold"] = "保持"
+
+-- Player Bars' and unit frames' pages (Settings)
+L["Bars"] = "條"
+L["Colors"] = "顏色"
+L["Always"] = "總是"
+L["Spacing"] = "間距"

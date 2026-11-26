@@ -31,7 +31,7 @@ AUI.Media = {
 }
 AUI.Border = { ART_COLOR = { r = 0.5, g = 0.4, b = 0.3 } }
 assert(loadfile(root .. "AeonUI/Profile/Schema.lua"))("AeonUI", AUI)
-assert(loadfile(root .. "AeonUI_UnitFrames/Frames/Options.lua"))("AeonUI", AUI)
+assert(loadfile(root .. "AeonUI_FrameKit/Frames/Options.lua"))("AeonUI", AUI)
 assert(loadfile(root .. "AeonUI_UnitFrames/Frames/Overlays.lua"))("AeonUI", AUI)
 
 local Overlays, Schema, Options = AUI.Overlays, AUI.Schema, AUI.UnitFrameOptions

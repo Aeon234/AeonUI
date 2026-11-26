@@ -1,0 +1,50 @@
+if GetLocale() ~= "koKR" then
+	return
+end
+
+local L = select(2, ...).L
+
+-- Cast bars: the Cast Bar page and All Frames (Settings)
+L["Cast Bar"] = "시전바"
+L["Show Cast Bar"] = "시전바 표시"
+L["Always Show"] = "항상 표시"
+L["Frame Strata"] = "프레임 계층"
+L["Background"] = "배경"
+L["Low"] = "낮음"
+L["Medium"] = "중간"
+L["High"] = "높음"
+L["Dialog"] = "대화 상자"
+L["Fill Color"] = "채우기 색상"
+L["Gradient"] = "그라데이션"
+L["Gradient End Color"] = "그라데이션 끝 색상"
+L["Gradient Direction"] = "그라데이션 방향"
+L["Not Interruptible"] = "차단 불가"
+L["Show Spark"] = "불꽃 표시"
+L["Reverse Fill"] = "채우기 반전"
+L["Smooth Animation"] = "부드러운 애니메이션"
+L["Icon"] = "아이콘"
+L["Icon Side"] = "아이콘 위치"
+L["Text Shadow"] = "텍스트 그림자"
+L["Spell Name"] = "주문 이름"
+L["Show Spell Name"] = "주문 이름 표시"
+L["Max Length"] = "최대 길이"
+L["Time"] = "시간"
+L["Show Time"] = "시간 표시"
+L["Time Format"] = "시간 형식"
+L["Remaining"] = "남은 시간"
+L["Elapsed"] = "경과 시간"
+L["Remaining / Total"] = "남은 시간 / 전체"
+L["Elapsed / Total"] = "경과 시간 / 전체"
+L["Channeling"] = "정신 집중"
+L["Feedback"] = "피드백"
+L["Show Interrupted and Failed"] = "중단됨 및 실패 표시"
+L["Hold Time"] = "유지 시간"
+L["Fade Out"] = "서서히 사라짐"
+L["Stage %d"] = "%d단계"
+L["Hold"] = "유지"
+
+-- Player Bars' and unit frames' pages (Settings)
+L["Bars"] = "바"
+L["Colors"] = "색상"
+L["Always"] = "항상"
+L["Spacing"] = "간격"

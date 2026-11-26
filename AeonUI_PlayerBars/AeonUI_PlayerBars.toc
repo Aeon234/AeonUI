@@ -10,3 +10,11 @@
 ## Category: Unit Frames
 
 Namespace.lua
+Locale\Locale.xml
+SwingTimer\SwingTimer.xml
+Settings\CastBar.lua
+Settings\SwingTimer.lua
+
+#@do-not-package@
+Dev\ChannelLog.lua
+#@end-do-not-package@

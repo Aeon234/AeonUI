@@ -72,7 +72,7 @@ function PlayerPowerMixin:ApplyAppearance()
 	local UnitFrame = AUI.UnitFrame
 	local reverse = AUI.Profile:Get(Options:Path(self.key, "reverse")) == true
 
-	UnitFrame:StyleBar(self.Bar, self.Background, self.Border, UnitFrame:BarLook(self.key))
+	UnitFrame:StyleBar(self.Bar, self.Background, self.Border, Options:BarLook(self.key))
 	self.Bar:SetReverseFill(reverse)
 	UnitFrame:AnchorBackground(self.Bar, self.Background, reverse)
 	AUI.PowerColor:ApplyPalette()

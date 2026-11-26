@@ -92,7 +92,7 @@ function ClassPower:Resolve()
 
 	settings.font = Profile:Get(Options:Path("playerPower", "text.font"))
 	settings.outline = Profile:Get(Options:Path("playerPower", "text.outline"))
-	settings.look = AUI.UnitFrame:BarLook("classPower")
+	settings.look = Options:BarLook("classPower")
 
 	return settings
 end

@@ -13,17 +13,13 @@ Namespace.lua
 Locale\Locale.xml
 Frames\Frames.xml
 CastBar\CastBar.xml
-SwingTimer\SwingTimer.xml
 Settings\FrameCopy.lua
 Settings\AllFrames.lua
 Settings\Previews.lua
 Settings\FramePage.lua
 Settings\PlayerResources.lua
-Settings\CastBar.lua
-Settings\SwingTimer.lua
 Settings\FramePages.lua
 
 #@do-not-package@
-Dev\ChannelLog.lua
 Dev\RangeProbe.lua
 #@end-do-not-package@

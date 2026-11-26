@@ -103,7 +103,7 @@ assert(loadfile(root .. "AeonUI/Profile/Schema.lua"))("AeonUI", AUI)
 
 local schema = AUI.Schema
 
-assert(loadfile(root .. "AeonUI_UnitFrames/Frames/Options.lua"))("AeonUI", AUI)
+assert(loadfile(root .. "AeonUI_FrameKit/Frames/Options.lua"))("AeonUI", AUI)
 assert(loadfile(root .. "AeonUI_UnitFrames/Frames/HealthColor.lua"))("AeonUI", AUI)
 
 local Options, HealthColor = AUI.UnitFrameOptions, AUI.HealthColor

@@ -1,0 +1,50 @@
+if GetLocale() ~= "ruRU" then
+	return
+end
+
+local L = select(2, ...).L
+
+-- Cast bars: the Cast Bar page and All Frames (Settings)
+L["Cast Bar"] = "Полоса заклинаний"
+L["Show Cast Bar"] = "Показывать полосу заклинаний"
+L["Always Show"] = "Показывать всегда"
+L["Frame Strata"] = "Слой рамки"
+L["Background"] = "Фон"
+L["Low"] = "Низкий"
+L["Medium"] = "Средний"
+L["High"] = "Высокий"
+L["Dialog"] = "Диалог"
+L["Fill Color"] = "Цвет заполнения"
+L["Gradient"] = "Градиент"
+L["Gradient End Color"] = "Конечный цвет градиента"
+L["Gradient Direction"] = "Направление градиента"
+L["Not Interruptible"] = "Непрерываемое"
+L["Show Spark"] = "Показывать искру"
+L["Reverse Fill"] = "Обратное заполнение"
+L["Smooth Animation"] = "Плавная анимация"
+L["Icon"] = "Значок"
+L["Icon Side"] = "Сторона значка"
+L["Text Shadow"] = "Тень текста"
+L["Spell Name"] = "Название заклинания"
+L["Show Spell Name"] = "Показывать название заклинания"
+L["Max Length"] = "Максимальная длина"
+L["Time"] = "Время"
+L["Show Time"] = "Показывать время"
+L["Time Format"] = "Формат времени"
+L["Remaining"] = "Осталось"
+L["Elapsed"] = "Прошло"
+L["Remaining / Total"] = "Осталось / Всего"
+L["Elapsed / Total"] = "Прошло / Всего"
+L["Channeling"] = "Поддержание"
+L["Feedback"] = "Отклик"
+L["Show Interrupted and Failed"] = "Показывать прерывание и сбой"
+L["Hold Time"] = "Время удержания"
+L["Fade Out"] = "Плавное исчезновение"
+L["Stage %d"] = "Этап %d"
+L["Hold"] = "Удержание"
+
+-- Player Bars' and unit frames' pages (Settings)
+L["Bars"] = "Полосы"
+L["Colors"] = "Цвета"
+L["Always"] = "Всегда"
+L["Spacing"] = "Интервал"

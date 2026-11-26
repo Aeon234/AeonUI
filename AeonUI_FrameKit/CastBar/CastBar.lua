@@ -276,7 +276,7 @@ end
 function CastBar:StyleEdge(frame, shown, outside)
 	local Profile = AUI.Profile
 	local edge = frame.edge
-	local look = frame.key and AUI.UnitFrame:BarLook(frame.key, "castBar.bars")
+	local look = frame.key and AUI.UnitFrameOptions:BarLook(frame.key, "castBar.bars")
 	local shadow = look and look.shadow
 
 	if not frame.key and Profile:Get(frame.base .. "showShadow") then
@@ -444,7 +444,7 @@ function CastBar:DrawnHeight(base, key)
 	local height = Profile:Get(base .. "height")
 
 	if key then
-		local art = AUI.Border.ART[AUI.UnitFrame:BarLook(key, "castBar.bars").borderStyle]
+		local art = AUI.Border.ART[AUI.UnitFrameOptions:BarLook(key, "castBar.bars").borderStyle]
 
 		return art and math.max(height, Options.FOREVER_MINIMAL.minHeight) or height
 	end

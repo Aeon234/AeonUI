@@ -1,0 +1,50 @@
+if GetLocale() ~= "frFR" then
+	return
+end
+
+local L = select(2, ...).L
+
+-- Cast bars: the Cast Bar page and All Frames (Settings)
+L["Cast Bar"] = "Barre d'incantation"
+L["Show Cast Bar"] = "Afficher la barre d'incantation"
+L["Always Show"] = "Toujours afficher"
+L["Frame Strata"] = "Strate du cadre"
+L["Background"] = "Arrière-plan"
+L["Low"] = "Bas"
+L["Medium"] = "Moyen"
+L["High"] = "Haut"
+L["Dialog"] = "Dialogue"
+L["Fill Color"] = "Couleur de remplissage"
+L["Gradient"] = "Dégradé"
+L["Gradient End Color"] = "Couleur de fin du dégradé"
+L["Gradient Direction"] = "Direction du dégradé"
+L["Not Interruptible"] = "Non interruptible"
+L["Show Spark"] = "Afficher l'étincelle"
+L["Reverse Fill"] = "Inverser le remplissage"
+L["Smooth Animation"] = "Animation fluide"
+L["Icon"] = "Icône"
+L["Icon Side"] = "Côté de l'icône"
+L["Text Shadow"] = "Ombre du texte"
+L["Spell Name"] = "Nom du sort"
+L["Show Spell Name"] = "Afficher le nom du sort"
+L["Max Length"] = "Longueur maximale"
+L["Time"] = "Temps"
+L["Show Time"] = "Afficher le temps"
+L["Time Format"] = "Format du temps"
+L["Remaining"] = "Restant"
+L["Elapsed"] = "Écoulé"
+L["Remaining / Total"] = "Restant / Total"
+L["Elapsed / Total"] = "Écoulé / Total"
+L["Channeling"] = "Canalisation"
+L["Feedback"] = "Retour"
+L["Show Interrupted and Failed"] = "Afficher Interrompu et Échoué"
+L["Hold Time"] = "Durée d'affichage"
+L["Fade Out"] = "Fondu"
+L["Stage %d"] = "Étape %d"
+L["Hold"] = "Maintenir"
+
+-- Player Bars' and unit frames' pages (Settings)
+L["Bars"] = "Barres"
+L["Colors"] = "Couleurs"
+L["Always"] = "Toujours"
+L["Spacing"] = "Espacement"

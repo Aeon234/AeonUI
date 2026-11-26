@@ -285,6 +285,61 @@ function Options:Path(key, rest)
 	return "frames." .. key .. "." .. rest
 end
 
+---@class AUIBarLook
+---@field texture string a bar texture choice
+---@field background table the background color
+---@field borderStyle AUIBorderStyle
+---@field borderThickness number
+---@field borderColor table the color the style draws in
+---@field edgeFile string? the backdrop edge file, for the "EDGE" style
+---@field hover string how hovering shows: "color" takes the Hover Color, "lighten" lightens the color, "lit" the art
+---@field shadow AUIBorderShadow? the frame's shadow
+
+---A frame's bar look, its own values or the shared ones.
+---@param key string
+---@param section string? where under the frame's settings, when not its bars
+---@return AUIBarLook look
+function Options:BarLook(key, section)
+	local Profile = AUI.Profile
+	local bars = (section or "bars") .. "."
+	local style = Profile:Get(self:Path(key, bars .. "borderStyle"))
+	local color = AUI.Border.ART_COLOR
+	local edgeFile
+	local hover = "color"
+
+	-- A border that is no longer registered, or a style frames do not offer, draws the default.
+	if not self:IsOwnBorderStyle(style) then
+		edgeFile = AUI.Media:BorderFile(style)
+		style = edgeFile and "EDGE" or "THIN_LINE"
+	end
+
+	if style == "FOREVER_MINIMAL" then
+		style, hover = "FOREVER_MINIMAL_SHADED", "lighten"
+	elseif style == "FOREVER" then
+		hover = "lit"
+	end
+
+	if style == "THIN_LINE" then
+		color = Profile:Get(self:Path(key, bars .. "lineColor"))
+	elseif style ~= "FOREVER" then
+		color = Profile:Get(self:Path(key, bars .. "borderColor"))
+	end
+
+	return {
+		texture = Profile:Get(self:Path(key, bars .. "texture")),
+		background = Profile:Get(self:Path(key, bars .. "background")),
+		borderStyle = style,
+		borderThickness = Profile:Get(self:Path(key, bars .. "borderThickness")),
+		borderColor = color,
+		edgeFile = edgeFile,
+		hover = hover,
+		shadow = Profile:Get(self:Path(key, bars .. "showShadow")) and {
+			size = Profile:Get(self:Path(key, bars .. "shadowSize")),
+			color = Profile:Get(self:Path(key, bars .. "shadowColor")),
+		} or nil,
+	}
+end
+
 ---@param key string
 ---@param index integer
 ---@param field string

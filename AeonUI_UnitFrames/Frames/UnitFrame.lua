@@ -102,61 +102,6 @@ function UnitFrame:FrameHeight(key)
 	return health + separator + power
 end
 
----@class AUIBarLook
----@field texture string a bar texture choice
----@field background table the background color
----@field borderStyle AUIBorderStyle
----@field borderThickness number
----@field borderColor table the color the style draws in
----@field edgeFile string? the backdrop edge file, for the "EDGE" style
----@field hover string how hovering shows: "color" takes the Hover Color, "lighten" lightens the color, "lit" the art
----@field shadow AUIBorderShadow? the frame's shadow
-
----A frame's bar look, its own values or the shared ones.
----@param key string
----@param section string? where under the frame's settings, when not its bars
----@return AUIBarLook look
-function UnitFrame:BarLook(key, section)
-	local Profile = AUI.Profile
-	local bars = (section or "bars") .. "."
-	local style = Profile:Get(Options:Path(key, bars .. "borderStyle"))
-	local color = AUI.Border.ART_COLOR
-	local edgeFile
-	local hover = "color"
-
-	-- A border that is no longer registered, or a style frames do not offer, draws the default.
-	if not Options:IsOwnBorderStyle(style) then
-		edgeFile = AUI.Media:BorderFile(style)
-		style = edgeFile and "EDGE" or "THIN_LINE"
-	end
-
-	if style == "FOREVER_MINIMAL" then
-		style, hover = "FOREVER_MINIMAL_SHADED", "lighten"
-	elseif style == "FOREVER" then
-		hover = "lit"
-	end
-
-	if style == "THIN_LINE" then
-		color = Profile:Get(Options:Path(key, bars .. "lineColor"))
-	elseif style ~= "FOREVER" then
-		color = Profile:Get(Options:Path(key, bars .. "borderColor"))
-	end
-
-	return {
-		texture = Profile:Get(Options:Path(key, bars .. "texture")),
-		background = Profile:Get(Options:Path(key, bars .. "background")),
-		borderStyle = style,
-		borderThickness = Profile:Get(Options:Path(key, bars .. "borderThickness")),
-		borderColor = color,
-		edgeFile = edgeFile,
-		hover = hover,
-		shadow = Profile:Get(Options:Path(key, bars .. "showShadow")) and {
-			size = Profile:Get(Options:Path(key, bars .. "shadowSize")),
-			color = Profile:Get(Options:Path(key, bars .. "shadowColor")),
-		} or nil,
-	}
-end
-
 ---Applies a bar look to the parts `CreateBar` made.
 ---@param bar StatusBar
 ---@param background Texture
@@ -183,7 +128,7 @@ end
 ---@param hovered boolean
 function UnitFrame:ShowHover(border, key, hovered)
 	local Profile = AUI.Profile
-	local look = self:BarLook(key)
+	local look = Options:BarLook(key)
 
 	if not hovered or Profile:Get(Options:Path(key, "bars.hover")) ~= true then
 		border:SetColor(look.borderColor)
@@ -264,7 +209,7 @@ function UnitFrame:PlacePowerBar(power, background, parent, key, left, right, re
 	power:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", left, 0)
 	power:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -right, 0)
 	power:SetHeight(height)
-	AUI.Media:SetBarTexture(power, self:BarLook(key).texture)
+	AUI.Media:SetBarTexture(power, Options:BarLook(key).texture)
 	power:SetReverseFill(reverse)
 	self:AnchorBackground(power, background, reverse)
 
@@ -450,7 +395,7 @@ end
 function UnitFrameMixin:ApplyAppearance()
 	local reverse = AUI.Profile:Get(Options:Path(self.key, "reverse")) == true
 
-	UnitFrame:StyleBar(self.Bar, self.Background, self.Border, UnitFrame:BarLook(self.key))
+	UnitFrame:StyleBar(self.Bar, self.Background, self.Border, Options:BarLook(self.key))
 
 	if self.PortraitWidgets then
 		AUI.Portrait:Apply(self)

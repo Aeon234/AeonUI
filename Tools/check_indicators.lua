@@ -165,9 +165,6 @@ AUI.UnitFrame = {
 	FrameHeight = function(_, key)
 		return AUI.Profile:Get(AUI.UnitFrameOptions:Path(key, "height"))
 	end,
-	BarLook = function()
-		return look
-	end,
 }
 
 local handlers, unregistered = {}, 0
@@ -196,7 +193,7 @@ function LibStub()
 end
 
 assert(loadfile(root .. "AeonUI/Profile/Schema.lua"))("AeonUI", AUI)
-assert(loadfile(root .. "AeonUI_UnitFrames/Frames/Options.lua"))("AeonUI", AUI)
+assert(loadfile(root .. "AeonUI_FrameKit/Frames/Options.lua"))("AeonUI", AUI)
 assert(loadfile(root .. "AeonUI_UnitFrames/Frames/Text.lua"))("AeonUI", AUI)
 assert(loadfile(root .. "AeonUI_UnitFrames/Frames/Portrait.lua"))("AeonUI", AUI)
 assert(loadfile(root .. "AeonUI_UnitFrames/Frames/Indicators.lua"))("AeonUI", AUI)
@@ -205,6 +202,10 @@ assert(loadfile(root .. "AeonUI_UnitFrames/Frames/Fading.lua"))("AeonUI", AUI)
 local Schema, Options, Portrait, Indicators, Fading = AUI.Schema, AUI.UnitFrameOptions, AUI.Portrait, AUI.Indicators,
 	AUI.Fading
 local config = Schema:Defaults()
+
+Options.BarLook = function()
+	return look
+end
 
 AUI.Profile = {
 	Get = function(_, path)

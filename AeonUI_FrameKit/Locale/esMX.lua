@@ -1,0 +1,50 @@
+if GetLocale() ~= "esMX" then
+	return
+end
+
+local L = select(2, ...).L
+
+-- Cast bars: the Cast Bar page and All Frames (Settings)
+L["Cast Bar"] = "Barra de lanzamiento"
+L["Show Cast Bar"] = "Mostrar barra de lanzamiento"
+L["Always Show"] = "Mostrar siempre"
+L["Frame Strata"] = "Estrato del marco"
+L["Background"] = "Fondo"
+L["Low"] = "Bajo"
+L["Medium"] = "Medio"
+L["High"] = "Alto"
+L["Dialog"] = "Diálogo"
+L["Fill Color"] = "Color de relleno"
+L["Gradient"] = "Degradado"
+L["Gradient End Color"] = "Color final del degradado"
+L["Gradient Direction"] = "Dirección del degradado"
+L["Not Interruptible"] = "No interrumpible"
+L["Show Spark"] = "Mostrar destello"
+L["Reverse Fill"] = "Invertir relleno"
+L["Smooth Animation"] = "Animación suave"
+L["Icon"] = "Ícono"
+L["Icon Side"] = "Lado del ícono"
+L["Text Shadow"] = "Sombra del texto"
+L["Spell Name"] = "Nombre del hechizo"
+L["Show Spell Name"] = "Mostrar nombre del hechizo"
+L["Max Length"] = "Longitud máxima"
+L["Time"] = "Tiempo"
+L["Show Time"] = "Mostrar tiempo"
+L["Time Format"] = "Formato de tiempo"
+L["Remaining"] = "Restante"
+L["Elapsed"] = "Transcurrido"
+L["Remaining / Total"] = "Restante / Total"
+L["Elapsed / Total"] = "Transcurrido / Total"
+L["Channeling"] = "Canalizando"
+L["Feedback"] = "Aviso"
+L["Show Interrupted and Failed"] = "Mostrar interrumpido y fallido"
+L["Hold Time"] = "Tiempo de espera"
+L["Fade Out"] = "Desvanecer"
+L["Stage %d"] = "Etapa %d"
+L["Hold"] = "Mantener"
+
+-- Player Bars' and unit frames' pages (Settings)
+L["Bars"] = "Barras"
+L["Colors"] = "Colores"
+L["Always"] = "Siempre"
+L["Spacing"] = "Espaciado"
