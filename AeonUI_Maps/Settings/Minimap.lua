@@ -75,8 +75,8 @@ function SettingsMinimap:Declare(window)
 	self:DeclareCoordinates(page)
 end
 
----The Header card: where the row of tracking, zone text, calendar and addon compartment sits, and which buttons it
----shows.
+---The Header card: the row of tracking, zone text, calendar and addon compartment, its distance from the map and which
+---buttons it shows. Edit Mode's Header Underneath picks the map's edge.
 ---@param page table
 function SettingsMinimap:DeclareHeader(page)
 	if not AUI.can.minimapHeader then
@@ -86,20 +86,11 @@ function SettingsMinimap:DeclareHeader(page)
 	local Settings = AUI.Settings
 	local header = page:Section("header", L["Header"])
 
-	header:Dropdown({
-		id = "headerPosition",
-		label = L["Position"],
-		path = "minimap.header.position",
-		default = Settings:Default("minimap.header.position"),
-		options = {
-			{ value = "TOP", text = L["Top"] },
-			{ value = "BOTTOM", text = L["Bottom"] },
-		},
-	})
 	header:Slider({
 		id = "headerOffset",
 		resettable = true,
 		label = L["Y Offset"],
+		description = L["Distance past the map's border. Edit Mode's Header Underneath puts the row below the map."],
 		path = "minimap.header.offset",
 		default = Settings:Default("minimap.header.offset"),
 		min = 0,

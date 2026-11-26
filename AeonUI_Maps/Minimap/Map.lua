@@ -27,8 +27,6 @@ Schema:Choices("minimapBorderStyle", { "FOREVER_MINIMAL_SHADED", "BRONZE" })
 Schema:Boolean("minimap.enabled", false)
 Schema:Number("minimap.size", 100, 100, 150, true)
 Schema:Choice("minimap.border.style", "minimapBorderStyle", "FOREVER_MINIMAL_SHADED")
-Schema:Choices("minimapHeaderPosition", { "TOP", "BOTTOM" })
-Schema:Choice("minimap.header.position", "minimapHeaderPosition", "TOP")
 Schema:Number("minimap.header.offset", 0, 0, 10, true)
 Schema:Boolean("minimap.calendar.enabled", true)
 Schema:Boolean("minimap.compartment.enabled", true)
@@ -50,12 +48,14 @@ Schema:Choice("minimap.diel.corner", "minimapDielCorner", "BOTTOMLEFT")
 ---@field border AUIBorder?
 ---@field bronze Texture?
 ---@field hidden Frame?
+---@field underneath boolean Edit Mode's Header Underneath puts the header below the map
 local Map = {
 	BASE_SIDE = 198,
 	PIN_LEVEL = 5,
 	active = false,
 	waiting = false,
 	pending = false,
+	underneath = false,
 }
 AUI.Minimap = Map
 
@@ -147,8 +147,11 @@ function Map:TakeOver()
 			end)
 		end
 
-		-- Edit Mode's Header Underneath anchors the header's frames back to the cluster.
-		hooksecurefunc(MinimapCluster, "SetHeaderUnderneath", function()
+		-- Edit Mode's Header Underneath decides the edge, at login and on every layout or setting change; Blizzard's
+		-- own handler anchors the header's frames back to the cluster first.
+		self.underneath = (MinimapCluster.BorderTop or MinimapCluster.ZoneTextButton):GetPoint(1) == "BOTTOM"
+		hooksecurefunc(MinimapCluster, "SetHeaderUnderneath", function(_, underneath)
+			Map.underneath = underneath == true
 			Map:LayHeader()
 		end)
 
@@ -257,7 +260,7 @@ function Map:LayHeader()
 	local tracking = MinimapCluster.Tracking
 	local bar = MinimapCluster.BorderTop or MinimapCluster.ZoneTextButton
 	local spacing = MinimapCluster.BorderTop and HEADER.border or HEADER.zone
-	local bottom = AUI.Profile:Get("minimap.header.position") == "BOTTOM"
+	local bottom = self.underneath
 	local edge = bottom and "BOTTOM" or "TOP"
 	local y = self:HeaderGap(bottom) + bar:GetHeight() / 2
 
