@@ -2,18 +2,7 @@ local AUI = select(2, ...)
 
 local Options = AUI.UnitFrameOptions
 
--- Settings that change a secure frame or an aura container, which wait for combat to end.
-local LAYOUT = {
-	width = true, height = true, position = true, text = true, buffs = true, debuffs = true, auras = true, enabled = true,
-	bars = true, power = true, attach = true, attachX = true, attachY = true, extraMana = true, extraManaHeight = true, spacing = true,
-}
-
--- The keys of the player's resources' settings.
-local RESOURCES = { resources = true }
-
-for _, spec in ipairs(Options.RESOURCES) do
-	RESOURCES[spec.key] = spec
-end
+local LAYOUT = Options.LAYOUT
 
 ---Owns AeonUI's oUF frames: spawns those switched on when the session starts, applies the active profile, and holds
 ---back changes to secure frames until combat ends, keeping only the latest. oUF hides a unit's Blizzard frame as it
@@ -49,8 +38,8 @@ function Frames:ReloadNeeded()
 	return false
 end
 
----Spawns the frames that are on. With none on, this only listens for a resource being turned on: no style, no tags, no
----events. In combat, waits for combat to end first.
+---Spawns the frames that are on. With none on, this only listens for one being turned on: no style, no tags, no events.
+---In combat, waits for combat to end first.
 function Frames:Start()
 	if self.started then
 		return
@@ -66,8 +55,6 @@ function Frames:Start()
 	for _, spec in ipairs(Options.FRAMES) do
 		any = any or self:IsOn(spec.key)
 	end
-
-	any = any or Options:ResourcesOn()
 
 	if not any then
 		return
@@ -87,8 +74,6 @@ function Frames:Start()
 	AUI.Tags:Register()
 	AUI.Indicators:Register()
 	oUF:RegisterStyle("AeonUI", UnitFrame.Style)
-	oUF:RegisterStyle("AeonUIPlayerPower", AUI.PlayerPower.Style)
-	oUF:RegisterStyle("AeonUIClassPower", AUI.ClassPower.Style)
 	oUF:SetActiveStyle("AeonUI")
 
 	ClickCastFrames = ClickCastFrames or {}
@@ -101,10 +86,9 @@ function Frames:Start()
 
 			self.objects[spec.key] = frame
 			ClickCastFrames[frame] = true
+			AUI.Fading:Add(frame)
 		end
 	end
-
-	self:SpawnResources()
 
 	-- oUF redraws an eventless unit on a half-second timer; these redraw it as soon as the unit it shows changes.
 	if self.objects.targettarget then
@@ -130,34 +114,6 @@ function Frames:Start()
 
 	AUI.Fading:Start()
 	AUI.RangeFade:Start()
-end
-
----Spawns the resource frames once they are turned on; in combat, waits for combat to end. They stand beside whatever
----shows the player: oUF would hide Blizzard's player frame as it spawns another frame for the unit, so that step is
----skipped for them, and Blizzard's frame goes only with AeonUI's.
-function Frames:SpawnResources()
-	local oUF = AUI.oUF
-
-	if not Options:ResourcesOn() then
-		return
-	end
-
-	for _, spec in ipairs(Options.RESOURCES) do
-		if not self.objects[spec.key] then
-			if InCombatLockdown() then
-				self.layoutPending = true
-
-				return
-			end
-
-			local disable = oUF.DisableBlizzard
-
-			oUF.DisableBlizzard = function() end
-			oUF:SetActiveStyle(spec.style)
-			self.objects[spec.key] = oUF:Spawn(spec.unit, spec.name)
-			oUF.DisableBlizzard = disable
-		end
-	end
 end
 
 ---@param key string
@@ -196,7 +152,6 @@ function Frames:OnProfileChanged(path)
 	end
 
 	if not path then
-		self:SpawnResources()
 		self:ApplyAll(true)
 
 		return
@@ -204,11 +159,7 @@ function Frames:OnProfileChanged(path)
 
 	local key, setting = path:match("^frames%.(%a+)%.([^.]+)")
 
-	if key and RESOURCES[key] then
-		-- The class resource stands on the power bar, so a change to one can move the other.
-		self:SpawnResources()
-		self:ApplyAll(LAYOUT[setting] == true)
-	elseif key == "all" then
+	if key == "all" then
 		self:ApplyAll(LAYOUT[setting] == true)
 	elseif key then
 		self:Apply(key, LAYOUT[setting] == true)
@@ -276,7 +227,6 @@ function Frames:OnCombatEnded()
 
 	if self.layoutPending then
 		self.layoutPending = false
-		self:SpawnResources()
 		self:ApplyAll(true)
 	end
 end

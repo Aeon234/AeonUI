@@ -13,9 +13,9 @@ local CLIENT_PAGES = { worldMap = "forever", swingTimer = "forever", movementAle
 	character = "forever", encounterJournal = "forever" }
 
 local PAGES = {
-	AeonUI_UnitFrames = { "unitFramesAll", "unitFramePlayer", "unitFrameResources", "unitFrameTarget",
+	AeonUI_UnitFrames = { "unitFramesAll", "unitFramePlayer", "unitFrameTarget",
 		"unitFrameTargetTarget" },
-	AeonUI_PlayerBars = { "castBar", "swingTimer" },
+	AeonUI_PlayerBars = { "unitFrameResources", "castBar", "swingTimer" },
 	AeonUI_Tooltip = { "tooltipGeneral", "tooltipUnits", "tooltipItems" },
 	AeonUI_Character = { "character" },
 	AeonUI_BlizzardFrames = { "blizzardPlayerFrame" },

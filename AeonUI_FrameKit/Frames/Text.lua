@@ -43,6 +43,7 @@ local STATUS_INSET = 4
 
 ---Text slots on a unit frame: where each sits, how wide it may grow, its style, and its oUF tag.
 ---@class AUIText
+---@field insets (fun(key: string): number, number)? the room a portrait takes from each side of the bar
 local Text = {}
 AUI.Text = Text
 
@@ -210,6 +211,12 @@ function Text:Overhang(key)
 	return above, below
 end
 
+---Sets where the room a frame's portrait takes from its bar comes from. Without it, text has the bar's whole width.
+---@param insets fun(key: string): number, number the left and right room, by frame key
+function Text:SetInsets(insets)
+	self.insets = insets
+end
+
 ---Resolves every slot of a frame and works out what each needs: its width and its tag context.
 ---@param key string the frame's key under `frames`
 ---@param count integer the frame's slot count
@@ -236,7 +243,11 @@ function Text:Layout(key, count)
 		}
 	end
 
-	local left, right = AUI.Portrait:Inset(key)
+	local left, right = 0, 0
+
+	if self.insets then
+		left, right = self.insets(key)
+	end
 
 	return slots, self:Widths(slots, Profile:Get(Options:Path(key, "width")) - left - right), contexts
 end

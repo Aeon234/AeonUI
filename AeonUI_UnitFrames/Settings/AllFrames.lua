@@ -5,91 +5,9 @@ local lib = LibStub("LibAeonSettings-1.0")
 local Options = AUI.UnitFrameOptions
 
 ---The All Frames page: what every frame follows until its own page changes it.
----@class AUISettingsAllFrames
----@field PRECISION_LABELS table<string, string>
----@field HEALTH_MODE_LABELS table<string, string>
----@field HEALTH_BACKGROUND_LABELS table<string, string>
----@field ORIENTATION_LABELS table<string, string>
----@field CORNER_LABELS table<string, string>
----@field POWER_MODE_LABELS table<string, string>
----@field POWER_BACKGROUND_LABELS table<string, string>
-local SettingsAllFrames = {
-	PRECISION_LABELS = {
-		default = L["Short"],
-		decimal = L["Short With One Decimal"],
-	},
-	HEALTH_MODE_LABELS = {
-		classReaction = L["Class / Reaction"],
-		custom = L["Custom"],
-		classic = L["Classic"],
-		stops = L["Custom Stops"],
-		classFade = L["Class Fade"],
-	},
-	HEALTH_BACKGROUND_LABELS = {
-		custom = L["Bar Background"],
-		classReaction = L["Class / Reaction"],
-	},
-	ORIENTATION_LABELS = {
-		HORIZONTAL = L["Horizontal"],
-		VERTICAL = L["Vertical"],
-	},
-	CAST_SIDE_LABELS = {
-		LEFT = L["Left"],
-		RIGHT = L["Right"],
-	},
-	CAST_STRATA_LABELS = {
-		BACKGROUND = L["Background"],
-		LOW = L["Low"],
-		MEDIUM = L["Medium"],
-		HIGH = L["High"],
-		DIALOG = L["Dialog"],
-	},
-	CAST_TIME_LABELS = {
-		REMAINING = L["Remaining"],
-		ELAPSED = L["Elapsed"],
-		REMAINING_TOTAL = L["Remaining / Total"],
-		ELAPSED_TOTAL = L["Elapsed / Total"],
-	},
-	POWER_MODE_LABELS = {
-		type = L["Power Type"],
-		class = CLASS,
-		custom = L["Custom"],
-	},
-	POWER_BACKGROUND_LABELS = {
-		custom = L["Bar Background"],
-		power = L["Power Color"],
-	},
-	CORNER_LABELS = {
-		BOTTOMRIGHT = L["Bottom Right"],
-		BOTTOMLEFT = L["Bottom Left"],
-		TOPRIGHT = L["Top Right"],
-		TOPLEFT = L["Top Left"],
-		CENTER = L["Center"],
-	},
-}
+---@class AUISettingsAllFrames : AUISettingsFrameShared
+local SettingsAllFrames = setmetatable({}, { __index = AUI.SettingsAllFrames })
 AUI.SettingsAllFrames = SettingsAllFrames
-
----@return table[] options AeonUI's border styles, then LibSharedMedia's borders under a heading
-function SettingsAllFrames.BorderOptions()
-	local options = {
-		{ value = "FOREVER_MINIMAL", text = L["Forever Minimal"] },
-		{ value = "FOREVER", text = L["Forever"] },
-		{ value = "SLATE", text = L["Slate"] },
-		{ value = "THIN_LINE", text = L["Thin Line"] },
-		{ value = "NONE", text = NONE },
-	}
-	local names = AUI.Media:BorderNames()
-
-	if #names > 0 then
-		options[#options + 1] = { title = true, text = L["Shared Media"] }
-
-		for _, name in ipairs(names) do
-			options[#options + 1] = { value = name, text = name }
-		end
-	end
-
-	return options
-end
 
 ---@param values string[]
 ---@param labels table<string, string>
@@ -198,58 +116,6 @@ function SettingsAllFrames:DeclareHealthColors(card, make, read, group)
 	}))
 end
 
----Declares the power color rows All Frames and a power bar's card share.
----@param card table
----@param make fun(id: string, label: string, field: string, extra: table?): table builds a setting for a field under `powerColors.`
----@param read fun(field: string): any the current value of a field under `powerColors.`
----@param group fun(name: string, label: string?, summary: (fun(): string)?): string? the detail row a named group goes in, nil for the card itself
-function SettingsAllFrames:DeclarePowerColors(card, make, read, group)
-	card:Dropdown(make("powerMode", L["Power Color"], "mode", {
-		options = ChoiceOptions(Options.POWER_MODES, self.POWER_MODE_LABELS),
-	}))
-
-	local colors = group("colors")
-
-	card:Color(make("powerCustom", L["Custom Color"], "color", {
-		details = colors,
-		show = function()
-			return read("mode") == "custom"
-		end,
-	}))
-
-	local background = group("background", L["Background"], function()
-		return self.POWER_BACKGROUND_LABELS[read("background")]
-	end)
-
-	card:Dropdown(make("powerBackground", L["Background Color"], "background", {
-		details = background,
-		options = ChoiceOptions(Options.POWER_BACKGROUNDS, self.POWER_BACKGROUND_LABELS),
-	}))
-	card:Slider(make("powerFillAlpha", L["Fill Opacity"], "fillAlpha", {
-		details = background,
-		min = 0,
-		max = 100,
-		step = 5,
-		format = "percent",
-	}))
-
-	local gradient = group("gradient", L["Gradient"], function()
-		return read("gradient") and L["On"] or OFF
-	end)
-
-	card:Checkbox(make("powerGradient", L["Gradient"], "gradient", { details = gradient }))
-	card:Dropdown(make("powerGradientDirection", L["Gradient Direction"], "gradientDirection", {
-		details = gradient,
-		depends = "powerGradient",
-		options = ChoiceOptions(Options.ORIENTATIONS, self.ORIENTATION_LABELS),
-	}))
-	card:Color(make("powerGradientColor", L["Gradient End Color"], "gradientColor", {
-		details = gradient,
-		depends = "powerGradient",
-		hasOpacity = true,
-	}))
-end
-
 ---Declares the cast bar look rows All Frames and a frame's Cast Bar card share.
 ---@param card table
 ---@param make fun(id: string, label: string, field: string, extra: table?): table builds a setting for a look field
@@ -339,7 +205,18 @@ function SettingsAllFrames:DeclareCastLook(card, make, group)
 	card:Checkbox(make("castShadow", L["Text Shadow"], "shadow", { details = bar }))
 end
 
----The power type colors every bar shares, each only where the client has it and Blizzard's until set.
+---@param value table? a palette color
+---@param default table? its default
+---@return boolean changed
+local function PaletteChanged(value, default)
+	if not value or not default then
+		return value ~= nil
+	end
+
+	return value.r ~= default.r or value.g ~= default.g or value.b ~= default.b
+end
+
+---The power type colors every bar shares, each only where the client has it; an unset one shows Blizzard's.
 ---@param card table
 ---@param make fun(id: string, label: string, field: string, extra: table?): table
 ---@param read fun(field: string): any
@@ -349,7 +226,9 @@ function SettingsAllFrames:DeclarePowerPalette(card, make, read, group)
 		local changed = 0
 
 		for _, token in ipairs(Options.POWER_TOKENS) do
-			if read("palette." .. token) then
+			local field = "palette." .. token
+
+			if PaletteChanged(read(field), AUI.Settings:Default(Options.ALL .. "powerColors." .. field)) then
 				changed = changed + 1
 			end
 		end
@@ -369,7 +248,7 @@ function SettingsAllFrames:DeclarePowerPalette(card, make, read, group)
 				end,
 			})
 
-			setting.default = blizzard
+			setting.default = setting.default or blizzard
 			card:Color(setting)
 		end
 	end
@@ -427,24 +306,6 @@ function SettingsAllFrames:DeclareHealthStates(card, make, read, group)
 		details = states,
 		depends = "healthDisconnected",
 	}))
-end
-
----@param style string a border style
----@return boolean thick the style has a thickness
-function SettingsAllFrames:HasThickness(style)
-	return style ~= "THIN_LINE" and style ~= "NONE"
-end
-
----@param style string a border style
----@return boolean tinted the style is drawn in the Border Color
-function SettingsAllFrames:HasTint(style)
-	return style ~= "THIN_LINE" and style ~= "NONE" and style ~= "FOREVER"
-end
-
----@param style string a border style
----@return boolean colored hovering draws the style in the Hover Color, rather than lightening it
-function SettingsAllFrames:HasHoverColor(style)
-	return style ~= "NONE" and not Options.LIGHTENED[style]
 end
 
 ---@param id string

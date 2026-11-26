@@ -343,3 +343,7 @@ function Portrait:DrawSample(widgets, key, anchor)
 		SetPortraitTexture(texture, "player")
 	end
 end
+
+AUI.Text:SetInsets(function(key)
+	return Portrait:Inset(key)
+end)

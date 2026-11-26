@@ -11,5 +11,8 @@
 
 Namespace.lua
 Locale\Locale.xml
-Frames\Options.lua
+Frames\Frames.xml
 CastBar\CastBar.xml
+Settings\FrameCopy.lua
+Settings\AllFrames.lua
+Settings\FramePage.lua

@@ -32,10 +32,13 @@ local CAST_EVENTS = {
 ---@field inCombat boolean
 ---@field idle boolean
 ---@field following boolean the events are registered
+---@field frames table[] the spawned frames that may fade, from every addon that spawns them
+---@field started boolean? settings changes are followed
 local Fading = {
 	inCombat = false,
 	idle = false,
 	following = false,
+	frames = {},
 }
 AUI.Fading = Fading
 
@@ -184,7 +187,7 @@ end
 ---@param _ string the event
 ---@param unit string
 function Fading:OnHealth(_, unit)
-	for _, frame in pairs(AUI.Frames.objects) do
+	for _, frame in ipairs(self.frames) do
 		local fade = frame.idleFade
 
 		if fade and frame.spec.unit == unit then
@@ -223,7 +226,8 @@ end
 function Fading:UpdateAll()
 	local needed = false
 
-	for key in pairs(AUI.Frames.objects) do
+	for _, frame in ipairs(self.frames) do
+		local key = frame.key
 		local hideable = key == "classPower" and AUI.Profile:Get(Options:Path(key, "hideOutOfCombat")) == true
 
 		needed = needed or hideable or self:IdleAlpha(key) ~= nil
@@ -232,12 +236,22 @@ function Fading:UpdateAll()
 	self:Follow(needed)
 	self.idle = needed and self:IsIdle(self.inCombat, UnitExists("target"), Casting())
 
-	for _, frame in pairs(AUI.Frames.objects) do
+	for _, frame in ipairs(self.frames) do
 		self:Update(frame)
 	end
 end
 
+---@param frame table a spawned frame, which fades from now on
+function Fading:Add(frame)
+	self.frames[#self.frames + 1] = frame
+end
+
+---Follows settings changes from the first call on, and brings every frame added so far to its opacity.
 function Fading:Start()
-	AUI.Callbacks:Register("Profile", self, self.UpdateAll)
+	if not self.started then
+		self.started = true
+		AUI.Callbacks:Register("Profile", self, self.UpdateAll)
+	end
+
 	self:UpdateAll()
 end

@@ -459,7 +459,7 @@ function ClassPower.Style(frame)
 	frame.key = "classPower"
 	frame.spec = Options:Spec("classPower") --[[@as AUIFrameSpec]]
 	frame:EnableMouse(false)
-	frame:SetFrameLevel(AUI.Frames.objects.playerPower:GetFrameLevel() + OVER_POWER)
+	frame:SetFrameLevel(AUI.Resources.objects.playerPower:GetFrameLevel() + OVER_POWER)
 	frame.Holder = ClassPower:CreateHolder(frame)
 	frame.Holder:SetPoint("TOPLEFT")
 
@@ -656,7 +656,7 @@ function ClassPowerMixin:ApplyLayout()
 	self:ClearAllPoints()
 
 	if ClassPower:IsAttached() then
-		self:SetPoint("BOTTOM", AUI.Frames.objects.playerPower, "TOP", settings.attachX, settings.attachY)
+		self:SetPoint("BOTTOM", AUI.Resources.objects.playerPower, "TOP", settings.attachX, settings.attachY)
 	else
 		local position = settings.position or self.spec.position
 

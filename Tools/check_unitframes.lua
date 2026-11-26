@@ -317,20 +317,22 @@ AUI.Profile = {
 	end,
 }
 
-Load("AeonUI_UnitFrames/Frames/Tags.lua")
-Load("AeonUI_UnitFrames/Frames/Text.lua")
-Load("AeonUI_UnitFrames/Frames/HealthColor.lua")
+Load("AeonUI_FrameKit/Frames/Tags.lua")
+Load("AeonUI_FrameKit/Frames/Text.lua")
+Load("AeonUI_FrameKit/Frames/HealthColor.lua")
 Load("AeonUI_UnitFrames/Frames/Overlays.lua")
 Load("AeonUI_UnitFrames/Frames/AuraCategories.lua")
 Load("AeonUI_UnitFrames/Frames/Auras.lua")
 Load("AeonUI_UnitFrames/Frames/Portrait.lua")
+Load("AeonUI_FrameKit/Frames/Indicators.lua")
 Load("AeonUI_UnitFrames/Frames/Indicators.lua")
-Load("AeonUI_UnitFrames/Frames/Fading.lua")
+Load("AeonUI_FrameKit/Frames/Fading.lua")
 Load("AeonUI_UnitFrames/Frames/RangeSpells.lua")
 Load("AeonUI_UnitFrames/Frames/RangeFade.lua")
-Load("AeonUI_UnitFrames/Frames/PowerColor.lua")
-Load("AeonUI_UnitFrames/Frames/PlayerPower.lua")
-Load("AeonUI_UnitFrames/Frames/ClassPower.lua")
+Load("AeonUI_FrameKit/Frames/PowerColor.lua")
+Load("AeonUI_PlayerBars/Resources/PlayerPower.lua")
+Load("AeonUI_PlayerBars/Resources/ClassPower.lua")
+Load("AeonUI_FrameKit/Frames/UnitFrame.lua")
 Load("AeonUI_UnitFrames/Frames/UnitFrame.lua")
 Load("AeonUI_UnitFrames/Frames/Frames.lua")
 C_StringUtil.CreateNumericRuleFormatter = function()
@@ -672,6 +674,7 @@ Equal("turning it off asks for a reload", Frames:ReloadNeeded(), true)
 INTERRUPTED = "Interrupted"
 
 Load("AeonUI_UnitFrames/Settings/Previews.lua")
+Load("AeonUI_PlayerBars/Settings/ResourcePreview.lua")
 
 function UnitClass()
 	return "Mage", "MAGE"

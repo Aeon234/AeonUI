@@ -1,4 +1,4 @@
--- Checks AeonUI_UnitFrames/Frames/HealthColor.lua outside the game: health color settings and their defaults, the color
+-- Checks AeonUI_FrameKit/Frames/HealthColor.lua outside the game: health color settings and their defaults, the color
 -- points of each mode and their interpolation, base color precedence, the sample colors the previews draw, and the live
 -- color override painting a stand-in bar, a restricted color and a dead unit included.
 -- Run from any directory with Lua 5.1: lua Tools/check_health.lua
@@ -104,7 +104,7 @@ assert(loadfile(root .. "AeonUI/Profile/Schema.lua"))("AeonUI", AUI)
 local schema = AUI.Schema
 
 assert(loadfile(root .. "AeonUI_FrameKit/Frames/Options.lua"))("AeonUI", AUI)
-assert(loadfile(root .. "AeonUI_UnitFrames/Frames/HealthColor.lua"))("AeonUI", AUI)
+assert(loadfile(root .. "AeonUI_FrameKit/Frames/HealthColor.lua"))("AeonUI", AUI)
 
 local Options, HealthColor = AUI.UnitFrameOptions, AUI.HealthColor
 local ALL = Options.ALL

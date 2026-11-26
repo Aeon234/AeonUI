@@ -47,6 +47,7 @@ local COLOR_METHODS = {
 ---curve, `C_StringUtil.TruncateWhenZero`, string formatting and concatenation) and never compares or tests them.
 ---@class AUITags
 ---@field abbreviations table<string, table?> `AbbreviateNumbers` options per precision choice; nil means the client's
+---@field registered boolean? oUF has the tags
 local Tags = {
 	abbreviations = {},
 }
@@ -409,6 +410,12 @@ end
 
 ---Registers the tags with the private oUF instance. Runs once, after capabilities are resolved.
 function Tags:Register()
+	if self.registered then
+		return
+	end
+
+	self.registered = true
+
 	local tags = AUI.oUF.Tags
 
 	for name, method in pairs(Methods) do
@@ -491,6 +498,36 @@ end
 ---@field level number
 ---@field classColor table?
 ---@field powerColor table?
+
+-- A settings sample's maximum health.
+local SAMPLE_MAX_HEALTH = 412000
+
+---The player's values for a settings preview.
+---@param share number the sample's share of its maximum health
+---@param dead boolean
+---@param overlays table the state's overlay amounts: `absorb` and `healAbsorb` as shares of maximum health
+---@return AUITextSample sample
+function Tags:PlayerSample(share, dead, overlays)
+	local name = AUI:Readable(UnitName("player"), "")
+	local level = AUI:Readable(UnitLevel("player"), 1)
+	local _, secretClass = UnitClass("player")
+	local class = AUI:Readable(secretClass)
+	local health = SAMPLE_MAX_HEALTH * share
+
+	return {
+		status = dead and DEAD or nil,
+		health = health,
+		percent = share * 100,
+		missing = SAMPLE_MAX_HEALTH - health,
+		absorb = SAMPLE_MAX_HEALTH * overlays.absorb,
+		healAbsorb = SAMPLE_MAX_HEALTH * overlays.healAbsorb,
+		power = 8240,
+		powerPercent = 64,
+		name = name,
+		level = level,
+		classColor = class and RAID_CLASS_COLORS[class],
+	}
+end
 
 ---@param slot table
 ---@param sample AUITextSample

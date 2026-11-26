@@ -1,4 +1,4 @@
--- Checks AeonUI_UnitFrames/Frames/PowerColor.lua and ClassPower.lua and the resource frames in Frames.lua outside the
+-- Checks AeonUI_FrameKit/Frames/PowerColor.lua, ClassPower.lua and the resource frames' owner in AeonUI_PlayerBars outside the
 -- game: power colors and their palette, segment arithmetic and colors, heights with extra mana, each switch's elements,
 -- attaching to the power bar, frames spawned only when turned on and past combat, and Blizzard's frame left alone.
 -- Run from any directory with Lua 5.1: lua Tools/check_resources.lua
@@ -85,7 +85,7 @@ AUI.Text = {
 	Apply = function() end,
 }
 AUI.HealthColor = { Paint = function() end }
-AUI.Fading = { Start = function() end }
+AUI.Fading = { Start = function() end, Add = function() end }
 AUI.RangeFade = { Start = function() end }
 AUI.Events = { Register = function() end }
 AUI.Indicators = {
@@ -177,13 +177,13 @@ AUI.oUF = {
 
 assert(loadfile(root .. "AeonUI/Profile/Schema.lua"))("AeonUI", AUI)
 assert(loadfile(root .. "AeonUI_FrameKit/Frames/Options.lua"))("AeonUI", AUI)
-assert(loadfile(root .. "AeonUI_UnitFrames/Frames/PowerColor.lua"))("AeonUI", AUI)
-assert(loadfile(root .. "AeonUI_UnitFrames/Frames/PlayerPower.lua"))("AeonUI", AUI)
-assert(loadfile(root .. "AeonUI_UnitFrames/Frames/ClassPower.lua"))("AeonUI", AUI)
-assert(loadfile(root .. "AeonUI_UnitFrames/Frames/Frames.lua"))("AeonUI", AUI)
+assert(loadfile(root .. "AeonUI_FrameKit/Frames/PowerColor.lua"))("AeonUI", AUI)
+assert(loadfile(root .. "AeonUI_PlayerBars/Resources/PlayerPower.lua"))("AeonUI", AUI)
+assert(loadfile(root .. "AeonUI_PlayerBars/Resources/ClassPower.lua"))("AeonUI", AUI)
+assert(loadfile(root .. "AeonUI_PlayerBars/Resources/Resources.lua"))("AeonUI", AUI)
 
-local Schema, Options, PowerColor, ClassPower, Frames = AUI.Schema, AUI.UnitFrameOptions, AUI.PowerColor, AUI.ClassPower,
-	AUI.Frames
+local Schema, Options, PowerColor, ClassPower, Resources = AUI.Schema, AUI.UnitFrameOptions, AUI.PowerColor,
+	AUI.ClassPower, AUI.Resources
 local ALL = Options.ALL
 local config = Schema:Defaults()
 
@@ -229,7 +229,8 @@ Equal("until it holds its own", PowerColor:Resolve("playerPower").mode, "custom"
 config = Schema:Defaults()
 
 PowerColor:ApplyPalette()
-Equal("no palette keeps Blizzard's", AUI.oUF.colors.power.MANA.b, 1)
+Equal("mana starts from its own default", AUI.oUF.colors.power.MANA.g, 0.55)
+Equal("no palette keeps Blizzard's", AUI.oUF.colors.power.RAGE.r, 1)
 Set(ALL .. "powerColors.palette.MANA", { r = 0.5, g = 0.5, b = 0.5 })
 Set(ALL .. "powerColors.palette.RAGE", { r = 0.1, g = 0.2, b = 0.3 })
 PowerColor:ApplyPalette()
@@ -237,7 +238,8 @@ Equal("a set color replaces the entry", AUI.oUF.colors.power.MANA.r, 0.5)
 Equal("through its own setter", AUI.oUF.colors.power.RAGE.g, 0.2)
 config = Schema:Defaults()
 PowerColor:ApplyPalette()
-Equal("a cleared one gives Blizzard's back", AUI.oUF.colors.power.MANA.b, 1)
+Equal("a cleared one gives its default back", AUI.oUF.colors.power.MANA.g, 0.55)
+Equal("or Blizzard's", AUI.oUF.colors.power.RAGE.g, 0)
 Equal("kept from before", PowerColor:Blizzard("RAGE").r, 1)
 Equal("a type the client lacks has none", PowerColor:Blizzard("PAIN"), nil)
 
@@ -260,27 +262,26 @@ Equal("a partial segment is darker", r, 0.6)
 r = ClassPower:Shade({ 0.5, 0.5, 0.5 })
 Equal("a list color works", r, 0.5)
 
--- Frames --------------------------------------------------------------------------------------------------
+-- Resources -----------------------------------------------------------------------------------------------
 
-Frames:Start()
+Resources:Start()
 Equal("nothing spawned with all off", #spawned, 0)
-Equal("nothing started", Frames.started, false)
+Equal("nothing started", Resources.started == true, false)
 Equal("settings are followed", handlers.Profile ~= nil, true)
-Equal("no reload needed", Frames:ReloadNeeded(), false)
 
 client:SetCombat(true)
 Set(Options.RESOURCES_PATH, true)
-handlers.Profile(Frames, Options.RESOURCES_PATH)
+handlers.Profile(Resources, Options.RESOURCES_PATH)
 Equal("in combat it waits", #spawned, 0)
 client:SetCombat(false)
-Frames:Start()
+Resources:Start()
 Equal("then both spawn", table.concat(spawned, " "), "AeonUIPlayerPower AeonUIClassPower")
 Equal("Blizzard's player frame stays", disabledBlizzard, 0)
 AUI.oUF:DisableBlizzard()
 Equal("the step is restored for what comes after", disabledBlizzard, 1)
 disabledBlizzard = 0
 
-local power, resource = Frames.objects.playerPower, Frames.objects.classPower
+local power, resource = Resources.objects.playerPower, Resources.objects.classPower
 
 Equal("its size", power.width, 360)
 Equal("its place", power.points[1][5], -184)
@@ -289,7 +290,6 @@ Equal("the power element runs", power.elements.Power, true)
 Equal("oUF's power element on its bar", power.Power, power.Bar)
 Equal("in power colors", power.Power.colorPower, true)
 Equal("repainted by the palette's step", power.Power.PostUpdateColor, PowerColor.PostUpdateColor)
-Equal("no reload for the resources", Frames:ReloadNeeded(), false)
 Equal("the power bar does not fade by default", AUI.Profile:Get(Options:Path("playerPower", "fade.idle.enabled")), false)
 Equal("nor the class resource", AUI.Profile:Get(Options:Path("classPower", "fade.idle.enabled")), false)
 Equal("no hover on a bar with no mouse", Schema.fields[Options:Path("playerPower", "bars.hover")], nil)
@@ -310,14 +310,14 @@ Equal("read again once the client knows the specialization", resource.registered
 Equal("extra mana does not", resource.elements.AdditionalPower, false)
 
 Set(Options:Path("classPower", "extraMana"), true)
-handlers.Profile(Frames, Options:Path("classPower", "extraMana"))
+handlers.Profile(Resources, Options:Path("classPower", "extraMana"))
 Equal("extra mana turns on", resource.elements.AdditionalPower, true)
 Equal("the frame grows", resource.height, 16)
 Equal("extra mana under the resource", resource.ExtraHolder.points[1][4], 0)
 Equal("past its height", resource.ExtraHolder.points[1][5], -12)
 
 Set(Options:Path("classPower", "attachY"), -3)
-handlers.Profile(Frames, Options:Path("classPower", "attachY"))
+handlers.Profile(Resources, Options:Path("classPower", "attachY"))
 Equal("it can overlap the power bar", resource.points[1][5], -3)
 
 -- Colors, dividers and smooth fill on the live frame.
@@ -344,19 +344,19 @@ resource.ClassPower.PostUpdate(resource.ClassPower, nil, nil)
 Equal("a resource turned off clears without an error", resource.Holder.count, 6)
 Equal("smooth fill off by default", power.Power.smoothing, 0)
 Set(Options.RESOURCES_SMOOTH, true)
-handlers.Profile(Frames, Options.RESOURCES_SMOOTH)
+handlers.Profile(Resources, Options.RESOURCES_SMOOTH)
 Equal("smooth fill on", power.Power.smoothing, 1)
 Equal("extra mana too", resource.AdditionalPower.smoothing, 1)
 Set(Options.RESOURCES_SMOOTH, false)
 
 Set(Options:Path("classPower", "attach"), "screen")
-handlers.Profile(Frames, Options:Path("classPower", "attach"))
+handlers.Profile(Resources, Options:Path("classPower", "attach"))
 Equal("Screen keeps its own place", resource.points[1][2], UIParent)
 Equal("a mover then", ClassPower:IsAttached(), false)
 
 Set(Options.RESOURCES_PATH, false)
 resource.ClassPower[1]:Show()
-handlers.Profile(Frames, Options.RESOURCES_PATH)
+handlers.Profile(Resources, Options.RESOURCES_PATH)
 Equal("off stops the power bar", power.enabled, false)
 Equal("its element", power.elements.Power, false)
 Equal("off stops the class resource", resource.enabled, false)
@@ -365,7 +365,7 @@ Equal("and extra mana", resource.elements.AdditionalPower, false)
 Equal("and its segments hide", resource.ClassPower[1].shown, false)
 
 Set(Options.RESOURCES_PATH, true)
-handlers.Profile(Frames, Options.RESOURCES_PATH)
+handlers.Profile(Resources, Options.RESOURCES_PATH)
 Equal("on again runs them", resource.elements.ClassPower, true)
 Equal("no second spawn", #spawned, 2)
 

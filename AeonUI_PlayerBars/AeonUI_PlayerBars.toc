@@ -12,6 +12,9 @@
 Namespace.lua
 Locale\Locale.xml
 SwingTimer\SwingTimer.xml
+Resources\Resources.xml
+Settings\ResourcePreview.lua
+Settings\PlayerResources.lua
 Settings\CastBar.lua
 Settings\SwingTimer.lua
 

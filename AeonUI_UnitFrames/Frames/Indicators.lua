@@ -40,11 +40,11 @@ local STATE_ICON_REST = { 0, 0.5, 0, 0.421875 }
 local REST_FILES = "Interface\\AddOns\\AeonUI\\Media\\Textures\\Resting\\Resting"
 
 ---Indicators on unit frames: oUF's raid marker, resting, combat, leader, assistant, PvP, threat and totem elements.
----@class AUIIndicators
+---@class AUIIndicators : AUIElements
 ---@field ELEMENTS table<string, string>
-local Indicators = {
+local Indicators = setmetatable({
 	ELEMENTS = ELEMENTS,
-}
+}, { __index = AUI.Indicators })
 AUI.Indicators = Indicators
 
 ---@param status number? the unit's threat situation, 0 to 3
@@ -383,29 +383,6 @@ end
 ---Adds the classification element to AeonUI's oUF, before any frame spawns.
 function Indicators:Register()
 	AUI.oUF:AddElement("AeonClassification", UpdateClassification, EnableClassification, DisableClassification)
-end
-
----Runs or stops an element. oUF draws nothing as it enables an element, so one turned back on is updated here.
----@param frame table
----@param element string
----@param on boolean
----@param widget table the element's widget, or its list of widgets
-function Indicators:SetElement(frame, element, on, widget)
-	if on then
-		if not frame:IsElementEnabled(element) then
-			frame:EnableElement(element)
-
-			if widget.ForceUpdate then
-				widget:ForceUpdate()
-			end
-		end
-	else
-		frame:DisableElement(element)
-
-		if widget.Hide then
-			widget:Hide()
-		end
-	end
 end
 
 ---Applies a frame's indicator settings: which elements run and how large each is. Not protected; also runs in combat.

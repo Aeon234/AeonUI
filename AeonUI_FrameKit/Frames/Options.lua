@@ -32,6 +32,8 @@ local Schema = AUI.Schema
 ---@field RESOURCES AUIFrameSpec[] the player's resource frames, spawned when first turned on
 ---@field RESOURCES_PATH string the one switch for all of them
 ---@field RESOURCES_SMOOTH string their power bars move smoothly
+---@field LAYOUT table<string, boolean> the settings that change a secure frame or an aura container, which wait for
+---combat to end, by the name after the frame's key
 ---@field CLASS_PALETTE table[] the class resource's colors: `token`, `r`, `g` and `b`
 local Options = {
 	FRAMES = {
@@ -102,6 +104,11 @@ local Options = {
 	},
 	RESOURCES_PATH = "frames.resources.enabled",
 	RESOURCES_SMOOTH = "frames.resources.smooth",
+	LAYOUT = {
+		width = true, height = true, position = true, text = true, buffs = true, debuffs = true, auras = true, enabled = true,
+		bars = true, power = true, attach = true, attachX = true, attachY = true, extraMana = true, extraManaHeight = true,
+		spacing = true,
+	},
 	CLASS_COLOR_MODES = { "spec", "class", "type", "custom" },
 	CLASS_PALETTE = {
 		{ token = "RUNES_BLOOD", r = 1, g = 0.25, b = 0.25 },
@@ -431,8 +438,13 @@ Schema:Color(Options.ALL .. "powerColors.gradientColor", { r = 0.1, g = 0.1, b =
 Schema:Choice(Options.ALL .. "powerColors.background", "unitFramePowerBackground", "custom")
 Schema:Number(Options.ALL .. "powerColors.fillAlpha", 100, 0, 100, true)
 
+-- Power types whose palette entry defaults to AeonUI's color; the rest default to Blizzard's.
+local POWER_DEFAULTS = {
+	MANA = { r = 0, g = 0.55, b = 1 },
+}
+
 for _, token in ipairs(Options.POWER_TOKENS) do
-	Schema:Color(Options.ALL .. "powerColors.palette." .. token, nil)
+	Schema:Color(Options.ALL .. "powerColors.palette." .. token, POWER_DEFAULTS[token])
 end
 
 Schema:Boolean(Options.ALL .. "auras.swipe", true)

@@ -1,0 +1,5 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<Script file="PlayerPower.lua" />
+	<Script file="ClassPower.lua" />
+	<Script file="Resources.lua" />
+</Ui>

@@ -277,13 +277,15 @@ end
 AUI.Modules:Register({
 	group = "unitFrames",
 	page = Page,
-	start = function() end,
+	start = function()
+		AUI.Resources:Start()
+	end,
 	editTargets = {
 		{
 			key = "unitFrameResourcesPower",
 			path = Options:Path("playerPower", "position"),
 			target = function()
-				local frame = AUI.Frames.objects.playerPower
+				local frame = AUI.Resources.objects.playerPower
 
 				if frame and Options:ResourcesOn() then
 					return {
@@ -299,7 +301,7 @@ AUI.Modules:Register({
 			key = "unitFrameResourcesClass",
 			path = Options:Path("classPower", "position"),
 			target = function()
-				local frame = AUI.Frames.objects.classPower
+				local frame = AUI.Resources.objects.classPower
 
 				-- Attached to the power bar, it moves with that bar.
 				if frame and Options:ResourcesOn() and not AUI.ClassPower:IsAttached() then
