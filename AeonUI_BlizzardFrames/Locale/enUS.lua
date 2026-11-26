@@ -5,7 +5,7 @@ local L = setmetatable({}, { __index = AUI.L })
 AUI.L = L
 
 -- Player Frame page (Settings)
-L["Player Frame"] = "Player Frame"
+L["Blizzard Player Frame"] = "Blizzard Player Frame"
 L["Center Name"] = "Center Name"
 L["Custom Font"] = "Custom Font"
 L["Class-Colored Health"] = "Class-Colored Health"

@@ -12,7 +12,7 @@ local Equal = client.Equal
 
 -- Environment ---------------------------------------------------------------------------------------------
 
-NAME, HEALTH = "Name", "Health"
+NAME, HEALTH, PLAYER = "Name", "Health", "Player"
 function UnitClass(unit)
 	assert(unit == "player")
 
@@ -145,6 +145,7 @@ AUI.L = setmetatable({}, { __index = function(_, key)
 	return key
 end })
 AUI.Media = {
+	sidebar = { unitPlayer = "SidebarUnitPlayer" },
 	Font = function(_, name)
 		return "font:" .. name
 	end,
@@ -234,9 +235,16 @@ local function Rows(section)
 end
 
 Equal("the page's ID", pageID, "blizzardPlayerFrame")
-Equal("its title", pageInfo.title, "Player Frame")
-Equal("under Blizzard Frames", pageInfo.under, "blizzardFramesHeader")
-Equal("the module's group", declared.group, "blizzardFrames")
+Equal("its title", pageInfo.title, PLAYER)
+Equal("under Unit Frames", pageInfo.under, "unitFramesHeader")
+Equal("the module's group", declared.group, "unitFrames")
+Equal("after the Player page", declared.order, 25)
+loadedAddOns.AeonUI_UnitFrames = true
+AUI.SettingsBlizzardPlayer:Declare({ Page = function(_, id, info)
+	pageID, pageInfo = id, info
+end })
+Equal("named apart from AeonUI's Player page", pageInfo.title, "Blizzard Player Frame")
+loadedAddOns.AeonUI_UnitFrames = nil
 Equal("three cards", ("%s %s %s"):format(page.sections[1].title, page.sections[2].title, page.sections[3].title),
 	"Name Health Power Text")
 Equal("the Health card", Rows(page.sections[2]), "Checkbox Class-Colored Health=blizzardFrames.player.classColor | "

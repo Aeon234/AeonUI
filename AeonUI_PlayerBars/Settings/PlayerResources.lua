@@ -276,6 +276,7 @@ end
 
 AUI.Modules:Register({
 	group = "unitFrames",
+	order = 30,
 	page = Page,
 	start = function()
 		AUI.Resources:Start()

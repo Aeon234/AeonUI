@@ -3,7 +3,6 @@ local AUI = select(2, ...)
 -- Sidebar order. A group's header is declared before its first available page.
 local GROUPS = {
 	{ key = "unitFrames", header = "unitFramesHeader", title = "Unit Frames" },
-	{ key = "blizzardFrames", header = "blizzardFramesHeader", title = "Blizzard Frames" },
 	{ key = "maps", header = "mapsHeader", title = "Maps" },
 	{ key = "tooltip", header = "tooltipHeader", title = "Tooltip" },
 	{ key = "windows", header = "windowsHeader", title = "Windows" },
@@ -23,6 +22,7 @@ end
 
 ---@class AUIModuleDeclaration
 ---@field group string a key of GROUPS
+---@field order number? its place within the group, lowest first; without one it comes first, in registration order
 ---@field start fun() runs at login, once saved data is ready
 ---@field page table? the settings page object: `Declare(window)`, and `IsAvailable()` when a client may lack the page
 ---@field reloadNeeded (fun(): boolean)? whether the settings footer offers a reload for this feature
@@ -33,7 +33,7 @@ end
 ---The features plugged into the base addon. Each declares itself at load, and the base reaches a feature only through
 ---its declaration.
 ---@class AUIModules
----@field list AUIModuleDeclaration[] by group, then in registration order
+---@field list AUIModuleDeclaration[] by group, then by order, then in registration order
 ---@field paths table<string, string> each edit target's position setting, by key
 local Modules = { list = {}, paths = {} }
 AUI.Modules = Modules
@@ -48,8 +48,17 @@ function Modules:Register(module)
 
 	local list = self.list
 	local index = #list + 1
+	local order = module.order or 0
 
-	while index > 1 and RANKS[list[index - 1].group] > rank do
+	-- Feature addons load in the client's order, so a page's place comes from its group and order alone.
+	while index > 1 do
+		local before = list[index - 1]
+		local beforeRank = RANKS[before.group]
+
+		if beforeRank < rank or (beforeRank == rank and (before.order or 0) <= order) then
+			break
+		end
+
 		index = index - 1
 	end
 

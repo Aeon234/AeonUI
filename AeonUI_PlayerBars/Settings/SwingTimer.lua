@@ -379,6 +379,7 @@ end
 
 AUI.Modules:Register({
 	group = "unitFrames",
+	order = 50,
 	page = SettingsSwingTimer,
 	start = function()
 		AUI.SwingTimer:Start()

@@ -6,7 +6,7 @@ local lib = LibStub("LibAeonSettings-1.0")
 -- The Text Position choices' labels.
 local POSITION_NAMES = { TOP = "Top", MIDDLE = "Middle", BOTTOM = "Bottom" }
 
----The Player Frame page, under the Blizzard Frames header: the Name, Health and Power Text cards.
+---Blizzard's player frame page, under the Unit Frames header after Player: the Name, Health and Power Text cards.
 ---@class AUISettingsBlizzardPlayer
 local SettingsBlizzardPlayer = {}
 AUI.SettingsBlizzardPlayer = SettingsBlizzardPlayer
@@ -54,9 +54,12 @@ end
 function SettingsBlizzardPlayer:Declare(window)
 	local Settings, Options = AUI.Settings, AUI.BlizzardPlayerOptions
 
+	-- With AeonUI's own frames loaded, the Unit Frames pages hold a Player page of each kind.
 	local page = window:Page("blizzardPlayerFrame", {
-		title = L["Player Frame"],
-		under = "blizzardFramesHeader",
+		title = C_AddOns.IsAddOnLoaded("AeonUI_UnitFrames") and L["Blizzard Player Frame"] or PLAYER,
+		under = "unitFramesHeader",
+		icon = AUI.Media.sidebar.unitPlayer,
+		iconTint = true,
 	})
 
 	if not page then
@@ -104,7 +107,8 @@ function SettingsBlizzardPlayer:Declare(window)
 end
 
 AUI.Modules:Register({
-	group = "blizzardFrames",
+	group = "unitFrames",
+	order = 25,
 	page = SettingsBlizzardPlayer,
 	start = function()
 		AUI.BlizzardPlayerFrame:Start()

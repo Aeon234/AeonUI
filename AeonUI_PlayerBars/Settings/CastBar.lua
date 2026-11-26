@@ -424,6 +424,7 @@ end
 
 AUI.Modules:Register({
 	group = "unitFrames",
+	order = 40,
 	page = SettingsCastBar,
 	start = function()
 		AUI.CastBar:Start()

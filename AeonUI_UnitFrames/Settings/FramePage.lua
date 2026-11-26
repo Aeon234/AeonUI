@@ -16,6 +16,13 @@ local SWITCHES = {
 	targettarget = L["Show Target of Target Frame"],
 }
 
+-- Each frame page's place among the Unit Frames pages.
+local ORDERS = {
+	player = 20,
+	target = 60,
+	targettarget = 70,
+}
+
 local ICONS = {
 	player = "unitPlayer",
 	target = "unitTarget",
@@ -1107,11 +1114,12 @@ function FramePage:Declare(window)
 	self:DeclareInteraction(page)
 end
 
----Adds a frame's page to the sidebar, after those registered so far, and its edit target.
+---Adds a frame's page to the sidebar at its place, and its edit target.
 ---@param spec AUIFrameSpec
 function FramePage.Register(spec)
 	AUI.Modules:Register({
 		group = "unitFrames",
+		order = ORDERS[spec.key],
 		page = setmetatable({ spec = spec }, FramePage),
 		start = function() end,
 		editTargets = {
@@ -1138,4 +1146,6 @@ function FramePage.Register(spec)
 	})
 end
 
-FramePage.Register(Options.FRAMES[1])
+for _, spec in ipairs(Options.FRAMES) do
+	FramePage.Register(spec)
+end

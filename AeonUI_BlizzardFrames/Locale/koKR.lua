@@ -5,7 +5,7 @@ end
 local L = select(2, ...).L
 
 -- Player Frame page (Settings)
-L["Player Frame"] = "플레이어 프레임"
+L["Blizzard Player Frame"] = "블리자드 플레이어 프레임"
 L["Center Name"] = "이름 가운데 정렬"
 L["Custom Font"] = "사용자 지정 글꼴"
 L["Class-Colored Health"] = "직업 색상 생명력"

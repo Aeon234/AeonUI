@@ -5,7 +5,7 @@ end
 local L = select(2, ...).L
 
 -- Player Frame page (Settings)
-L["Player Frame"] = "玩家框架"
+L["Blizzard Player Frame"] = "暴雪玩家框架"
 L["Center Name"] = "名字置中"
 L["Custom Font"] = "自訂字型"
 L["Class-Colored Health"] = "職業顏色生命值"

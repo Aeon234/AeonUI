@@ -5,7 +5,7 @@ end
 local L = select(2, ...).L
 
 -- Player Frame page (Settings)
-L["Player Frame"] = "Рамка игрока"
+L["Blizzard Player Frame"] = "Рамка игрока Blizzard"
 L["Center Name"] = "Имя по центру"
 L["Custom Font"] = "Свой шрифт"
 L["Class-Colored Health"] = "Здоровье цветом класса"

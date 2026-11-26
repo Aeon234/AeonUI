@@ -553,6 +553,7 @@ end
 
 AUI.Modules:Register({
 	group = "unitFrames",
+	order = 10,
 	page = SettingsAllFrames,
 	start = function()
 		AUI.Frames:Start()

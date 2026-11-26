@@ -297,14 +297,16 @@ Modules:Register({
 	editTargets = { { key = "bar", path = "bar.position", target = Logged("target") } },
 })
 Modules:Register({ group = "qualityOfLife", start = Logged("qol2") })
+Modules:Register({ group = "unitFrames", order = 30, start = Logged("bars") })
+Modules:Register({ group = "unitFrames", order = 20, start = Logged("player") })
 Modules:Register({ group = "unitFrames", start = Logged("frames") })
 
 Equal("an unknown group is refused", pcall(Modules.Register, Modules, { group = "other" }), false)
 
 local before = #errors
 Modules:Start()
-Equal("modules start by group, then as registered, past an error", LogText(),
-	"frames maps1 broken tooltip qol1 qol2")
+Equal("modules start by group, then by order, then as registered, past an error", LogText(),
+	"frames player bars maps1 broken tooltip qol1 qol2")
 Equal("the error is reported", #errors, before + 1)
 
 local declared = {}
