@@ -356,6 +356,7 @@ function Map:Apply()
 	border:SetFrameLevel(Minimap:GetFrameLevel() + 1)
 	self:ApplyHeader()
 	self:PlaceDiel()
+	AUI.MinimapCoordinates:Apply()
 
 	-- A zoom change makes the map draw again at its new size.
 	local zoom = Minimap:GetZoom()

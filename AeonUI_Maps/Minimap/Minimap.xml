@@ -1,3 +1,4 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
 	<Script file="Map.lua" />
+	<Script file="Coordinates.lua" />
 </Ui>

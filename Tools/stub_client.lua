@@ -541,6 +541,9 @@ end)
 
 local FontString = Type(Region, {
 	SetFont = SetFont,
+	GetFont = function(self)
+		return unpack(self.font or {})
+	end,
 	SetFontObject = SetFontObject,
 	GetFontObject = function(self)
 		return self.fontObject

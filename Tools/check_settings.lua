@@ -399,7 +399,7 @@ end
 
 for _, file in ipairs({ "AeonUI/Core/Callbacks.lua", "AeonUI/Core/Capabilities.lua", "AeonUI/Core/Modules.lua", "AeonUI/Core/Broker.lua",
 	"AeonUI/Profile/Schema.lua", "AeonUI/Profile/Store.lua", "AeonUI/Profile/Profile.lua", "AeonUI/Media/Media.lua", "AeonUI/UI/Border.lua",
-	"AeonUI_Maps/Minimap/Map.lua", "AeonUI_Maps/WorldMap/Markers.lua", "AeonUI_Maps/WorldMap/Options.lua",
+	"AeonUI_Maps/Minimap/Map.lua", "AeonUI_Maps/Minimap/Coordinates.lua", "AeonUI_Maps/WorldMap/Markers.lua", "AeonUI_Maps/WorldMap/Options.lua",
 	"AeonUI_Tooltip/Tooltip/Options.lua", "AeonUI_Tooltip/Tooltip/Tooltip.lua", "AeonUI/Interface/UIScale.lua", "AeonUI/Interface/GameMenuScale.lua",
 	"AeonUI_QoL/Automation/Options.lua", "AeonUI_QoL/Automation/GameSettings.lua", "AeonUI_QoL/Menus/Options.lua", "AeonUI_QoL/Input/Options.lua",
 	"AeonUI_QoL/Input/FocusShortcut.lua", "AeonUI_QoL/Alerts/Options.lua", "AeonUI_QoL/Interface/Options.lua", "AeonUI_QoL/Interface/LootRolls.lua", "AeonUI_QoL/Interface/Interface.lua", "AeonUI_QoL/ScreenText/Options.lua",
@@ -965,7 +965,9 @@ Equal("with its icon", minimapPage.info.icon, Media.sidebar.minimap)
 Equal("tinted as its title", minimapPage.info.iconTint, true)
 Equal("it carries the module's switch", minimapPage.info.switch.path, "minimap.enabled")
 Equal("which defaults off", minimapPage.info.switch.default, false)
-Equal("one card, the map's", #minimapSections .. " " .. minimapSections[1].id, "1 map")
+Equal("the map's card and the coordinates', where the client has no header", #minimapSections .. " "
+	.. minimapSections[1].id .. " " .. minimapSections[2].id, "2 map coordinates")
+Equal("Show Player Coordinates is Blizzard's own setting", minimapSections.coordinates.settings.coordinates.path, nil)
 local mapSettings = minimapSections.map.settings
 Equal("Map Size reads the size", mapSettings.size.path, "minimap.size")
 Equal("from 100 to 150 % in tens", mapSettings.size.min .. " " .. mapSettings.size.max .. " " .. mapSettings.size.step,

@@ -21,6 +21,11 @@ L["Header"] = "Cabeçalho"
 L["Position"] = "Posição"
 L["Top"] = "Topo"
 L["Bottom"] = "Base"
+L["Coordinates"] = "Coordenadas"
+L["Below Map"] = "Abaixo do mapa"
+L["Above Map"] = "Acima do mapa"
+L["Inside Bottom"] = "Dentro embaixo"
+L["Inside Top"] = "Dentro em cima"
 
 -- Map Options page (Settings)
 L["Unexplored Areas"] = "Áreas inexploradas"

@@ -72,6 +72,12 @@ CreateFrame("Button", "GameTimeFrame", MinimapCluster):SetSize(23, 23)
 GameTimeFrame:SetPoint("TOPLEFT", zone, "TOPRIGHT", -4, 0)
 CreateFrame("DropdownButton", "AddonCompartmentFrame", MinimapCluster):SetSize(23, 22)
 AddonCompartmentFrame:SetPoint("TOP", GameTimeFrame, "BOTTOM", 0, 1)
+local coords = CreateFrame("Frame", nil, MinimapCluster.MinimapContainer)
+MinimapCluster.MinimapContainer.PlayerCoords = coords
+coords:SetSize(90, 10)
+coords:SetPoint("BOTTOM", Minimap, "BOTTOM", 0, -18)
+coords.CoordText = coords:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+coords.CoordText.stringWidth = 48
 local diel = CreateFrame("Frame", nil, MinimapCluster.MinimapContainer)
 MinimapCluster.DielFrame = diel
 diel:SetPoint("CENTER", MinimapCluster.MinimapContainer, "CENTER", 55, 86)
@@ -140,7 +146,7 @@ function GetPlayerFacing()
 end
 AUI.WorldMapMarkers = {}
 for _, file in ipairs({ "AeonUI/Core/Callbacks.lua", "AeonUI/Profile/Schema.lua", "AeonUI/UI/Border.lua",
-	"AeonUI_Maps/Minimap/Map.lua", "AeonUI_Maps/WorldMap/MinimapPins.lua" }) do
+	"AeonUI_Maps/Minimap/Map.lua", "AeonUI_Maps/Minimap/Coordinates.lua", "AeonUI_Maps/WorldMap/MinimapPins.lua" }) do
 	assert(loadfile(root .. file))("AeonUI", AUI)
 end
 
@@ -371,6 +377,30 @@ NextFrame()
 Equal("a Retail header at the bottom", Anchor(AddonCompartmentFrame), "RIGHT map BOTTOMRIGHT 0 -13")
 Schema:Clear(stored, "minimap.header.position")
 MinimapCluster.BorderTop = nil
+Map:OnProfileChanged(nil)
+NextFrame()
+
+-- Coordinates ---------------------------------------------------------------------------------------------
+
+Equal("coordinates keep Blizzard's place under the map", Anchor(coords), "TOP map BOTTOM 0 -8")
+Equal("and its size", coords:GetWidth() .. " " .. coords:GetHeight(), "90 10")
+Equal("their background is off", AUI.MinimapCoordinates.background:IsShown(), false)
+Schema:Write(stored, "minimap.coordinates.position", "INSIDE_TOP")
+Schema:Write(stored, "minimap.coordinates.x", -12)
+Schema:Write(stored, "minimap.coordinates.y", 3)
+Schema:Write(stored, "minimap.coordinates.size", 14)
+Schema:Write(stored, "minimap.coordinates.background", true)
+Map:OnProfileChanged("minimap.coordinates.size")
+NextFrame()
+Equal("they move inside the top, offset", Anchor(coords), "TOP map TOP -12 -1")
+Equal("their frame grows with the text", coords:GetWidth() .. " " .. coords:GetHeight(), "126 14")
+Equal("the text takes the size", select(2, coords.CoordText:GetFont()), 14)
+local background = AUI.MinimapCoordinates.background
+Equal("the background is shown around the widest text", background:IsShown()
+	and background:GetWidth() .. " " .. background:GetHeight(), "58 20")
+for _, path in ipairs({ "position", "x", "y", "size", "background" }) do
+	Schema:Clear(stored, "minimap.coordinates." .. path)
+end
 Map:OnProfileChanged(nil)
 NextFrame()
 

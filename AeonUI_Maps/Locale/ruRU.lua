@@ -21,6 +21,11 @@ L["Header"] = "Заголовок"
 L["Position"] = "Положение"
 L["Top"] = "Сверху"
 L["Bottom"] = "Снизу"
+L["Coordinates"] = "Координаты"
+L["Below Map"] = "Под картой"
+L["Above Map"] = "Над картой"
+L["Inside Bottom"] = "Внутри снизу"
+L["Inside Top"] = "Внутри сверху"
 
 -- Map Options page (Settings)
 L["Unexplored Areas"] = "Неисследованные области"

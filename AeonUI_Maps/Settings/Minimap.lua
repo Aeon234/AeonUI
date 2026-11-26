@@ -72,6 +72,7 @@ function SettingsMinimap:Declare(window)
 	end
 
 	self:DeclareHeader(page)
+	self:DeclareCoordinates(page)
 end
 
 ---The Header card: where the row of tracking, zone text, calendar and addon compartment sits, and which buttons it
@@ -116,6 +117,72 @@ function SettingsMinimap:DeclareHeader(page)
 		label = L["Addon Compartment"],
 		path = "minimap.compartment.enabled",
 		default = Settings:Default("minimap.compartment.enabled"),
+	})
+end
+
+---The Coordinates card: Blizzard's own switch for them, then their place, text size and background.
+---@param page table
+function SettingsMinimap:DeclareCoordinates(page)
+	local Settings, Coordinates = AUI.Settings, AUI.MinimapCoordinates
+	local coordinates = page:Section("coordinates", L["Coordinates"])
+
+	coordinates:Checkbox({
+		id = "coordinates",
+		label = HUD_EDIT_MODE_SETTING_MINIMAP_PLAYER_COORDS,
+		get = function()
+			return Coordinates:IsShown()
+		end,
+		set = function(value)
+			Coordinates:SetShown(value)
+		end,
+	})
+	coordinates:Dropdown({
+		id = "coordinatesPosition",
+		label = L["Position"],
+		path = "minimap.coordinates.position",
+		default = Settings:Default("minimap.coordinates.position"),
+		depends = "coordinates",
+		options = {
+			{ value = "BELOW", text = L["Below Map"] },
+			{ value = "ABOVE", text = L["Above Map"] },
+			{ value = "INSIDE_BOTTOM", text = L["Inside Bottom"] },
+			{ value = "INSIDE_TOP", text = L["Inside Top"] },
+		},
+	})
+
+	for _, axis in ipairs({ "x", "y" }) do
+		local path = "minimap.coordinates." .. axis
+
+		coordinates:Slider({
+			id = "coordinates" .. axis:upper(),
+			resettable = true,
+			label = L[axis == "x" and "X Offset" or "Y Offset"],
+			path = path,
+			default = Settings:Default(path),
+			depends = "coordinates",
+			min = -50,
+			max = 50,
+			step = 1,
+		})
+	end
+
+	coordinates:Slider({
+		id = "coordinatesSize",
+		resettable = true,
+		label = FONT_SIZE,
+		path = "minimap.coordinates.size",
+		default = Settings:Default("minimap.coordinates.size"),
+		depends = "coordinates",
+		min = 8,
+		max = 20,
+		step = 1,
+	})
+	coordinates:Checkbox({
+		id = "coordinatesBackground",
+		label = BACKGROUND,
+		path = "minimap.coordinates.background",
+		default = Settings:Default("minimap.coordinates.background"),
+		depends = "coordinates",
 	})
 end
 

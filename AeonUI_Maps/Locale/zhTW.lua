@@ -21,6 +21,11 @@ L["Header"] = "標題列"
 L["Position"] = "位置"
 L["Top"] = "頂部"
 L["Bottom"] = "底部"
+L["Coordinates"] = "座標"
+L["Below Map"] = "地圖下方"
+L["Above Map"] = "地圖上方"
+L["Inside Bottom"] = "內部底部"
+L["Inside Top"] = "內部頂部"
 
 -- Map Options page (Settings)
 L["Unexplored Areas"] = "未探索區域"

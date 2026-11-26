@@ -21,6 +21,11 @@ L["Header"] = "헤더"
 L["Position"] = "위치"
 L["Top"] = "위"
 L["Bottom"] = "아래"
+L["Coordinates"] = "좌표"
+L["Below Map"] = "지도 아래"
+L["Above Map"] = "지도 위"
+L["Inside Bottom"] = "안쪽 아래"
+L["Inside Top"] = "안쪽 위"
 
 -- Map Options page (Settings)
 L["Unexplored Areas"] = "미탐험 지역"
