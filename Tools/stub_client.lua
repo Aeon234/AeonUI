@@ -986,10 +986,21 @@ local TEMPLATES = {
 		end),
 	},
 	BackdropTemplate = {
+		-- Blizzard's template makes the pieces it draws, so they are not counted in `client.texturesMade`.
 		SetBackdrop = State(function(self, backdrop)
 			self.backdrop = backdrop
+
+			for _, piece in ipairs({ "Center", "TopLeftCorner", "BottomRightCorner" }) do
+				self[piece] = self[piece]
+					or setmetatable({ parent = self, shown = true, alpha = 1, points = {}, scripts = {} }, Texture)
+			end
 		end),
-		SetBackdropBorderColor = State(),
+		SetBackdropColor = State(function(self, ...)
+			self.backdropColor = { ... }
+		end),
+		SetBackdropBorderColor = State(function(self, ...)
+			self.backdropBorderColor = { ... }
+		end),
 	},
 }
 

@@ -13,6 +13,7 @@ local Equal = client.Equal
 local BLIZZARD_MASK = "ui-hud-minimap-frame-generic-mask"
 
 UNKNOWN = "Unknown"
+MINIMAP_PLAYER_COORDS = "%.1f, %.1f"
 SlashCmdList = {}
 PixelUtil = { GetPixelToUIUnitFactor = function()
 	return 0.5
@@ -382,7 +383,15 @@ NextFrame()
 
 Equal("coordinates keep Blizzard's place under the map", Anchor(coords), "TOP map BOTTOM 0 -8")
 Equal("and its size", coords:GetWidth() .. " " .. coords:GetHeight(), "90 10")
-Equal("their background is off", AUI.MinimapCoordinates.background:IsShown(), false)
+local backdrop = AUI.MinimapCoordinates.backdrop
+Equal("their background is off", backdrop:IsShown(), false)
+Equal("it is LS: Minimap's backdrop, its border art shipped with the base",
+	backdrop.backdrop.edgeFile:match("[^\\]+$") .. " " .. backdrop.backdrop.edgeSize, "CoordinatesBorder 8")
+Equal("at 60 % black", table.concat(backdrop.backdropColor, " "), "0 0 0 0.6")
+Equal("drawn under the coordinates", coords:GetFrameLevel() > backdrop:GetFrameLevel(), true)
+Equal("and sized by its own copy of the widest text", AUI.MinimapCoordinates.measure:GetText(), "99.9, 99.9")
+coords.CoordText:SetText("55.8, 59.8")
+AUI.MinimapCoordinates.measure.stringWidth = 48
 Schema:Write(stored, "minimap.coordinates.position", "INSIDE_TOP")
 Schema:Write(stored, "minimap.coordinates.x", -12)
 Schema:Write(stored, "minimap.coordinates.y", 3)
@@ -393,9 +402,9 @@ NextFrame()
 Equal("they move inside the top, offset", Anchor(coords), "TOP map TOP -12 -1")
 Equal("their frame grows with the text", coords:GetWidth() .. " " .. coords:GetHeight(), "126 14")
 Equal("the text takes the size", select(2, coords.CoordText:GetFont()), 14)
-local background = AUI.MinimapCoordinates.background
-Equal("the background is shown around the widest text", background:IsShown()
-	and background:GetWidth() .. " " .. background:GetHeight(), "58 20")
+Equal("the coordinates' own text is left alone", coords.CoordText:GetText(), "55.8, 59.8")
+Equal("the background is shown around the widest text, as LS: Minimap pads it", backdrop:IsShown()
+	and backdrop:GetWidth() .. " " .. backdrop:GetHeight(), "58 22")
 for _, path in ipairs({ "position", "x", "y", "size", "background" }) do
 	Schema:Clear(stored, "minimap.coordinates." .. path)
 end
