@@ -24,6 +24,7 @@ local AMMO_FRAME = "UI-Character-Info-GearSlotSmall" -- the ammo slot's frame, a
 ---@field enchant FontString
 ---@field gauge Texture the durability gauge's track
 ---@field fill Texture
+---@field glow table? the enchant glow's native points and size, and the scale from the native slot to the dressed one
 
 ---Dresses Blizzard's slot buttons while the panel is extended: a quality outline with its shadow and the icon's
 ---inner shade, the item level on the icon, and beside it the item's name and enchant, or an empty slot's name. Blizzard's
@@ -92,6 +93,19 @@ local function Build(button)
 	parts.fill:SetTexture("Interface\\Buttons\\WHITE8x8")
 	parts.fill:SetWidth(GAUGE_WIDTH)
 	parts.fill:SetPoint("BOTTOM", parts.gauge, "BOTTOM")
+
+	local glow = button.AugmentBorderAnimTexture
+
+	if glow then
+		local native = AUI.CharacterFrame.saved[button]
+		local scale = native and native.width > 0 and button:GetWidth() / native.width or 1
+		local points = {}
+
+		for index = 1, glow:GetNumPoints() do
+			points[index] = { glow:GetPoint(index) }
+		end
+		parts.glow = { points = points, width = glow:GetWidth(), height = glow:GetHeight(), scale = scale }
+	end
 
 	return parts
 end
@@ -175,6 +189,13 @@ function Slots:Paint(button)
 	end
 	button:SetAlpha(self:Alpha(slot))
 	icon:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
+	if parts.glow then
+		local glow, native = button.AugmentBorderAnimTexture, parts.glow
+
+		glow:ClearAllPoints()
+		glow:SetPoint("CENTER", button, "CENTER")
+		glow:SetSize(native.width * native.scale, native.height * native.scale)
+	end
 
 	if not item then
 		parts.outline:SetTexture(Options.EMPTY_FRAME)
@@ -288,6 +309,15 @@ function Slots:Restore()
 		button:SetAlpha(1)
 		button.icon:SetTexCoord(0, 1, 0, 1)
 		button.icon:SetAlpha(1)
+		if parts.glow then
+			local glow = button.AugmentBorderAnimTexture
+
+			glow:ClearAllPoints()
+			for _, point in ipairs(parts.glow.points) do
+				glow:SetPoint(unpack(point))
+			end
+			glow:SetSize(parts.glow.width, parts.glow.height)
+		end
 		if not GetInventoryItemLink("player", button:GetID()) then
 			button.icon:SetVertexColor(1, 1, 1)
 		end
