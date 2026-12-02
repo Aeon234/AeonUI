@@ -544,7 +544,7 @@
 				<FontString parentKey="level" inherits="GameFontHighlightSmall" justifyH="LEFT" hidden="true">
 					<Size x="160" y="0" />
 					<Anchors>
-						<Anchor point="TOPLEFT" relativePoint="LEFT" x="105" y="-12" />
+						<Anchor point="TOPLEFT" relativePoint="LEFT" x="105" y="-9" />
 					</Anchors>
 					<Color r="0.66796875" g="0.51171875" b="0.3359375" />
 				</FontString>

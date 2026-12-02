@@ -148,13 +148,16 @@ local function OnInstanceClick(button)
 	PlaySound(SOUNDKIT.IG_SPELLBOOK_OPEN)
 end
 
----Shows how many of an instance's quests for the player's faction are handed in, or hides the count without any.
+---Shows how many of an instance's quests for the player's faction are handed in, in green with a check mark once all
+---are, or hides the count without any.
 ---@param text FontString
 ---@param instance table
 local function SetQuestCount(text, instance)
 	local done, total = Quests:Progress(instance)
+	local count, complete = Quests.CountText(done, total)
 
-	text:SetText(("%s %d/%d"):format(QUESTS_LABEL, done, total))
+	text:SetText(count)
+	text:SetTextColor((complete and GREEN_FONT_COLOR or NORMAL_FONT_COLOR):GetRGB())
 	text:SetShown(total > 0)
 end
 

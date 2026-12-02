@@ -9,6 +9,7 @@ local DONE_ICON, ACTIVE_ICON, AVAILABLE_ICON = "common-icon-checkmark", "Interfa
 	"QuestNormal"
 -- The parchment's text colors: a quest, its details, and anything already handed in.
 local QUEST_COLOR, DETAIL_COLOR, DONE_COLOR = { 0.25, 0.1484375, 0.02 }, { 0.42, 0.3, 0.17 }, { 0.45, 0.42, 0.38 }
+local COMPLETE_MARKUP = CreateAtlasMarkup(DONE_ICON, 14, 14)
 local EVENTS = { "QUEST_TURNED_IN", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_DATA_LOAD_RESULT" }
 
 ---@class AUIEncounterQuestLine : Button
@@ -41,15 +42,18 @@ local function IsDone(questID)
 end
 
 ---@param questID number
+---@param fallback string? the data's English name for the quest
 ---@return string name the client's name for the quest, else the data's, else a placeholder until it loads
-local function QuestName(questID)
-	local name = C_QuestLog.GetTitleForQuestID(questID) or AUI.JournalData.questNames[questID]
+local function QuestName(questID, fallback)
+	local title = C_QuestLog.GetTitleForQuestID(questID)
 
-	if not name then
-		C_QuestLog.RequestLoadQuestByID(questID)
+	if title and title ~= "" then
+		return title
 	end
 
-	return name or RETRIEVING_DATA
+	C_QuestLog.RequestLoadQuestByID(questID)
+
+	return fallback or AUI.JournalData.questNames[questID] or RETRIEVING_DATA
 end
 
 ---@param questID number
@@ -112,14 +116,14 @@ local function InitializeRow(row, line)
 	row:SetHeight(HEIGHTS[kind] --[[@as number]])
 
 	if kind == "SUMMARY" then
-		local done, total = Options.QuestProgress(Quests.list or {}, IsDone)
+		local text, complete = Quests.CountText(Options.QuestProgress(Quests.list or {}, IsDone))
 
-		row.text:SetText(("%s %d/%d"):format(QUESTS_LABEL, done, total))
-		color, indent = QUEST_COLOR, 0
+		row.text:SetText(text)
+		color, indent = complete and { GREEN_FONT_COLOR:GetRGB() } or QUEST_COLOR, 0
 	elseif kind == "QUEST" then
 		local quest = line.quest
 
-		row.text:SetText(("[%d] %s"):format(quest.level, QuestName(quest.id)))
+		row.text:SetText(("[%d] %s"):format(quest.level, QuestName(quest.id, quest.name)))
 		icon, atlas = StatusIcon(quest.id)
 		color, indent = IsDone(quest.id) and DONE_COLOR or QUEST_COLOR, 0
 	elseif kind == "GIVER" then
@@ -196,6 +200,17 @@ function Quests:Show(instance)
 
 	self.list = Options.Quests(instance, (UnitFactionGroup("player")))
 	container.ScrollBox:SetDataProvider(CreateDataProvider(Options.QuestLines(self.list)))
+end
+
+---@param done integer quests handed in
+---@param total integer
+---@return string text `Quests 3/7`, behind a check mark once all are handed in
+---@return boolean complete every quest is handed in
+function Quests.CountText(done, total)
+	local complete = total > 0 and done == total
+	local text = ("%s %d/%d"):format(QUESTS_LABEL, done, total)
+
+	return complete and COMPLETE_MARKUP .. " " .. text or text, complete
 end
 
 ---@param instance table
