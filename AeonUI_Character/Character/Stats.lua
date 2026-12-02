@@ -299,6 +299,10 @@ function Stats:Hook()
 	hooksecurefunc(Pane(), "UpdateStats", function()
 		Stats:Refresh()
 	end)
+	-- Blizzard's Character tab updates its stats before its sidebar shows this pane, an update `Refresh` skips.
+	Pane():HookScript("OnShow", function()
+		Stats:Refresh()
+	end)
 end
 
 function Stats:Apply()

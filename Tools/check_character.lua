@@ -902,6 +902,17 @@ do
 	pane:UpdateStats()
 	Equal("back once it lifts and Blizzard updates", Stats.ui.list:IsShown(), true)
 
+	-- Blizzard's Character tab updates its stats before its sidebar shows the stats pane.
+	secretStats = true
+	pane:UpdateStats()
+	secretStats = false
+	pane:Hide()
+	pane:UpdateStats()
+	Equal("an update before the pane shows is skipped", Stats.ui.block:IsShown(), false)
+	pane:Show()
+	pane:GetScript("OnShow")(pane)
+	Equal("the block and mirror come back as the pane shows", Stats.ui.block:IsShown() and Stats.ui.list:IsShown(), true)
+
 	local rows = 0
 	Stats:AddRows(function(elements)
 		rows = rows + 1
