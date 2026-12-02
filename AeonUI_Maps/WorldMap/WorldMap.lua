@@ -269,7 +269,8 @@ function WorldMap:HasWaypoint(marker)
 		return false
 	end
 
-	local x, y = point.position:GetXY()
+	-- The returned position can be a plain table without Vector2DMixin's methods.
+	local x, y = point.position.x, point.position.y
 
 	return math.abs(x - marker.x) <= WAYPOINT_DISTANCE and math.abs(y - marker.y) <= WAYPOINT_DISTANCE
 end
@@ -306,8 +307,21 @@ function WorldMap:Travel(stop, from)
 		return
 	end
 
+	if InCombatLockdown() then
+		return
+	end
+
 	self.flashFrom = here
-	WorldMapFrame:SetMapID(stop[1])
+	C_Map.OpenWorldMap(stop[1])
+end
+
+---Shows the parent of the world map's current map. Out of combat only.
+function WorldMap:ShowParentMap()
+	local info = C_Map.GetMapInfo(WorldMapFrame:GetMapID())
+
+	if info and info.parentMapID > 0 and not InCombatLockdown() then
+		C_Map.OpenWorldMap(info.parentMapID)
+	end
 end
 
 ---Flashes the pins that lead back to the map a transport was clicked on, once the destination's pins are drawn.
@@ -383,7 +397,7 @@ function WorldMap:Click(pin, button)
 			if stops[2] then
 				self:Travel(stops[2], pin)
 			else
-				WorldMapFrame:NavigateToParentMap()
+				self:ShowParentMap()
 			end
 		elseif stops[1] then
 			self:Travel(stops[1], pin)
@@ -394,7 +408,7 @@ function WorldMap:Click(pin, button)
 
 	if button == "RightButton" then
 		if not (IsControlKeyDown() and self:ForgetLearned(group)) then
-			WorldMapFrame:NavigateToParentMap()
+			self:ShowParentMap()
 		end
 
 		return
