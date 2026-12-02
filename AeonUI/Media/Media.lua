@@ -28,6 +28,7 @@ end
 ---@field STRIPED string LibSharedMedia's name for AeonUI's thin stripes
 ---@field SHIELD string LibSharedMedia's name for Blizzard's shield fill
 ---@field TOOLTIP_BAR string LibSharedMedia's name for the fill of Blizzard's tooltip health bar
+---@field BAR_ATLAS string LibSharedMedia's media type for bar atlases, which texture pickers list beside bar textures
 ---@field shared table<string, table<string, string>> the files AeonUI registers with LibSharedMedia, by media type,
 ---then by name
 ---@field ROLE_STYLES string[] the role icon styles, in the order a setting lists them; DEFAULT is the client's
@@ -38,6 +39,7 @@ local Media = {
 	STRIPED = "AeonUI Thin Stripes",
 	SHIELD = "Blizzard Shield",
 	TOOLTIP_BAR = "Blizzard Tooltip",
+	BAR_ATLAS = "statusbar_atlas",
 	shared = {
 		[LSM.MediaType.BORDER] = {
 			["border thick 1 s16 o0"] = MEDIA .. "Borders\\BorderThick1S16O0.tga",
@@ -148,6 +150,49 @@ for kind, files in pairs(Media.shared) do
 	end
 end
 
+---@param token string a power token such as "COMBO_POINTS"
+---@return string words "Combo Points"
+local function TokenWords(token)
+	local words = {}
+
+	for word in token:gmatch("[^_]+") do
+		words[#words + 1] = word:sub(1, 1):upper() .. word:sub(2):lower()
+	end
+
+	return table.concat(words, " ")
+end
+
+---Blizzard's power bar art as LibSharedMedia bar atlases, under the names WeakAuras' forks give them: a power's own
+---atlas as "Blizzard <Power>", else the player frame's portrait-off bar as "Blizzard <element>". An atlas the client
+---lacks is left out.
+---@param colors table? `PowerBarColor`
+---@return table<string, string> atlases by name
+function Media:PowerBarAtlases(colors)
+	local atlases = {}
+
+	for power, entry in pairs(type(colors) == "table" and colors or {}) do
+		local info = type(entry) == "table" and entry or {}
+		local name, atlas
+
+		if type(power) == "string" and type(info.atlas) == "string" then
+			name, atlas = "Blizzard " .. TokenWords(power), info.atlas
+		elseif type(info.atlasElementName) == "string" then
+			name = "Blizzard " .. info.atlasElementName
+			atlas = "UI-HUD-UnitFrame-Player-PortraitOff-Bar-" .. info.atlasElementName
+		end
+
+		if name and C_Texture.GetAtlasInfo(atlas) then
+			atlases[name] = atlas
+		end
+	end
+
+	return atlases
+end
+
+for name, atlas in pairs(Media:PowerBarAtlases(PowerBarColor)) do
+	LSM:Register(Media.BAR_ATLAS, name, atlas)
+end
+
 ---@param name string a LibSharedMedia font name
 ---@return string path the font, or the client's standard font when the name is not registered for this locale
 function Media:Font(name)
@@ -196,18 +241,30 @@ function Media:BorderFile(name)
 	return LSM:Fetch(LSM.MediaType.BORDER, name, true)
 end
 
----Gives a status bar a texture choice: AeonUI's flat fill, or a LibSharedMedia bar texture.
+---Gives a status bar a texture choice: AeonUI's flat fill, a LibSharedMedia bar texture or a bar atlas.
 ---@param bar StatusBar
----@param choice string `Media.FLAT` or a LibSharedMedia bar texture name; an unknown name falls back to flat
+---@param choice string `Media.FLAT`, or a LibSharedMedia bar texture or bar atlas name; an unknown name falls back to
+---flat
+---@return boolean atlas the choice is an atlas, which carries its own color
 function Media:SetBarTexture(bar, choice)
 	local path = choice ~= self.FLAT and LSM:Fetch(LSM.MediaType.STATUSBAR, choice, true)
 
 	if path then
 		bar:SetStatusBarTexture(path)
 
-		return
+		return false
+	end
+
+	local atlas = choice ~= self.FLAT and LSM:Fetch(self.BAR_ATLAS, choice, true)
+
+	if atlas then
+		bar:SetStatusBarTexture(atlas)
+
+		return true
 	end
 
 	bar:SetStatusBarTexture(FLAT_BASE)
 	bar:GetStatusBarTexture():SetColorTexture(1, 1, 1, 1)
+
+	return false
 end

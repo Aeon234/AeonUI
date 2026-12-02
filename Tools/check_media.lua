@@ -1,5 +1,6 @@
 -- Checks Media/Media.lua outside the game: the font flags for every outline choice, the Slug variants included, the
--- media AeonUI registers and that each of its files ships, and the role icon styles.
+-- media AeonUI registers and that each of its files ships, Blizzard's power bar atlases under WeakAuras' names, and the
+-- role icon styles.
 -- Run from any directory with Lua 5.1: lua Tools/check_media.lua
 
 local root = (arg and arg[0] or ""):match("^(.-)[^/\\]*$") .. "../"
@@ -13,6 +14,10 @@ C_AddOns = {
 }
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 function CreateAtlasMarkup(atlas, width, height) return ("|A:%s:%d:%d|a"):format(atlas, width, height) end
+local ATLASES = { ["mana-bar"] = true, ["UI-HUD-UnitFrame-Player-PortraitOff-Bar-Rage"] = true }
+C_Texture = { GetAtlasInfo = function(atlas)
+	return ATLASES[atlas] and {} or nil
+end }
 
 local registered = {}
 local LSM = {
@@ -122,5 +127,21 @@ Equal("Slug", Media:FontFlags("SLUG"), "SLUG")
 Equal("Slug Outline", Media:FontFlags("SLUG_OUTLINE"), "SLUG, OUTLINE")
 Equal("Slug Thick Outline", Media:FontFlags("SLUG_THICKOUTLINE"), "SLUG, THICKOUTLINE")
 Equal("unknown choice draws plain", Media:FontFlags("SHADOW"), "")
+
+local atlases = Media:PowerBarAtlases({
+	COMBO_POINTS = { atlas = "mana-bar" },
+	[1] = { atlasElementName = "Rage" },
+	FOCUS = { atlasElementName = "Focus" },
+	LUNAR_POWER = "not a color",
+})
+local names = {}
+
+for name, atlas in pairs(atlases) do
+	names[#names + 1] = name .. "=" .. atlas
+end
+table.sort(names)
+Equal("a power's atlas, and the player frame's bar by element; a missing atlas left out", table.concat(names, " "),
+	"Blizzard Combo Points=mana-bar Blizzard Rage=UI-HUD-UnitFrame-Player-PortraitOff-Bar-Rage")
+Equal("nothing without PowerBarColor", next(Media:PowerBarAtlases(nil)), nil)
 
 print(("check_media: %d checks passed"):format(checks))

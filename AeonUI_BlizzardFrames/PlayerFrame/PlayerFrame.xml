@@ -1,4 +1,6 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
 	<Script file="Options.lua" />
+	<Script file="Tray.lua" />
+	<Script file="Ammo.lua" />
 	<Script file="PlayerFrame.lua" />
 </Ui>

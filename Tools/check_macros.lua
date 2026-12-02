@@ -200,7 +200,8 @@ AUI.Profile = {
 	end,
 }
 
-for _, file in ipairs({ "AeonUI/Core/Callbacks.lua", "AeonUI/Core/Events.lua", "AeonUI_QoL/Macros/Options.lua", "AeonUI_QoL/Macros/Macros.lua" }) do
+for _, file in ipairs({ "AeonUI/Core/Callbacks.lua", "AeonUI/Core/Events.lua", "AeonUI/Core/Consumables.lua",
+	"AeonUI_QoL/Macros/Options.lua", "AeonUI_QoL/Macros/Macros.lua" }) do
 	assert(loadfile(root .. file))("AeonUI", AUI)
 end
 

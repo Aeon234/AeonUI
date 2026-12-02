@@ -14,7 +14,8 @@
 --   clicks, enabled, text                                                                 buttons
 --   generator                                                                             dropdown buttons
 --   checked                                                                               check buttons
---   file, atlas, color, vertex, coords, desaturated, blend, gradient, rotation, snap, bias  textures
+--   file, atlas, masks, color, vertex, coords, desaturated, blend, gradient, rotation, snap,
+--   bias                                                                                  textures
 --   text, font, fontObject, textColor, justifyH, justifyV, wordWrap, shadowColor,
 --   shadowOffset                                                                          font strings
 --   font, fontObject                                                                      message frames
@@ -54,6 +55,8 @@ assert(project == "retail" or project == "forever", "stub_client: unknown projec
 ---@field frames table[] every frame created, in order
 ---@field now number what `GetTime` answers
 ---@field timers table[] what `C_Timer` has pending, in order
+---@field atlasSizes table<string, number[]> a check's fixtures: each atlas's width and height, which `SetAtlas` with
+---`useAtlasSize` gives the texture; an atlas not listed leaves the size unset
 local client = {
 	checks = 0,
 	calls = 0,
@@ -64,6 +67,7 @@ local client = {
 	frames = {},
 	now = 0,
 	timers = {},
+	atlasSizes = {},
 }
 
 ---Fails the check at once when a value differs from the one expected.
@@ -512,8 +516,18 @@ local Texture = Type(Region, {
 	end),
 	SetHorizTile = State(),
 	SetVertTile = State(),
-	SetAtlas = State(function(self, atlas)
+	SetAtlas = State(function(self, atlas, useAtlasSize)
+		local size = useAtlasSize and client.atlasSizes[atlas]
+
 		self.atlas = atlas
+
+		if size then
+			self.width, self.height = size[1], size[2]
+		end
+	end),
+	AddMaskTexture = State(function(self, mask)
+		self.masks = self.masks or {}
+		self.masks[#self.masks + 1] = mask
 	end),
 	SetBlendMode = State(function(self, blend)
 		self.blend = blend
@@ -530,6 +544,12 @@ local Texture = Type(Region, {
 	GetAtlas = function(self)
 		return self.atlas
 	end,
+})
+
+local MaskTexture = Type(Region, {
+	SetTexture = State(function(self, file, wrapH, wrapV)
+		self.file, self.wrap = file, { wrapH, wrapV }
+	end),
 })
 
 local SetFont = State(function(self, ...)
@@ -648,6 +668,9 @@ local Frame = Type(ScriptRegion, {
 
 		return texture
 	end,
+	CreateMaskTexture = function(self)
+		return setmetatable({ parent = self, shown = true, alpha = 1, points = {}, scripts = {} }, MaskTexture)
+	end,
 	GetRegions = function(self)
 		return unpack(self.regions or {})
 	end,
@@ -763,6 +786,12 @@ local GameTooltip = Type(Frame, {
 		self.padding = { right = right, bottom = bottom, left = left or 0, top = top or 0 }
 	end),
 	FadeOut = State(),
+	SetItemByID = State(function(self, id)
+		self.tooltipType, self.tooltipData = "item", id
+	end),
+	SetSpellByID = State(function(self, id)
+		self.tooltipType, self.tooltipData = "spell", id
+	end),
 	Show = State(function(self)
 		self.shown, self.shows = true, (self.shows or 0) + 1
 	end),

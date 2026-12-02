@@ -1,5 +1,7 @@
 local AUI = select(2, ...)
 
+local Consumables = AUI.Consumables
+
 ---A carried item that could fill a macro line.
 ---@class AUIMacroCandidate
 ---@field id number
@@ -45,23 +47,16 @@ local Options = {
 	DRINK_SPELL = 430,
 	RECUPERATE = 1231411,
 	POTION_STEPS = 8,
-	FIRST_AID = 2942,
+	FIRST_AID = Consumables.FIRST_AID,
 	KEYS = { "food", "drink", "health", "bandage" },
 	NAMES = NAMES,
 	CONJURED = {},
 	FOOD_AND_DRINK = {},
 	FOOD_SPELLS = {},
-	MANA_POTIONS = { 13444, 23578, 18253, 13443, 18841, 8008, 8007, 6149, 274935, 9144, 5513, 3827, 5514, 3385, 2455,
-		3087, 2456, 282013 },
-	HEALTHSTONES = { 9421, 19012, 19013, 5510, 19010, 19011, 5509, 19008, 19009, 5511, 19006, 19007, 5512, 19004, 19005,
-		224464 },
-	HEALING_POTIONS = { 271884, 271883, 245918, 245919, 241304, 241305, 241298, 241299, 241306, 241307, 13446, 23579, 3928,
-		18839, 247242, 1710, 247241, 929, 268883, 247240, 858, 268882, 247239, 118, 268881, 4596, 282011 },
-	BANDAGES = {
-		{ id = 232433, rank = 300 }, { id = 23684, rank = 225 }, { id = 14530, rank = 225 }, { id = 14529, rank = 200 },
-		{ id = 8545, rank = 175 }, { id = 8544, rank = 150 }, { id = 6451, rank = 125 }, { id = 6450, rank = 100 },
-		{ id = 3531, rank = 75 }, { id = 3530, rank = 50 }, { id = 2581, rank = 20 }, { id = 1251, rank = 1 },
-	},
+	MANA_POTIONS = Consumables.MANA_POTIONS,
+	HEALTHSTONES = Consumables.HEALTHSTONES,
+	HEALING_POTIONS = Consumables.HEALING_POTIONS,
+	BANDAGES = Consumables.BANDAGES,
 }
 AUI.MacrosOptions = Options
 
@@ -106,12 +101,7 @@ function Options.Kind(id, spellName, spellID, foodName, drinkName)
 	return isFood, isDrink
 end
 
----@param level any an item's required level as the client returned it
----@param playerLevel any the player's level as the client returned it
----@return boolean usable the player is at or above the level; false while either is unknown
-function Options.LevelAllowed(level, playerLevel)
-	return type(level) == "number" and type(playerLevel) == "number" and playerLevel > 0 and level <= playerLevel
-end
+Options.LevelAllowed = Consumables.LevelAllowed
 
 ---Whether `candidate` beats `current`: off cooldown first, then conjured mage food, then the higher required level,
 ---then the lower item ID, so the choice never depends on bag order.

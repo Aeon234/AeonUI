@@ -6,6 +6,7 @@
 	<Script file="Capabilities.lua" />
 	<Script file="Modules.lua" />
 	<Script file="AuctionPrices.lua" />
+	<Script file="Consumables.lua" />
 	<Script file="Broker.lua" />
 	<Script file="GameMenu.lua" />
 	<Script file="Bootstrap.lua" />
