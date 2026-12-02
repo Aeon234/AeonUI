@@ -29,9 +29,10 @@ function AUI.CreateCVarHolder(key, held, triggers, saved, clear)
 	local available, watched = {}, {}
 
 	for _, entry in ipairs(held) do
-		local value, _, _, _, _, isSecure, isReadOnly = C_CVar.GetCVarInfo(entry.name)
+		local value, _, _, _, _, _, isReadOnly = C_CVar.GetCVarInfo(entry.name)
 
-		if value ~= nil and not isSecure and not isReadOnly then
+		-- A secure console variable is writable out of combat, and every write here waits for combat to end.
+		if value ~= nil and not isReadOnly then
 			available[#available + 1] = { name = entry.name, value = entry.value }
 			watched[#watched + 1] = entry.name
 		end

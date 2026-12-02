@@ -21,7 +21,7 @@ function CallErrorHandler(message)
 end
 
 -- Console variables: the client's, and each write.
-local cvars, lacking, readOnly, refused, writes = {}, {}, {}, {}, {}
+local cvars, lacking, readOnly, secure, refused, writes = {}, {}, {}, {}, {}, {}
 C_CVar = {
 	GetCVar = function(name)
 		return cvars[name]
@@ -43,7 +43,7 @@ C_CVar = {
 			return nil
 		end
 
-		return cvars[name], cvars[name], true, false, false, false, readOnly[name] == true
+		return cvars[name], cvars[name], true, false, false, secure[name] == true, readOnly[name] == true
 	end,
 }
 
@@ -128,7 +128,8 @@ local FILE_IDS = { ["Interface\\Cursor\\Mine"] = 1001, ["Interface\\Cursor\\Unab
 function GetFileIDFromPath(path)
 	return FILE_IDS[path]
 end
-function SetUnitCursorTexture(texture, unit)
+function SetUnitCursorTexture(texture, unit, _, includeLowPriority, preferGamepadIcon)
+	assert(includeLowPriority == true and preferGamepadIcon == true, "the cursor is read as the gamepad icon")
 	local target = Unit(unit)
 	texture.file, texture.atlas = target.cursor, target.atlas
 
@@ -364,6 +365,15 @@ Equal("read-only CVar not saved", Saved(), "OutlineEngineMode=2 graphicsOutlineM
 Equal("read-only CVar not written", cvars.RAIDOutlineEngineMode, "2")
 HiddenSettings:SetQuestItems(false)
 readOnly.RAIDOutlineEngineMode = nil
+
+global = {}
+secure.RAIDOutlineEngineMode = true
+Login()
+HiddenSettings:SetQuestItems(true)
+Equal("a secure CVar is held", cvars.RAIDOutlineEngineMode, "0")
+HiddenSettings:SetQuestItems(false)
+Equal("and restored", cvars.RAIDOutlineEngineMode, "2")
+secure.RAIDOutlineEngineMode = nil
 
 Login()
 HiddenSettings:SetQuestItems(true)

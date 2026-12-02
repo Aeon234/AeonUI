@@ -171,7 +171,7 @@ function Target:Cursor(unit)
 		self.probe:Hide()
 	end
 
-	if Read(SetUnitCursorTexture, self.probe, unit, nil, true) ~= true then
+	if Read(SetUnitCursorTexture, self.probe, unit, nil, true, true) ~= true then
 		return nil, false
 	end
 
