@@ -64,6 +64,7 @@ L["Needs tooltips hidden at some time."] = "Necesita que las descripciones emerg
 L["Position"] = "Posición"
 L["Anchor to Cursor"] = "Anclar al cursor"
 L["Tooltips with no place of their own follow the cursor."] = "Las descripciones emergentes sin sitio propio siguen al cursor."
+L["Cursor"] = "Cursor"
 L["Cursor Position"] = "Posición junto al cursor"
 L["Above"] = "Encima"
 L["Below"] = "Debajo"

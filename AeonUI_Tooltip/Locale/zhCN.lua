@@ -64,6 +64,7 @@ L["Needs tooltips hidden at some time."] = "需要鼠标提示在某些时候被
 L["Position"] = "位置"
 L["Anchor to Cursor"] = "锚定到鼠标"
 L["Tooltips with no place of their own follow the cursor."] = "没有自身位置的鼠标提示跟随鼠标。"
+L["Cursor"] = "光标"
 L["Cursor Position"] = "鼠标旁的位置"
 L["Above"] = "上方"
 L["Below"] = "下方"

@@ -64,6 +64,7 @@ L["Needs tooltips hidden at some time."] = "Nécessite des infobulles masquées 
 L["Position"] = "Position"
 L["Anchor to Cursor"] = "Ancrer au curseur"
 L["Tooltips with no place of their own follow the cursor."] = "Les infobulles sans place à elles suivent le curseur."
+L["Cursor"] = "Curseur"
 L["Cursor Position"] = "Position autour du curseur"
 L["Above"] = "Au-dessus"
 L["Below"] = "En dessous"

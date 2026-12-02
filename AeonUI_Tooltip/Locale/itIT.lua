@@ -64,6 +64,7 @@ L["Needs tooltips hidden at some time."] = "Richiede tooltip nascosti in qualche
 L["Position"] = "Posizione"
 L["Anchor to Cursor"] = "Ancora al cursore"
 L["Tooltips with no place of their own follow the cursor."] = "I tooltip senza un posto proprio seguono il cursore."
+L["Cursor"] = "Cursore"
 L["Cursor Position"] = "Posizione rispetto al cursore"
 L["Above"] = "Sopra"
 L["Below"] = "Sotto"

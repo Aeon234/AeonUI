@@ -233,12 +233,23 @@ function SettingsRaidMarkers:DeclareBorder(page)
 			end
 		end,
 	})
+	card:Details({
+		id = "markersShadow",
+		label = L["Shadow"],
+		depends = "markersEnabled",
+		summary = function()
+			local Profile = AUI.Profile
+
+			return Profile:Get("markers.border.showShadow") == true
+				and ("%d"):format(Profile:Get("markers.border.shadowSize") or 0) or OFF
+		end,
+	})
 	card:Checkbox({
 		id = "markersShowShadow",
 		label = L["Show Shadow"],
 		path = "markers.border.showShadow",
 		default = Settings:Default("markers.border.showShadow"),
-		depends = "markersEnabled",
+		details = "markersShadow",
 	})
 	card:Slider({
 		id = "markersShadowSize",

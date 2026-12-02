@@ -255,12 +255,24 @@ function SettingsTooltip:DeclarePosition(page)
 		path = Options.CURSOR_PATH,
 		default = Settings:Default(Options.CURSOR_PATH),
 	})
+	place:Details({
+		id = "cursorPlace",
+		label = L["Cursor"],
+		depends = "anchorCursor",
+		summary = function()
+			local Profile = AUI.Profile
+			local point = Profile:Get(Options.CURSOR_POINT_PATH)
+
+			return ("%s, %d, %d"):format(CURSOR_POINT_LABELS[point] or tostring(point),
+				Profile:Get(Options.CURSOR_X_PATH) or 0, Profile:Get(Options.CURSOR_Y_PATH) or 0)
+		end,
+	})
 	place:Dropdown({
 		id = "cursorPoint",
 		label = L["Cursor Position"],
 		path = Options.CURSOR_POINT_PATH,
 		default = Settings:Default(Options.CURSOR_POINT_PATH),
-		depends = "anchorCursor",
+		details = "cursorPlace",
 		options = Choices(Options.CURSOR_POINTS, CURSOR_POINT_LABELS),
 	})
 
@@ -272,7 +284,7 @@ function SettingsTooltip:DeclarePosition(page)
 			label = axis.label,
 			path = axis.path,
 			default = Settings:Default(axis.path),
-			depends = "anchorCursor",
+			details = "cursorPlace",
 			min = -200,
 			max = 200,
 			step = 1,

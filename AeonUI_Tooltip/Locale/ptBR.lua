@@ -64,6 +64,7 @@ L["Needs tooltips hidden at some time."] = "Precisa de dicas de tela ocultas em 
 L["Position"] = "Posição"
 L["Anchor to Cursor"] = "Ancorar ao cursor"
 L["Tooltips with no place of their own follow the cursor."] = "Dicas de tela sem lugar próprio seguem o cursor."
+L["Cursor"] = "Cursor"
 L["Cursor Position"] = "Posição junto ao cursor"
 L["Above"] = "Acima"
 L["Below"] = "Abaixo"

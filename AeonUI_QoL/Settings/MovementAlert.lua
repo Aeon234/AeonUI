@@ -83,11 +83,21 @@ function SettingsMovementAlert:DeclareText(page)
 		path = Options.DECIMAL_PATH,
 		default = Settings:Default(Options.DECIMAL_PATH),
 	})
+	card:Details({
+		id = "fontDetails",
+		label = L["Font"],
+		summary = function()
+			local Profile = AUI.Profile
+
+			return ("%s, %d"):format(tostring(Profile:Get(Options.FONT_PATH)), Profile:Get(Options.SIZE_PATH) or 0)
+		end,
+	})
 	card:Dropdown({
 		id = "font",
 		label = L["Font"],
 		path = Options.FONT_PATH,
 		default = Settings:Default(Options.FONT_PATH),
+		details = "fontDetails",
 		picker = "font",
 	})
 	card:Slider({
@@ -95,6 +105,7 @@ function SettingsMovementAlert:DeclareText(page)
 		label = L["Size"],
 		path = Options.SIZE_PATH,
 		default = Settings:Default(Options.SIZE_PATH),
+		details = "fontDetails",
 		min = Options.MIN_SIZE,
 		max = Options.MAX_SIZE,
 		step = 1,
@@ -104,6 +115,7 @@ function SettingsMovementAlert:DeclareText(page)
 		label = L["Outline"],
 		path = Options.OUTLINE_PATH,
 		default = Settings:Default(Options.OUTLINE_PATH),
+		details = "fontDetails",
 		options = lib.OUTLINES,
 	})
 	card:Color({
@@ -111,6 +123,7 @@ function SettingsMovementAlert:DeclareText(page)
 		label = COLOR,
 		path = Options.COLOR_PATH,
 		default = Settings:Default(Options.COLOR_PATH),
+		details = "fontDetails",
 		classColor = {
 			id = "classColor",
 			label = L["Class Color"],

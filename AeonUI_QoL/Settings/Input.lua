@@ -87,12 +87,22 @@ function SettingsInput:DeclareActionBars(page)
 		path = Options.KEY_LABELS_PATH,
 		default = Settings:Default(Options.KEY_LABELS_PATH),
 	})
+	card:Details({
+		id = "keyLabelsText",
+		label = L["Text"],
+		depends = "keyLabels",
+		summary = function()
+			local Profile = AUI.Profile
+
+			return ("%s, %d"):format(tostring(Profile:Get(Options.KEY_FONT_PATH)), Profile:Get(Options.KEY_SIZE_PATH) or 0)
+		end,
+	})
 	card:Dropdown({
 		id = "keyLabelsFont",
 		label = L["Font"],
 		path = Options.KEY_FONT_PATH,
 		default = Settings:Default(Options.KEY_FONT_PATH),
-		depends = "keyLabels",
+		details = "keyLabelsText",
 		picker = "font",
 	})
 	card:Slider({
@@ -100,7 +110,7 @@ function SettingsInput:DeclareActionBars(page)
 		label = L["Size"],
 		path = Options.KEY_SIZE_PATH,
 		default = Settings:Default(Options.KEY_SIZE_PATH),
-		depends = "keyLabels",
+		details = "keyLabelsText",
 		min = Options.MIN_KEY_SIZE,
 		max = Options.MAX_KEY_SIZE,
 		step = 1,
@@ -110,7 +120,7 @@ function SettingsInput:DeclareActionBars(page)
 		label = L["Outline"],
 		path = Options.KEY_OUTLINE_PATH,
 		default = Settings:Default(Options.KEY_OUTLINE_PATH),
-		depends = "keyLabels",
+		details = "keyLabelsText",
 		options = lib.OUTLINES,
 	})
 end

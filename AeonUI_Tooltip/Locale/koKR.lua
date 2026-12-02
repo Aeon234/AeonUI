@@ -64,6 +64,7 @@ L["Needs tooltips hidden at some time."] = "툴팁이 숨겨지는 때가 있어
 L["Position"] = "위치"
 L["Anchor to Cursor"] = "커서에 고정"
 L["Tooltips with no place of their own follow the cursor."] = "자기 자리가 없는 툴팁이 커서를 따라갑니다."
+L["Cursor"] = "커서"
 L["Cursor Position"] = "커서 기준 위치"
 L["Above"] = "위"
 L["Below"] = "아래"

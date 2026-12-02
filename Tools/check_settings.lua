@@ -538,11 +538,15 @@ AUI.can.keyLabels = true
 window = Load(nil)
 local keyLabelIDs = {}
 for _, setting in ipairs(window.pages.input.sections.inputClickDown.settings) do
-	keyLabelIDs[#keyLabelIDs + 1] = setting.id .. "=" .. tostring(setting.default) .. ":" .. tostring(setting.depends)
+	keyLabelIDs[#keyLabelIDs + 1] = setting.id .. "=" .. tostring(setting.default) .. ":"
+		.. tostring(setting.details or setting.depends)
 end
-Equal("key labels alone make the Action Bars card", table.concat(keyLabelIDs, " "), "keyLabels=false:nil "
-	.. "keyLabelsFont=Arial Narrow:keyLabels keyLabelsSize=12:keyLabels keyLabelsOutline=SLUG:keyLabels")
+Equal("key labels alone make the Action Bars card, the font in a Text row", table.concat(keyLabelIDs, " "),
+	"keyLabels=false:nil keyLabelsText=nil:keyLabels keyLabelsFont=Arial Narrow:keyLabelsText "
+	.. "keyLabelsSize=12:keyLabelsText keyLabelsOutline=SLUG:keyLabelsText")
 local keyLabels = window.pages.input.sections.inputClickDown.settings.keyLabels
+local keyLabelsText = window.pages.input.sections.inputClickDown.settings.keyLabelsText
+Equal("the Text row names the font and size", keyLabelsText.summary(keyLabelsText), "Arial Narrow, 12")
 Equal("the switch shows an example", keyLabels.kind .. " " .. keyLabels.label .. ": " .. keyLabels.description,
 	"Checkbox Short Key Labels: Shows Shift + Mouse Button 4 as SM4.")
 AUI.can.keyLabels = nil
@@ -878,6 +882,9 @@ end
 AUI.can.raidMarkers, AUI.can.worldMarkers = true, true
 window = Load(nil)
 local markersPage = window.pages.raidMarkers
+local markersShadow = markersPage.sections.markersBorder.settings.markersShadow
+Equal("the Shadow row gives its size, or Off", markersShadow.summary(markersShadow),
+	AUI.Profile:Get("markers.border.showShadow") and tostring(AUI.Profile:Get("markers.border.shadowSize")) or OFF)
 Equal("Raid Markers follows Notifications", table.concat(window.order, " "), "general #unitFramesHeader unitFramesAll unitFramePlayer unitFrameResources unitFrameTarget unitFrameTargetTarget #mapsHeader minimap "
 	.. "#tooltipHeader tooltipGeneral tooltipUnits tooltipItems #qualityOfLifeHeader automation alerts notifications "
 	.. "raidMarkers - profiles")
@@ -888,7 +895,7 @@ Equal("every card titled, a line only where the keys are bound", MarkerCards(mar
 	"Bar: markersEnabled markersVisibility markersMouseover markersTooltips markersFeedback | "
 	.. "Buttons: markersReadyCheck markersCountdown markersSeconds | "
 	.. "Layout: markersOrientation markersSize markersSpacing | "
-	.. "Border: markersBorderStyle markersBorderColor markersBorderThickness markersShowShadow markersShadowSize markersShadowColor | "
+	.. "Border: markersBorderStyle markersBorderColor markersBorderThickness markersShadow markersShowShadow markersShadowSize markersShadowColor | "
 	.. "World Marker Cycle: markersKeys+ markersCycleOrder")
 local barCard = markersPage.sections.markersBar
 Equal("the bar's switch, off; its settings follow it", barCard.settings.markersEnabled.kind .. " "
@@ -1005,7 +1012,7 @@ for id in pairs(AUI.SettingsTooltip.pageIDs) do
 			if setting.path then
 				Equal(setting.id .. " names a setting", AUI.Schema:Field(setting.path) ~= nil, true)
 				Equal(setting.id .. " carries its default", setting.default, AUI.Schema:Field(setting.path).default)
-			else
+			elseif setting.kind ~= "Details" then
 				Equal(setting.id .. " reads and writes its own value", type(setting.get) == "function"
 					and type(setting.set) == "function", true)
 			end
@@ -1084,10 +1091,21 @@ Equal("the show key needs a mode that hides", visibility.peekKey.blocked() ~= ni
 Equal("Action Bar Tooltips Here is the game's, not the profile's", place.enhancedTooltips.path, nil)
 Equal("and is no longer a visibility setting", visibility.enhancedTooltips, nil)
 Equal("the cursor anchor starts off", place.anchorCursor.default, false)
-Equal("its place follows it", place.cursorPoint.depends, "anchorCursor")
-Equal("so do its offsets", place.cursorX.depends .. " " .. place.cursorY.depends, "anchorCursor anchorCursor")
+Equal("its Cursor row follows it", place.cursorPlace.depends, "anchorCursor")
+Equal("its place and offsets sit in the Cursor row", ("%s %s %s"):format(place.cursorPoint.details, place.cursorX.details,
+	place.cursorY.details), "cursorPlace cursorPlace cursorPlace")
 Equal("every place around the cursor is offered", #place.cursorPoint.options, #TooltipOptions.CURSOR_POINTS)
 Equal("growth is free while the tooltip has a place", place.growth.blocked(), nil)
+for _, summaryPage in pairs({ window.pages.input, window.pages.raidMarkers, window.pages.tooltipGeneral,
+	window.pages.movementAlert }) do
+	for _, section in ipairs(summaryPage.sections) do
+		for _, setting in ipairs(section.settings) do
+			if setting.kind == "Details" then
+				Equal(setting.id .. "'s summary is text", type(setting.summary(setting)), "string")
+			end
+		end
+	end
+end
 local items = window.pages.tooltipItems
 local detailIDs = items.sections.tooltipDetailIDs.settings
 Equal("the Items page has the Details preview", items.preview ~= nil, true)

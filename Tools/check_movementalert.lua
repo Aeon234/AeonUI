@@ -598,7 +598,7 @@ local page = { sections = {} }
 local function Section(_, id, title, options)
 	local section = { id = id, title = title, options = options, rows = {} }
 
-	for _, kind in ipairs({ "Checkbox", "Dropdown", "Slider", "Color" }) do
+	for _, kind in ipairs({ "Checkbox", "Dropdown", "Slider", "Color", "Details" }) do
 		section[kind] = function(self, row)
 			row.kind = kind
 			self.rows[#self.rows + 1] = row
@@ -636,12 +636,14 @@ Equal("its icon", pageInfo.icon, "SidebarMovementAlert.tga")
 Equal("headed by the switch, off", pageInfo.switch.path .. " " .. tostring(pageInfo.switch.default),
 	"movementAlert.enabled false")
 Equal("the switch's label", pageInfo.switch.label, "Show Movement Alerts")
-Equal("the Text card", RowIDs(page.sections[1]), "arrangement decimal font size outline color")
+Equal("the Text card", RowIDs(page.sections[1]), "arrangement decimal fontDetails font size outline color")
 Equal("the Visibility card", RowIDs(page.sections[2]), "combatOnly")
+Equal("the Font row names the font and size", page.sections[1].rows[3].summary(), ("%s, %d"):format(
+	AUI.Profile:Get(Options.FONT_PATH), AUI.Profile:Get(Options.SIZE_PATH)))
 Equal("the class's abilities", RowIDs(page.sections[3]), "spell212653")
 Equal("named as the character knows it", page.sections[3].rows[1].label, "Blink")
 Equal("the formats", page.sections[1].rows[1].options[2].text, "Name, Then Time")
-Equal("Class Color beside the swatch", page.sections[1].rows[6].classColor.path, Options.CLASS_COLOR_PATH)
+Equal("Class Color beside the swatch", page.sections[1].rows[7].classColor.path, Options.CLASS_COLOR_PATH)
 Equal("on this client", AUI.SettingsMovementAlert:IsAvailable(), true)
 AUI.can.movementAlert = nil
 Equal("not on a client without it", AUI.SettingsMovementAlert:IsAvailable(), false)

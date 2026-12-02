@@ -64,6 +64,7 @@ L["Needs tooltips hidden at some time."] = "Нужно, чтобы подска�
 L["Position"] = "Положение"
 L["Anchor to Cursor"] = "Привязать к курсору"
 L["Tooltips with no place of their own follow the cursor."] = "Подсказки без своего места следуют за курсором."
+L["Cursor"] = "Курсор"
 L["Cursor Position"] = "Положение у курсора"
 L["Above"] = "Сверху"
 L["Below"] = "Снизу"
