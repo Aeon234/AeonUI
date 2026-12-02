@@ -360,6 +360,10 @@ Equal("one Tracking does not remind about is left out", Missing({ [1494] = false
 	"Minerals")
 Equal("a druid's humanoids only in Cat Form", Missing({ [5225] = false }, nil) .. " | " .. Missing({ [5225] = false }, 1),
 	" | Humanoids")
+Equal("where only one can be on, none is missing while any is on",
+	table.concat(Options:MissingTrackings({ [1494] = true, [2383] = false }, nil, function() return true end, true), ", ")
+	.. " | " .. table.concat(Options:MissingTrackings({ [1494] = false, [2383] = false }, nil, function() return true end,
+	true), ", "), " | Beasts, Herbs")
 Equal("the line names them after its text", Options:TrackingText({ "Beasts", "Herbs" }), "Not Tracking: Beasts, Herbs")
 Equal("the style's defaults", AUI.Profile:Get(Options.FONT_PATH) .. " " .. AUI.Profile:Get(Options.SIZE_PATH) .. " "
 	.. AUI.Profile:Get(Options.OUTLINE_PATH) .. " " .. AUI.Profile:Get(Options.DURATION_PATH), "Friz Quadrata TT 22 SLUG 3")

@@ -47,7 +47,8 @@ local function Applies()
 end
 
 function TrackingNotice:Check()
-	local labels = self.following and Applies() and Options:MissingTrackings(Tracked(), GetShapeshiftFormID(), Remind)
+	local labels = self.following and Applies()
+		and Options:MissingTrackings(Tracked(), GetShapeshiftFormID(), Remind, WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
 
 	if labels and #labels > 0 then
 		AUI.Notifications:Show("tracking", Options:TrackingText(labels))

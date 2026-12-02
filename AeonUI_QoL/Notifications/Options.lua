@@ -388,13 +388,23 @@ function Options:TrackingsFor(class, race)
 end
 
 ---The trackings that are off. Only trackings in the minimap's tracking list count, so one the character lacks is never
----missing; one tied to a form counts only in that form.
+---missing; one tied to a form counts only in that form. Where only one tracking can be on at a time, none is missing
+---while any is on.
 ---@param tracked table<number, boolean> each tracking spell in the minimap's list, and whether it is on
 ---@param form number? the character's shapeshift form ID
 ---@param remind fun(key: string): boolean whether Tracking reminds about a tracking
+---@param exclusive boolean? only one tracking can be on at a time
 ---@return string[] labels the missing trackings' labels, in list order
-function Options:MissingTrackings(tracked, form, remind)
+function Options:MissingTrackings(tracked, form, remind, exclusive)
 	local labels = {}
+
+	if exclusive then
+		for _, on in pairs(tracked) do
+			if on then
+				return labels
+			end
+		end
+	end
 
 	for _, tracking in ipairs(self.TRACKINGS) do
 		local listed, on = false, false
