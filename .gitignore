@@ -26,6 +26,8 @@ desktop.ini
 # ---------------------------------------------------------------------------
 /AeonUI/Libs/*
 !/AeonUI/Libs/embeds.xml
+/AeonUI_UnitFrames/Libs/*
+!/AeonUI_UnitFrames/Libs/embeds.xml
 
 # ---------------------------------------------------------------------------
 # AI assistant files — never published to GitHub

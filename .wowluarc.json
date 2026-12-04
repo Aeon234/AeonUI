@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/TradeSkillMaster/wowlua-ls/main/editors/vscode/wowluarc.schema.json",
 
-  "library": ["AeonUI/Libs/"],
-  "ignore": ["Archive/"],
+  "library": ["AeonUI/Libs/", "AeonUI_UnitFrames/Libs/"],
+  "ignore": [],
   "flavors": ["retail"],
 
   "globals": {
