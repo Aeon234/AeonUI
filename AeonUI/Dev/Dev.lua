@@ -2,6 +2,7 @@ local AUI = select(2, ...)
 
 ---@class AUIDev
 ---@field commands table<string, fun(rest: string)> self-tests by name, each added by the file it tests
+---@field eventsOwner AUIEventOwner? the owner `events` registers through, created on first use
 local Dev = { commands = {} }
 AUI.Dev = Dev
 
@@ -32,4 +33,28 @@ function Dev:Command(message)
 
 	table.sort(names)
 	AUI:Print("dev commands: %s", #names > 0 and table.concat(names, ", ") or "none yet")
+end
+
+---@param event string
+---@param unit string?
+local function PrintEvent(_, event, unit)
+	AUI:Print("%s %s", event, unit or "")
+end
+
+---`events` listens to target changes and to the player's health; `events off` releases both. Running `events` twice
+---without `off` raises the duplicate-registration error.
+---@param rest string
+Dev.commands.events = function(rest)
+	Dev.eventsOwner = Dev.eventsOwner or AUI.Events:Owner(Dev)
+
+	if rest:lower() == "off" then
+		Dev.eventsOwner:Release()
+		AUI:Print("events released")
+
+		return
+	end
+
+	Dev.eventsOwner:On("PLAYER_TARGET_CHANGED", PrintEvent)
+	Dev.eventsOwner:OnUnit("UNIT_HEALTH", PrintEvent, "player")
+	AUI:Print("events on: PLAYER_TARGET_CHANGED, UNIT_HEALTH for player")
 end

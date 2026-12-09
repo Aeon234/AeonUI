@@ -1,0 +1,89 @@
+local AUI = select(2, ...)
+
+---@alias AUIEventHandler fun(target: any, event: string, ...: any)
+
+---@class AUIEvents
+local Events = {}
+AUI.Events = Events
+
+---Holds every event registration made on behalf of one target. The frame is created on the first registration.
+---@class AUIEventOwner
+---@field target any passed as the first argument to every handler
+---@field handlers table<string, AUIEventHandler> one handler per event
+---@field frame Frame?
+local Owner = {}
+local OwnerMeta = { __index = Owner }
+
+---Creates an owner for `target`. Creates no frame.
+---@param target any
+---@return AUIEventOwner
+function Events:Owner(target)
+	return setmetatable({ target = target, handlers = {} }, OwnerMeta)
+end
+
+---Returns the owner's frame, created with its event script on first use.
+---@param owner AUIEventOwner
+---@return Frame
+local function GetFrame(owner)
+	local frame = owner.frame
+
+	if not frame then
+		local handlers, target = owner.handlers, owner.target
+
+		frame = CreateFrame("Frame")
+		frame:SetScript("OnEvent", function(_, event, ...)
+			handlers[event](target, event, ...)
+		end)
+		owner.frame = frame
+	end
+
+	return frame
+end
+
+---Raises an error, reported at the caller of `On` or `OnUnit`, when `event` already has a handler on the owner.
+---@param owner AUIEventOwner
+---@param event string
+local function CheckFree(owner, event)
+	if owner.handlers[event] then
+		error(("AeonUI: %s is already registered on this owner."):format(event), 3)
+	end
+end
+
+---Calls `method(target, event, ...)` whenever `event` fires.
+---@param event string
+---@param method AUIEventHandler
+function Owner:On(event, method)
+	CheckFree(self, event)
+	GetFrame(self):RegisterEvent(event)
+	self.handlers[event] = method
+end
+
+---Calls `method(target, event, unit, ...)` whenever `event` fires for one of the given units. The client filters the
+---units, so the handler does not re-check them.
+---@param event string
+---@param method AUIEventHandler
+---@param unit string
+---@param ... string further units; the client accepts four in all
+function Owner:OnUnit(event, method, unit, ...)
+	CheckFree(self, event)
+	GetFrame(self):RegisterUnitEvent(event, unit, ...)
+	self.handlers[event] = method
+end
+
+---Stops listening to `event`.
+---@param event string
+function Owner:Off(event)
+	if self.handlers[event] then
+		self.handlers[event] = nil
+		GetFrame(self):UnregisterEvent(event)
+	end
+end
+
+---Drops every registration this owner holds. The frame is kept for the next registration.
+function Owner:Release()
+	if self.frame then
+		self.frame:UnregisterAllEvents()
+	end
+
+	wipe(self.handlers)
+end
