@@ -8,6 +8,7 @@ local addonName = ...
 ---@field isForever boolean
 ---@field L AUILocale
 ---@field Events AUIEvents
+---@field Combat AUICombat
 ---@field Dev AUIDev? development self-tests, present only in an unpackaged copy
 local AUI = select(2, ...)
 

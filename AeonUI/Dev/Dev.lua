@@ -3,6 +3,7 @@ local AUI = select(2, ...)
 ---@class AUIDev
 ---@field commands table<string, fun(rest: string)> self-tests by name, each added by the file it tests
 ---@field eventsOwner AUIEventOwner? the owner `events` registers through, created on first use
+---@field combatOwner AUIEventOwner? the owner `combat` makes its requests through, created on first use
 local Dev = { commands = {} }
 AUI.Dev = Dev
 
@@ -57,4 +58,25 @@ Dev.commands.events = function(rest)
 	Dev.eventsOwner:On("PLAYER_TARGET_CHANGED", PrintEvent)
 	Dev.eventsOwner:OnUnit("UNIT_HEALTH", PrintEvent, "player")
 	AUI:Print("events on: PLAYER_TARGET_CHANGED, UNIT_HEALTH for player")
+end
+
+---@param value string
+local function PrintCombat(_, value)
+	AUI:Print("combat: %s (lockdown %s)", value, tostring(InCombatLockdown()))
+end
+
+---`combat <value>` prints the value at once out of combat. In combat it prints once, when combat ends, with the value
+---of the latest run. `combat off` releases the owner, which drops a value that waits.
+---@param rest string
+Dev.commands.combat = function(rest)
+	Dev.combatOwner = Dev.combatOwner or AUI.Events:Owner(Dev)
+
+	if rest:lower() == "off" then
+		Dev.combatOwner:Release()
+		AUI:Print("combat released")
+
+		return
+	end
+
+	Dev.combatOwner:AfterCombat(PrintCombat, rest)
 end
