@@ -32,7 +32,12 @@ local function GetFrame(owner)
 
 		frame = CreateFrame("Frame")
 		frame:SetScript("OnEvent", function(_, event, ...)
-			handlers[event](target, event, ...)
+			-- An owner released while an event is being delivered may still be called for it.
+			local handler = handlers[event]
+
+			if handler then
+				handler(target, event, ...)
+			end
 		end)
 		owner.frame = frame
 	end
