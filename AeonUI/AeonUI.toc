@@ -1,0 +1,16 @@
+## Interface: 120107, 16001
+## Title: |cff00a3e3Aeon|r|cfff2e6c8UI|r
+## Notes: UI suite for Retail and WoW: Forever.
+## Author: Aeon
+## Version: @project-version@
+
+## SavedVariables: AeonUIDB
+
+Libs\embeds.xml
+
+Locale\Locale.xml
+Core\Core.xml
+
+#@do-not-package@
+Dev\Dev.lua
+#@end-do-not-package@

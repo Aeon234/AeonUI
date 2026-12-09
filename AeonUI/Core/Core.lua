@@ -1,0 +1,65 @@
+---@type string
+local addonName = ...
+
+---@class AUI
+---@field version string
+---@field brand string the addon name in blue and parchment, as an escape-coded string
+---@field isRetail boolean
+---@field isForever boolean
+---@field L AUILocale
+---@field Dev AUIDev? development self-tests, present only in an unpackaged copy
+local AUI = select(2, ...)
+
+AeonUI = AUI
+
+local L = AUI.L
+
+AUI.version = C_AddOns.GetAddOnMetadata(addonName, "Version") or "dev"
+
+-- An unpackaged copy still carries the packager's placeholder.
+if AUI.version:find("@", 1, true) then
+	AUI.version = "dev"
+end
+
+AUI.brand = "|cff00a3e3Aeon|r|cfff2e6c8UI|r"
+
+-- WOW_PROJECT_CAMELOT is nil on Retail, where the project ID is a number, so the second test is false there.
+AUI.isRetail = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
+AUI.isForever = WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+
+local PREFIX = AUI.brand .. ": "
+
+---@param message string a format string
+---@param ... any
+function AUI:Print(message, ...)
+	print(PREFIX .. message:format(...))
+end
+
+---Returns `value` unless it is a secret value, in which case returns `fallback`.
+---@generic T
+---@param value T
+---@param fallback T?
+---@return T? value the value itself when it can be read, otherwise the fallback
+function AUI:Readable(value, fallback)
+	if issecretvalue(value) then
+		return fallback
+	end
+
+	return value
+end
+
+SLASH_AEONUI1 = "/aui"
+
+SlashCmdList.AEONUI = function(message)
+	local command, rest = message:match("^(%S*)%s*(.*)$")
+
+	if command:lower() == "dev" and AUI.Dev then
+		AUI.Dev:Command(rest)
+
+		return
+	end
+
+	local client = AUI.isRetail and L["Retail"] or AUI.isForever and L["Forever"] or UNKNOWN
+
+	AUI:Print(L["Version %s on %s."], AUI.version, client)
+end
