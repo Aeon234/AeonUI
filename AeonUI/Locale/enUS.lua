@@ -15,3 +15,14 @@ AUI.L = L
 L["Version %s on %s."] = "Version %s on %s."
 L["Retail"] = "Retail"
 L["Forever"] = "Forever"
+
+-- Why a setting refuses a value (DB)
+L["Must be true or false."] = "Must be true or false."
+L["Must be a number."] = "Must be a number."
+L["Must be at least %s."] = "Must be at least %s."
+L["Must be at most %s."] = "Must be at most %s."
+L["Must be one of: %s."] = "Must be one of: %s."
+L["Must be text."] = "Must be text."
+L["Must be at most %d characters."] = "Must be at most %d characters."
+L["Must be a color."] = "Must be a color."
+L["Must be a position."] = "Must be a position."

@@ -10,6 +10,7 @@ Libs\embeds.xml
 
 Locale\Locale.xml
 Core\Core.xml
+DB\DB.xml
 
 #@do-not-package@
 Dev\Dev.lua

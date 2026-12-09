@@ -80,3 +80,100 @@ Dev.commands.combat = function(rest)
 
 	Dev.combatOwner:AfterCombat(PrintCombat, rest)
 end
+
+-- The test group: one setting of each kind, two of them in a subgroup.
+local settings = AUI.Store:Declare("dev", {
+	enabled = { kind = "boolean", default = true },
+	width = { kind = "number", default = 369, min = 100, max = 800 },
+	anchor = { kind = "choice", default = "LEFT", values = { "LEFT", "CENTER", "RIGHT" } },
+	text = {
+		name = { kind = "string", default = "Test", maxLength = 16 },
+		color = { kind = "color", default = { 1, 1, 1 } },
+	},
+	position = { kind = "position", default = { "CENTER", "CENTER", 0, 0 } },
+})
+
+---Formats a value for chat, a table with its keys in order.
+---@param value any
+---@return string
+local function Show(value)
+	if type(value) ~= "table" then
+		return tostring(value)
+	end
+
+	local keys, parts = {}, {}
+
+	for key in pairs(value) do
+		keys[#keys + 1] = key
+	end
+
+	table.sort(keys, function(a, b)
+		return tostring(a) < tostring(b)
+	end)
+
+	for index, key in ipairs(keys) do
+		parts[index] = ("%s = %s"):format(tostring(key), Show(value[key]))
+	end
+
+	return "{" .. table.concat(parts, ", ") .. "}"
+end
+
+---Reads a typed value: `true`, `false`, a number, a comma list of those, otherwise the text itself.
+---@param text string
+---@return any
+local function ParseValue(text)
+	if text:find(",", 1, true) then
+		local list = {}
+
+		for part in text:gmatch("[^,%s]+") do
+			list[#list + 1] = ParseValue(part)
+		end
+
+		return list
+	elseif text == "true" then
+		return true
+	elseif text == "false" then
+		return false
+	end
+
+	return tonumber(text) or text
+end
+
+---`db` prints the active profile's name, whether a bad root is kept, the test group as resolved and what the
+---profile has saved.
+Dev.commands.db = function()
+	local store = AUI.Store
+
+	AUI:Print("db: profile %s, bad %s", store.profile, type(store.root.bad))
+	AUI:Print("resolved: %s", Show(AUI.db.dev))
+	AUI:Print("saved: %s", Show(store.root.profiles[store.profile]))
+end
+
+---`set <path> <value>` writes one setting of the test group, for example `set width 400` or `set text.color 1,0,0`,
+---then prints what `db` prints. A refused value prints the reason.
+---@param rest string
+Dev.commands.set = function(rest)
+	local path, text = rest:match("^(%S+)%s+(.+)$")
+	---@type any
+	local setting = settings
+
+	for key in (path or ""):gmatch("[^.]+") do
+		setting = type(setting) == "table" and setting[key] or nil
+	end
+
+	if not path or type(setting) ~= "table" or not setting.path then
+		AUI:Print("set: usage is set <path> <value>, for example set width 400 or set text.color 1,0,0")
+
+		return
+	end
+
+	local ok, reason = AUI.Store:Set(setting, ParseValue(text))
+
+	if not ok then
+		AUI:Print("set refused: %s", reason)
+
+		return
+	end
+
+	Dev.commands.db("")
+end
