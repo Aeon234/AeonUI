@@ -14,14 +14,6 @@ externals:
 
 move-folders:
   AeonUI/AeonUI: AeonUI
-  AeonUI/AeonUI_Options: AeonUI_Options
-  AeonUI/AeonUI_UnitFrames: AeonUI_UnitFrames
-  AeonUI/AeonUI_Maps: AeonUI_Maps
-  AeonUI/AeonUI_MapData: AeonUI_MapData
-  AeonUI/AeonUI_Tooltip: AeonUI_Tooltip
-  AeonUI/AeonUI_QoL: AeonUI_QoL
-  AeonUI/AeonUI_TravelersLog: AeonUI_TravelersLog
-  AeonUI/AeonUI_Character: AeonUI_Character
 
 ignore:
   - .pkgmeta
