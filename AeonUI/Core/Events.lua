@@ -87,7 +87,7 @@ end
 ---Calls `method(target, value)` at once, or when combat ends if the client is in combat lockdown. A later request
 ---for the same method replaces the value that waits.
 ---@param method AUICombatMethod
----@param value any
+---@param value any?
 function Owner:AfterCombat(method, value)
 	AUI.Combat:Queue(self, method, value)
 end

@@ -5,8 +5,15 @@ local AUI = select(2, ...)
 ---@field eventsOwner AUIEventOwner? the owner `events` registers through, created on first use
 ---@field combatOwner AUIEventOwner? the owner `combat` makes its requests through, created on first use
 ---@field late AUIFeature? the feature `feature late` registers after login
+---@field loginLockdown boolean? what `InCombatLockdown()` read at `PLAYER_LOGIN`
+---@field scaleOwner AUIEventOwner? the owner `scale watch` listens through, created on first use
 local Dev = { commands = {} }
 AUI.Dev = Dev
+
+-- Read for `scale`: whether a login or reload in combat starts in combat lockdown.
+AUI.Events:Owner(Dev):On("PLAYER_LOGIN", function()
+	Dev.loginLockdown = InCombatLockdown()
+end)
 
 ---Runs the named self-test, or lists the names when there is no such test. The client build is printed first, so a
 ---pasted result carries it.
@@ -294,6 +301,25 @@ Dev.commands.profile = function(rest)
 	AUI:Print("chars entry: %s", Show(store.root.chars[store.guid]))
 end
 
+---@param owner AUIEventOwner
+---@return string events the events the owner holds, in order, or `none`
+---@return integer pending how many of its requests wait for combat to end
+local function OwnerState(owner)
+	local events, pending = {}, 0
+
+	for event in pairs(owner.handlers) do
+		events[#events + 1] = event
+	end
+
+	table.sort(events)
+
+	for _ in pairs(AUI.Combat.pending[owner] or {}) do
+		pending = pending + 1
+	end
+
+	return #events > 0 and table.concat(events, ", ") or "none", pending
+end
+
 ---Formats what the registry holds for one feature: its state, how often `Enable` ran, the events its owner holds
 ---and how many of its requests wait for combat to end.
 ---@param feature AUIFeature
@@ -303,25 +329,9 @@ local function FeatureLine(feature)
 		or feature.running and "on"
 		or feature.db.enabled and feature.unavailable and "unavailable"
 		or "off"
-	local events, pending = {}, 0
+	local events, pending = OwnerState(feature.owner)
 
-	for event in pairs(feature.owner.handlers) do
-		events[#events + 1] = event
-	end
-
-	table.sort(events)
-
-	for _ in pairs(AUI.Combat.pending[feature.owner] or {}) do
-		pending = pending + 1
-	end
-
-	return ("%s: %s, enables %d, events %s, pending %d"):format(
-		feature.id,
-		state,
-		feature.enables,
-		#events > 0 and table.concat(events, ", ") or "none",
-		pending
-	)
+	return ("%s: %s, enables %d, events %s, pending %d"):format(feature.id, state, feature.enables, events, pending)
 end
 
 ---`feature on` and `feature off` write the test feature's `enabled` setting, as a settings row would; `feature`
@@ -375,4 +385,72 @@ Dev.commands.zero = function()
 	table.sort(frames)
 	AUI:Print("frames named AeonUI*: %s", #frames > 0 and table.concat(frames, ", ") or "none")
 	AUI:Print("scanned %d globals in %.1f ms", count, debugprofilestop() - start)
+end
+
+---Prints one line for a scale or display event. The scale service was registered first, so the scale read here is
+---the one it left.
+---@param event string
+local function PrintScaleEvent(_, event)
+	AUI:Print("scale: %s, UIParent %.4f", event, UIParent:GetScale())
+end
+
+---`scale` prints the scale `UIParent` is kept at and has, its size in units, the screen in pixels, the game's two
+---scale console variables, combat lockdown now and as read at login, whether `UIParent` is protected, and what the
+---scale service's owner holds. `scale <number>` first sets that scale on `UIParent` directly, in or out of combat;
+---`scale apply` first asks the service to apply its own. `scale watch` prints a line per scale or display event
+---until `scale watch off`.
+---@param rest string
+Dev.commands.scale = function(rest)
+	local scale = AUI.Scale
+	local word = rest:lower()
+	local number = tonumber(word)
+
+	if number and number > 0 then
+		UIParent:SetScale(number)
+	elseif word == "apply" then
+		scale:Apply()
+	elseif word == "watch" or word == "watch off" then
+		Dev.scaleOwner = Dev.scaleOwner or AUI.Events:Owner(Dev)
+		Dev.scaleOwner:Release()
+
+		if word == "watch" then
+			Dev.scaleOwner:On("UI_SCALE_CHANGED", PrintScaleEvent)
+			Dev.scaleOwner:On("DISPLAY_SIZE_CHANGED", PrintScaleEvent)
+		end
+
+		AUI:Print("scale: watch %s", word == "watch" and "on" or "off")
+
+		return
+	end
+
+	local width, height = GetPhysicalScreenSize()
+	local protected, explicit = UIParent:IsProtected()
+	local events, pending = OwnerState(scale.owner)
+
+	AUI:Print(
+		"scale: target %.4f, UIParent %.4f, effective %.4f",
+		scale.value,
+		UIParent:GetScale(),
+		UIParent:GetEffectiveScale()
+	)
+	AUI:Print(
+		"UIParent: %.2f x %.2f units; screen %d x %d pixels",
+		UIParent:GetWidth(),
+		UIParent:GetHeight(),
+		width,
+		height
+	)
+	AUI:Print(
+		"cvars: useUiScale %s, uiScale %s",
+		tostring(C_CVar.GetCVar("useUiScale")),
+		tostring(C_CVar.GetCVar("uiScale"))
+	)
+	AUI:Print(
+		"lockdown: now %s, at login %s; UIParent protected %s, explicitly %s",
+		tostring(InCombatLockdown()),
+		tostring(Dev.loginLockdown),
+		tostring(protected),
+		tostring(explicit)
+	)
+	AUI:Print("owner: events %s, pending %d", events, pending)
 end

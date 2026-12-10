@@ -24,6 +24,7 @@ function Bootstrap:OnLogin()
 		AUI:Print(L["Saved settings could not be used and were set aside. AeonUI is using default settings."])
 	end
 
+	AUI.Scale:Start()
 	AUI.Features:Start()
 end
 
