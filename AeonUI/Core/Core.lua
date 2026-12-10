@@ -9,6 +9,7 @@ local addonName = ...
 ---@field L AUILocale
 ---@field Events AUIEvents
 ---@field Combat AUICombat
+---@field Features AUIFeatures
 ---@field Schema AUISchema
 ---@field Store AUIStore
 ---@field db table<string, table> the resolved settings of every declared group, by group id

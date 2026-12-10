@@ -13,6 +13,7 @@ local L = AUI.L
 ---@field max number? the highest number accepted
 ---@field values string[]? a choice's values, in display order
 ---@field maxLength integer? the longest string accepted
+---@field apply string? the feature method that applies this setting; the feature's `Apply` when absent
 ---@field path string[] the keys from the group id down to this setting, set when the tree is declared
 
 ---The pure functions over declarations: the kind checks, the resolved table and the sparse saved write. Plain Lua,

@@ -4,9 +4,18 @@
 local FILES = { "AeonUI/Locale/enUS.lua", "AeonUI/DB/Schema.lua", "AeonUI/DB/Store.lua" }
 local GUID, OTHER_GUID = "Player-1-00000001", "Player-1-00000002"
 
----Loads the files into a new addon table, as the client does after a reload.
+---Loads the files into a new addon table, as the client does after a reload. `AUI.Features` stands in for the
+---feature registry: it records each write and counts each pass the store asks for.
 local function Fresh()
-	local AUI = {}
+	local AUI = { Features = { changed = {}, passes = 0 } }
+
+	function AUI.Features:Changed(setting)
+		self.changed[#self.changed + 1] = setting
+	end
+
+	function AUI.Features:Refresh()
+		self.passes = self.passes + 1
+	end
 
 	for _, file in ipairs(FILES) do
 		assert(loadfile(file))("AeonUI", AUI)
@@ -110,6 +119,7 @@ Check("default color is a copy", db.text.color ~= S.text.color.default and Schem
 Check("write accepted", Store:Set(S.width, 400), true)
 Check("resolved after write", db.width, 400)
 Check("saved after write", root.profiles.Default.test.width, 400)
+Check("the registry is told of the write", #AUI.Features.changed == 1 and AUI.Features.changed[1], S.width)
 
 local ok, reason = Store:Set(S.width, 5000)
 
@@ -117,6 +127,7 @@ Check("write refused", ok, false)
 Check("refusal has a reason", reason, "Must be at most 800.")
 Check("resolved unchanged by a refusal", db.width, 400)
 Check("saved unchanged by a refusal", root.profiles.Default.test.width, 400)
+Check("the registry is not told of a refusal", #AUI.Features.changed, 1)
 
 -- A false value is a change like any other.
 Store:Set(S.enabled, false)
@@ -273,6 +284,7 @@ local pdb, ptext = P.db.test, P.db.test.text
 
 Check("starts on Default", P.Store.profile, "Default")
 Check("a login writes no entry", next(saved.chars), nil)
+Check("a login asks for no pass", P.Features.passes, 0)
 
 -- A name that is refused.
 for index, name in ipairs({ "", "   ", 5, false }) do
@@ -283,6 +295,7 @@ Check("a nil name is refused", P.Store:Create(nil), false)
 Check("the refusal has a reason", select(2, P.Store:Create("")), "A profile needs a name.")
 Check("a refusal makes no profile", saved.profiles[""], nil)
 Check("a refusal keeps the profile", P.Store.profile, "Default")
+Check("a refused name asks for no pass", P.Features.passes, 0)
 
 -- Create makes an empty profile and switches to it; the resolved tables are refilled, not replaced.
 Check("create", P.Store:Create("Two"), true)
@@ -293,6 +306,7 @@ Check("values follow the profile", pdb.width, 369)
 Check("nested values follow", ptext.name, "Test")
 Check("the group is the same table", P.db.test, pdb)
 Check("the subgroup is the same table", P.db.test.text, ptext)
+Check("create asks for one pass", P.Features.passes, 1)
 
 -- A write lands in the active profile only.
 P.Store:Set(SP.width, 700)
@@ -304,6 +318,7 @@ Check("switch back", P.Store:Switch("Default"), true)
 Check("values follow back", pdb.width, 500)
 Check("nested values follow back", ptext.name, "Def")
 Check("the entry names Default", saved.chars[GUID].profile, "Default")
+Check("switch asks for one pass", P.Features.passes, 2)
 
 local ok2, reason2 = P.Store:Switch("Nope")
 
@@ -312,11 +327,13 @@ Check("with a reason", reason2, 'There is no profile named "Nope".')
 Check("and is not made", saved.profiles.Nope, nil)
 Check("and the profile stays", P.Store.profile, "Default")
 Check("a nil name is refused by switch", P.Store:Switch(nil), false)
+Check("a refused switch asks for no pass", P.Features.passes, 2)
 
 -- Switching to the active profile resolves nothing: a value changed behind the store's back stays.
 pdb.width = 1
 Check("switch to the active profile", P.Store:Switch("Default"), true)
 Check("nothing was resolved", pdb.width, 1)
+Check("and no pass was asked for", P.Features.passes, 2)
 pdb.width = 500
 
 -- A name that has a profile, without a source, only switches.
@@ -346,6 +363,7 @@ Check("a missing source is refused", ok3, false)
 Check("with a reason", reason3, 'There is no profile named "Nope".')
 Check("and nothing is made", saved.profiles.Four, nil)
 Check("and the profile stays", P.Store.profile, "Three")
+Check("a refused source asks for no pass", P.Features.passes, 5)
 
 -- A source replaces a profile that already has the name, the active one included.
 Check("copy over an existing profile", P.Store:Create("Two", "Three"), true)
@@ -353,6 +371,7 @@ Check("the profile is replaced", saved.profiles.Two.test.width, 600)
 Check("and active", P.Store.profile, "Two")
 Check("copy over the active profile", P.Store:Create("Two", "Default"), true)
 Check("the resolved values follow", pdb.width, 500)
+Check("a copy over the active profile asks for a pass", P.Features.passes, 7)
 Check("a profile copied onto itself", P.Store:Create("Two", "Two"), true)
 Check("is unchanged", P.Schema:Equal(saved.profiles.Two, saved.profiles.Default), true)
 

@@ -23,6 +23,8 @@ function Bootstrap:OnLogin()
 	if setAside then
 		AUI:Print(L["Saved settings could not be used and were set aside. AeonUI is using default settings."])
 	end
+
+	AUI.Features:Start()
 end
 
 AUI.Events:Owner(Bootstrap):On("PLAYER_LOGIN", Bootstrap.OnLogin)

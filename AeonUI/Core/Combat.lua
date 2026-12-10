@@ -27,7 +27,8 @@ local function Forget(owner, values, method)
 end
 
 ---Runs what waited when combat ended. Every step starts `next` afresh, so a method run here may make a request or
----release any owner. The pass is bounded by the number of requests waiting when it starts.
+---release any owner. The pass is bounded by the number of requests waiting when it starts. Each method runs under a
+---protected call: an error goes to the client's error handler and the requests behind it still run.
 ---@param frame Frame
 local function Flush(frame)
 	local pending = Combat.pending
@@ -57,7 +58,7 @@ local function Flush(frame)
 			value = nil
 		end
 
-		method(owner.target, value)
+		xpcall(method, CallErrorHandler, owner.target, value)
 	end
 
 	if not next(pending) then

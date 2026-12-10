@@ -2,6 +2,7 @@ local AUI = select(2, ...)
 
 local L = AUI.L
 local Schema = AUI.Schema
+local Features = AUI.Features
 
 local DEFAULT = "Default"
 local SECTIONS = { "profiles", "chars", "global" }
@@ -35,7 +36,8 @@ local function ResolveAll(self)
 	end
 end
 
----Makes an existing profile the character's active one and resolves every declared group against it.
+---Makes an existing profile the character's active one, resolves every declared group against it and has the
+---feature registry follow.
 ---@param self AUIStore
 ---@param name string
 local function Activate(self, name)
@@ -50,6 +52,7 @@ local function Activate(self, name)
 	entry.profile = name
 	self.profile = name
 	ResolveAll(self)
+	Features:Refresh()
 end
 
 ---Declares a group of settings as a tree and stamps each setting with its path. The group's resolved table is
@@ -123,7 +126,8 @@ function Store:Load(saved, guid)
 end
 
 ---Writes one setting: the resolved table, and the active profile's saved change, which is cleared when the value
----equals the default. A refused value changes nothing.
+---equals the default. The feature registry then makes the one call that applies it. A refused value changes
+---nothing.
 ---@param setting AUISetting a setting of a declared tree
 ---@param value any
 ---@return boolean ok
@@ -145,6 +149,7 @@ function Store:Set(setting, value)
 
 	node[path[last]] = Schema:Copy(value)
 	Schema:Write(self.root.profiles[self.profile], setting, value)
+	Features:Changed(setting)
 
 	return true
 end

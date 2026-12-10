@@ -4,6 +4,7 @@ local AUI = select(2, ...)
 ---@field commands table<string, fun(rest: string)> self-tests by name, each added by the file it tests
 ---@field eventsOwner AUIEventOwner? the owner `events` registers through, created on first use
 ---@field combatOwner AUIEventOwner? the owner `combat` makes its requests through, created on first use
+---@field late AUIFeature? the feature `feature late` registers after login
 local Dev = { commands = {} }
 AUI.Dev = Dev
 
@@ -87,17 +88,91 @@ Dev.commands.combat = function(rest)
 	Dev.combatOwner:AfterCombat(PrintCombat, rest)
 end
 
--- The test group: one setting of each kind, two of them in a subgroup.
-local settings = AUI.Store:Declare("dev", {
-	enabled = { kind = "boolean", default = true },
-	width = { kind = "number", default = 369, min = 100, max = 800 },
+-- The test feature's settings: one of each kind, two of them in a subgroup, and `fail`, which names the method that
+-- raises an error.
+---@type table<string, any>
+local settings = {
+	enabled = { kind = "boolean", default = false },
+	width = { kind = "number", default = 369, min = 100, max = 800, apply = "Resize" },
 	anchor = { kind = "choice", default = "LEFT", values = { "LEFT", "CENTER", "RIGHT" } },
 	text = {
 		name = { kind = "string", default = "Test", maxLength = 16 },
 		color = { kind = "color", default = { 1, 1, 1 } },
 	},
 	position = { kind = "position", default = { "CENTER", "CENTER", 0, 0 } },
-})
+	fail = { kind = "choice", default = "none", values = { "none", "available", "enable", "disable", "apply" } },
+}
+
+---The test feature: a colored bar in the middle of the screen that prints a line per target change.
+---@class AUIDevFeature : AUIFeature
+---@field frame Frame! the root frame, created by the first `Enable`
+---@field fill Texture! the frame's color
+local Feature = AUI.Features:New("dev", settings)
+
+---Raises an error when the `fail` setting names `step`.
+---@param feature AUIFeature
+---@param step string
+local function FailAt(feature, step)
+	if feature.db.fail == step then
+		error(("dev: %s raises an error, as the fail setting asks"):format(step))
+	end
+end
+
+function Feature:Available()
+	FailAt(self, "available")
+
+	return true
+end
+
+function Feature:Enable()
+	local frame = self.frame
+
+	if not frame then
+		frame = CreateFrame("Frame", "AeonUIDevFrame", UIParent)
+		frame:SetPoint("CENTER")
+		frame:SetHeight(32)
+		self.fill = frame:CreateTexture()
+		self.fill:SetAllPoints()
+		self.frame = frame
+	end
+
+	frame:Show()
+	self.owner:On("PLAYER_TARGET_CHANGED", self.OnTarget)
+	FailAt(self, "enable")
+	AUI:Print("feature: Enable")
+end
+
+function Feature:Disable()
+	FailAt(self, "disable")
+	self.frame:Hide()
+	AUI:Print("feature: Disable")
+end
+
+function Feature:Apply()
+	FailAt(self, "apply")
+
+	local color = self.db.text.color
+
+	self.fill:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
+	self:Resize()
+	AUI:Print("feature: Apply")
+end
+
+---Sets the width through the combat queue, as a protected frame's feature would.
+function Feature:Resize()
+	self.owner:AfterCombat(self.SetWidth, self.db.width)
+end
+
+---@param width number
+function Feature:SetWidth(width)
+	self.frame:SetWidth(width)
+	AUI:Print("feature: width %d (lockdown %s)", width, tostring(InCombatLockdown()))
+end
+
+---@param event string
+function Feature:OnTarget(event)
+	AUI:Print("feature: %s", event)
+end
 
 ---Formats a value for chat, a table with its keys in order.
 ---@param value any
@@ -217,4 +292,87 @@ Dev.commands.profile = function(rest)
 	table.sort(names)
 	AUI:Print("profiles: %s", table.concat(names, ", "))
 	AUI:Print("chars entry: %s", Show(store.root.chars[store.guid]))
+end
+
+---Formats what the registry holds for one feature: its state, how often `Enable` ran, the events its owner holds
+---and how many of its requests wait for combat to end.
+---@param feature AUIFeature
+---@return string
+local function FeatureLine(feature)
+	local state = feature.failed and "failed"
+		or feature.running and "on"
+		or feature.db.enabled and feature.unavailable and "unavailable"
+		or "off"
+	local events, pending = {}, 0
+
+	for event in pairs(feature.owner.handlers) do
+		events[#events + 1] = event
+	end
+
+	table.sort(events)
+
+	for _ in pairs(AUI.Combat.pending[feature.owner] or {}) do
+		pending = pending + 1
+	end
+
+	return ("%s: %s, enables %d, events %s, pending %d"):format(
+		feature.id,
+		state,
+		feature.enables,
+		#events > 0 and table.concat(events, ", ") or "none",
+		pending
+	)
+end
+
+---`feature on` and `feature off` write the test feature's `enabled` setting, as a settings row would; `feature`
+---alone changes nothing. Each then prints the feature's line of `zero`. `feature late` registers a second feature
+---after login, starts it and prints its line. To make a method fail, write the `fail` setting: `set fail enable`.
+---@param rest string
+Dev.commands.feature = function(rest)
+	local word = rest:lower()
+
+	if word == "late" then
+		if not Dev.late then
+			local late = AUI.Features:New("devlate", { enabled = { kind = "boolean", default = true } })
+
+			function late:Enable()
+				AUI:Print("late: Enable, enabled %s", tostring(self.db.enabled))
+			end
+
+			Dev.late = late
+			AUI.Features:Start()
+		end
+
+		AUI:Print("%s", FeatureLine(Dev.late))
+
+		return
+	elseif word == "on" or word == "off" then
+		AUI.Store:Set(settings.enabled, word == "on")
+	end
+
+	AUI:Print("%s", FeatureLine(Feature))
+end
+
+---`zero` prints a line per registered feature, then every global whose name starts with `AeonUI` and holds a
+---frame, shown or hidden, and what the walk over the globals cost. A feature that is off has no events, nothing
+---pending and no frame shown.
+Dev.commands.zero = function()
+	for _, feature in ipairs(AUI.Features.list) do
+		AUI:Print("%s", FeatureLine(feature))
+	end
+
+	local start = debugprofilestop()
+	local count, frames = 0, {}
+
+	for name, value in pairs(_G) do
+		count = count + 1
+
+		if type(name) == "string" and name:sub(1, 6) == "AeonUI" and C_Widget.IsFrameWidget(value) then
+			frames[#frames + 1] = ("%s %s"):format(name, value:IsShown() and "shown" or "hidden")
+		end
+	end
+
+	table.sort(frames)
+	AUI:Print("frames named AeonUI*: %s", #frames > 0 and table.concat(frames, ", ") or "none")
+	AUI:Print("scanned %d globals in %.1f ms", count, debugprofilestop() - start)
 end

@@ -19,6 +19,8 @@ L["Your character could not be identified, so AeonUI is off for this session."] 
 	"Your character could not be identified, so AeonUI is off for this session."
 L["Saved settings could not be used and were set aside. AeonUI is using default settings."] =
 	"Saved settings could not be used and were set aside. AeonUI is using default settings."
+L["The feature \"%s\" ran into an error and is off for this session."] =
+	"The feature \"%s\" ran into an error and is off for this session."
 
 -- Why a setting refuses a value (DB)
 L["Must be true or false."] = "Must be true or false."
