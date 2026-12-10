@@ -227,9 +227,10 @@ end
 ---with saved data. Saved keys the tree does not declare are ignored.
 ---@param tree table
 ---@param saved any the saved changes for this tree; anything but a table counts as none
+---@param resolved table? an earlier result for this tree to refill in place, subgroups included
 ---@return table resolved
-function Schema:Resolve(tree, saved)
-	local resolved = {}
+function Schema:Resolve(tree, saved, resolved)
+	resolved = resolved or {}
 
 	for key, node in pairs(tree) do
 		local value
@@ -239,7 +240,7 @@ function Schema:Resolve(tree, saved)
 		end
 
 		if type(node.kind) ~= "string" then
-			resolved[key] = self:Resolve(node, value)
+			resolved[key] = self:Resolve(node, value, resolved[key])
 		elseif value == nil or not self:Check(node, value) then
 			resolved[key] = self:Copy(node.default)
 		else

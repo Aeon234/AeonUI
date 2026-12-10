@@ -2,6 +2,7 @@
 --   lua.exe Tools/check_store.lua
 
 local FILES = { "AeonUI/Locale/enUS.lua", "AeonUI/DB/Schema.lua", "AeonUI/DB/Store.lua" }
+local GUID, OTHER_GUID = "Player-1-00000001", "Player-1-00000002"
 
 ---Loads the files into a new addon table, as the client does after a reload.
 local function Fresh()
@@ -94,7 +95,7 @@ Check("extra key on the left", Schema:Equal({ 1, 2 }, { 1 }), false)
 Check("table against scalar", Schema:Equal({}, 1), false)
 
 -- A first login: no saved root.
-local root = Store:Load(nil)
+local root = Store:Load(nil, GUID)
 local db = AUI.db.test
 
 Check("new root version", root.version, 1)
@@ -136,7 +137,7 @@ Check("resolved and saved colors are separate", db.text.color ~= root.profiles.D
 local AUI2 = Fresh()
 local S2 = AUI2.Store:Declare("test", Tree())
 
-Check("root is reused", AUI2.Store:Load(root), root)
+Check("root is reused", AUI2.Store:Load(root, GUID), root)
 Check("number survives", AUI2.db.test.width, 400)
 Check("false survives", AUI2.db.test.enabled, false)
 Check("nested string survives", AUI2.db.test.text.name, "Two")
@@ -165,7 +166,7 @@ root.profiles.Two = { test = { width = 700 } }
 local AUI3 = Fresh()
 local S3 = AUI3.Store:Declare("test", Tree())
 
-AUI3.Store:Load(root)
+AUI3.Store:Load(root, GUID)
 Check("declared key resolves", AUI3.db.test.width, 500)
 Check("undeclared key is not resolved", AUI3.db.test.gone, nil)
 AUI3.Store:Set(S3.width, 369)
@@ -179,7 +180,7 @@ root.profiles.Default.test = { width = 5000, enabled = "yes", text = "broken", a
 local AUI4 = Fresh()
 local S4 = AUI4.Store:Declare("test", Tree())
 
-AUI4.Store:Load(root)
+AUI4.Store:Load(root, GUID)
 Check("bad number resolves to the default", AUI4.db.test.width, 369)
 Check("bad boolean resolves to the default", AUI4.db.test.enabled, true)
 Check("bad choice resolves to the default", AUI4.db.test.anchor, "LEFT")
@@ -194,29 +195,219 @@ local AUI5 = Fresh()
 
 AUI5.Store:Declare("test", Tree())
 
-local replaced = AUI5.Store:Load(old)
+local replaced = AUI5.Store:Load(old, GUID)
 
 Check("old root is replaced", replaced ~= old, true)
 Check("old root is kept", replaced.bad, old)
 Check("old root is untouched", old.version == nil and old.profiles == nil and old.schemaVersion == 1, true)
 Check("defaults load", AUI5.db.test.width, 369)
-Check("a string root is kept", Fresh().Store:Load("text").bad, "text")
-Check("a newer version is kept", Fresh().Store:Load({ version = 2 }).bad.version, 2)
+Check("a string root is kept", Fresh().Store:Load("text", GUID).bad, "text")
+Check("a newer version is kept", Fresh().Store:Load({ version = 2 }, GUID).bad.version, 2)
 
 -- The Default profile always exists.
 local emptied = { version = 1, profiles = {}, chars = {}, global = {} }
 local AUI6 = Fresh()
 local S6 = AUI6.Store:Declare("test", Tree())
 
-Check("valid root is kept", AUI6.Store:Load(emptied), emptied)
+Check("valid root is kept", AUI6.Store:Load(emptied, GUID), emptied)
 Check("Default is made when every profile is gone", type(emptied.profiles.Default), "table")
 Check("no bad data from a valid root", emptied.bad, nil)
 Check("a write lands in it", AUI6.Store:Set(S6.width, 200) and emptied.profiles.Default.test.width, 200)
-Check("Default that is not a table is replaced", type(Fresh().Store:Load({ version = 1, profiles = { Default = 5 } }).profiles.Default), "table")
-Check("profiles that is not a table is replaced", type(Fresh().Store:Load({ version = 1, profiles = 5 }).profiles.Default), "table")
+Check("Default that is not a table is replaced", type(Fresh().Store:Load({ version = 1, profiles = { Default = 5 } }, GUID).profiles.Default), "table")
+Check("profiles that is not a table is replaced", type(Fresh().Store:Load({ version = 1, profiles = 5 }, GUID).profiles.Default), "table")
 
 -- A group declared after the load resolves at once.
 AUI6.Store:Declare("late", { size = { kind = "number", default = 7 } })
 Check("late group resolves", AUI6.db.late.size, 7)
+
+-- Whether a load set something aside.
+Check("nothing saved sets nothing aside", select(2, Fresh().Store:Load(nil, GUID)), false)
+Check("a version 1 root sets nothing aside", select(2, Fresh().Store:Load({ version = 1 }, GUID)), false)
+Check("an old root is set aside", select(2, Fresh().Store:Load({ schemaVersion = 1 }, GUID)), true)
+Check("a string root is set aside", select(2, Fresh().Store:Load("text", GUID)), true)
+Check("a false root is set aside", select(2, Fresh().Store:Load(false, GUID)), true)
+
+-- A second bad root carries the first inside it.
+local first = { schemaVersion = 1 }
+local second = Fresh().Store:Load(first, GUID)
+
+second.version = 2
+
+local third = Fresh().Store:Load(second, GUID)
+
+Check("the second bad root is kept", third.bad, second)
+Check("with the first inside it", third.bad.bad, first)
+
+-- Damaged pieces of a version 1 root are repaired, and the root stays.
+local damaged = {
+	version = 1,
+	profiles = { Default = { test = { width = 500 } }, Two = "text", Three = 5 },
+	chars = "text",
+	global = 7,
+}
+local AUI7 = Fresh()
+
+AUI7.Store:Declare("test", Tree())
+
+local kept, aside = AUI7.Store:Load(damaged, GUID)
+
+Check("a damaged root is kept", kept, damaged)
+Check("and nothing is set aside", aside, false)
+Check("a profile that is a string is dropped", damaged.profiles.Two, nil)
+Check("a profile that is a number is dropped", damaged.profiles.Three, nil)
+Check("a good profile beside them resolves", AUI7.db.test.width, 500)
+Check("chars that is not a table is replaced", type(damaged.chars), "table")
+Check("global that is not a table is replaced", type(damaged.global), "table")
+
+-- Profiles. A character with no entry is on Default, and a login writes none.
+local saved = {
+	version = 1,
+	profiles = { Default = { test = { width = 500, text = { name = "Def" } }, other = { size = 3 } } },
+}
+local P = Fresh()
+local SP = P.Store:Declare("test", Tree())
+
+P.Store:Load(saved, GUID)
+
+local pdb, ptext = P.db.test, P.db.test.text
+
+Check("starts on Default", P.Store.profile, "Default")
+Check("a login writes no entry", next(saved.chars), nil)
+
+-- A name that is refused.
+for index, name in ipairs({ "", "   ", 5, false }) do
+	Check(("refused name %d"):format(index), P.Store:Create(name), false)
+end
+
+Check("a nil name is refused", P.Store:Create(nil), false)
+Check("the refusal has a reason", select(2, P.Store:Create("")), "A profile needs a name.")
+Check("a refusal makes no profile", saved.profiles[""], nil)
+Check("a refusal keeps the profile", P.Store.profile, "Default")
+
+-- Create makes an empty profile and switches to it; the resolved tables are refilled, not replaced.
+Check("create", P.Store:Create("Two"), true)
+Check("the new profile is active", P.Store.profile, "Two")
+Check("the entry names it", saved.chars[GUID].profile, "Two")
+Check("it starts empty", next(saved.profiles.Two), nil)
+Check("values follow the profile", pdb.width, 369)
+Check("nested values follow", ptext.name, "Test")
+Check("the group is the same table", P.db.test, pdb)
+Check("the subgroup is the same table", P.db.test.text, ptext)
+
+-- A write lands in the active profile only.
+P.Store:Set(SP.width, 700)
+Check("written to the active profile", saved.profiles.Two.test.width, 700)
+Check("the other profile is untouched", saved.profiles.Default.test.width, 500)
+
+-- Switch.
+Check("switch back", P.Store:Switch("Default"), true)
+Check("values follow back", pdb.width, 500)
+Check("nested values follow back", ptext.name, "Def")
+Check("the entry names Default", saved.chars[GUID].profile, "Default")
+
+local ok2, reason2 = P.Store:Switch("Nope")
+
+Check("a missing profile is refused", ok2, false)
+Check("with a reason", reason2, 'There is no profile named "Nope".')
+Check("and is not made", saved.profiles.Nope, nil)
+Check("and the profile stays", P.Store.profile, "Default")
+Check("a nil name is refused by switch", P.Store:Switch(nil), false)
+
+-- Switching to the active profile resolves nothing: a value changed behind the store's back stays.
+pdb.width = 1
+Check("switch to the active profile", P.Store:Switch("Default"), true)
+Check("nothing was resolved", pdb.width, 1)
+pdb.width = 500
+
+-- A name that has a profile, without a source, only switches.
+Check("create with an existing name", P.Store:Create("Two"), true)
+Check("the profile keeps its changes", saved.profiles.Two.test.width, 700)
+Check("and is active", pdb.width, 700)
+
+-- Names that differ by case are different profiles.
+Check("create with another case", P.Store:Create("two"), true)
+Check("is a profile of its own", saved.profiles.two ~= saved.profiles.Two and next(saved.profiles.two), nil)
+Check("with defaults", pdb.width, 369)
+
+-- With a source the profile is a copy of it at every depth, groups of unloaded addons included.
+Check("create from a source", P.Store:Create("Three", "Default"), true)
+Check("the copy is active", P.Store.profile, "Three")
+Check("the copy resolves", pdb.width, 500)
+Check("the copy equals the source", P.Schema:Equal(saved.profiles.Three, saved.profiles.Default), true)
+Check("the copy is another table", saved.profiles.Three ~= saved.profiles.Default, true)
+Check("at every depth", saved.profiles.Three.test.text ~= saved.profiles.Default.test.text, true)
+Check("an undeclared group is copied", saved.profiles.Three.other.size, 3)
+P.Store:Set(SP.width, 600)
+Check("a write to the copy leaves the source", saved.profiles.Default.test.width, 500)
+
+local ok3, reason3 = P.Store:Create("Four", "Nope")
+
+Check("a missing source is refused", ok3, false)
+Check("with a reason", reason3, 'There is no profile named "Nope".')
+Check("and nothing is made", saved.profiles.Four, nil)
+Check("and the profile stays", P.Store.profile, "Three")
+
+-- A source replaces a profile that already has the name, the active one included.
+Check("copy over an existing profile", P.Store:Create("Two", "Three"), true)
+Check("the profile is replaced", saved.profiles.Two.test.width, 600)
+Check("and active", P.Store.profile, "Two")
+Check("copy over the active profile", P.Store:Create("Two", "Default"), true)
+Check("the resolved values follow", pdb.width, 500)
+Check("a profile copied onto itself", P.Store:Create("Two", "Two"), true)
+Check("is unchanged", P.Schema:Equal(saved.profiles.Two, saved.profiles.Default), true)
+
+-- A reload: the character's profile is read back; another character is on Default and gets no entry.
+P.Store:Set(SP.width, 650)
+saved.profiles.Two.late = { size = 9 }
+
+local P2 = Fresh()
+
+P2.Store:Declare("test", Tree())
+Check("no bad data from this root", select(2, P2.Store:Load(saved, GUID)), false)
+Check("the profile survives", P2.Store.profile, "Two")
+Check("its values resolve", P2.db.test.width, 650)
+P2.Store:Declare("late", { size = { kind = "number", default = 7 } })
+Check("a late group resolves against the active profile", P2.db.late.size, 9)
+
+local P3 = Fresh()
+
+P3.Store:Declare("test", Tree())
+P3.Store:Load(saved, OTHER_GUID)
+Check("another character is on Default", P3.Store.profile, "Default")
+Check("with Default's values", P3.db.test.width, 500)
+Check("and no entry", saved.chars[OTHER_GUID], nil)
+
+-- An entry that names a profile that is gone: Default, and the name is cleared.
+saved.chars[GUID].profile = "Gone"
+
+local P4 = Fresh()
+
+P4.Store:Declare("test", Tree())
+Check("a missing profile sets nothing aside", select(2, P4.Store:Load(saved, GUID)), false)
+Check("falls back to Default", P4.Store.profile, "Default")
+Check("resolves Default", P4.db.test.width, 500)
+Check("the name is cleared", saved.chars[GUID].profile, nil)
+Check("the profile is not remade", saved.profiles.Gone, nil)
+
+-- The same for a name whose profile was not a table.
+saved.profiles.Broken = "text"
+saved.chars[GUID].profile = "Broken"
+
+local P5 = Fresh()
+
+P5.Store:Load(saved, GUID)
+Check("a profile that is not a table counts as gone", P5.Store.profile, "Default")
+Check("its name is cleared", saved.chars[GUID].profile, nil)
+
+-- An entry that is not a table counts as none, and a switch replaces it.
+saved.chars[GUID] = "Two"
+
+local P6 = Fresh()
+
+P6.Store:Load(saved, GUID)
+Check("an entry that is not a table is ignored", P6.Store.profile, "Default")
+Check("and left alone at login", saved.chars[GUID], "Two")
+Check("a switch from it", P6.Store:Switch("Two"), true)
+Check("replaces it", saved.chars[GUID].profile, "Two")
 
 print(("check_store: %d checks passed"):format(checks))

@@ -15,6 +15,10 @@ AUI.L = L
 L["Version %s on %s."] = "Version %s on %s."
 L["Retail"] = "Retail"
 L["Forever"] = "Forever"
+L["Your character could not be identified, so AeonUI is off for this session."] =
+	"Your character could not be identified, so AeonUI is off for this session."
+L["Saved settings could not be used and were set aside. AeonUI is using default settings."] =
+	"Saved settings could not be used and were set aside. AeonUI is using default settings."
 
 -- Why a setting refuses a value (DB)
 L["Must be true or false."] = "Must be true or false."
@@ -26,3 +30,7 @@ L["Must be text."] = "Must be text."
 L["Must be at most %d characters."] = "Must be at most %d characters."
 L["Must be a color."] = "Must be a color."
 L["Must be a position."] = "Must be a position."
+
+-- Why a profile is refused (DB)
+L["A profile needs a name."] = "A profile needs a name."
+L["There is no profile named \"%s\"."] = "There is no profile named \"%s\"."

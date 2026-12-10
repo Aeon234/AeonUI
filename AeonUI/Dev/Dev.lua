@@ -20,6 +20,12 @@ function Dev:Command(message)
 
 	AUI:Print("%s.%s, interface %d", version, build, interface)
 
+	if not AUI.Store.root then
+		AUI:Print("off for this session: the store is not loaded")
+
+		return
+	end
+
 	if command then
 		command(rest)
 
@@ -176,4 +182,39 @@ Dev.commands.set = function(rest)
 	end
 
 	Dev.commands.db("")
+end
+
+---`profile` lists the profiles, the active one marked, and the character's saved entry. `profile <name>` makes the
+---profile when it is missing and switches to it; `profile <name> from <source>` makes it a copy of the source first.
+---Both then print what `db` prints. A refused name prints the reason.
+---@param rest string
+Dev.commands.profile = function(rest)
+	local store = AUI.Store
+	local text = rest:match("^(.-)%s*$")
+	---@cast text -nil
+
+	if text ~= "" then
+		local name, source = text:match("^(.-)%s+from%s+(.+)$")
+		local ok, reason = store:Create(name or text, source)
+
+		if not ok then
+			AUI:Print("profile refused: %s", reason)
+
+			return
+		end
+
+		Dev.commands.db("")
+
+		return
+	end
+
+	local names = {}
+
+	for name in pairs(store.root.profiles) do
+		names[#names + 1] = name == store.profile and name .. " (active)" or name
+	end
+
+	table.sort(names)
+	AUI:Print("profiles: %s", table.concat(names, ", "))
+	AUI:Print("chars entry: %s", Show(store.root.chars[store.guid]))
 end

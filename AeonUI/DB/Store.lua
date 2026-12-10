@@ -1,13 +1,15 @@
 local AUI = select(2, ...)
 
+local L = AUI.L
 local Schema = AUI.Schema
 
 local DEFAULT = "Default"
+local SECTIONS = { "profiles", "chars", "global" }
 
 ---@class AUISavedRoot
 ---@field version integer
 ---@field profiles table<string, table> what each profile changes against the defaults, by profile name
----@field chars table<string, table> by player GUID
+---@field chars table<string, table> by player GUID; `profile` names the character's active profile
 ---@field global table account scope
 ---@field bad any a saved root that was not a table of this version, kept as it was
 
@@ -16,10 +18,39 @@ local DEFAULT = "Default"
 ---@field trees table<string, table> the declared groups, by id
 ---@field profile string the active profile's name
 ---@field root AUISavedRoot! the saved root, set by `Load`
+---@field guid string! the player's GUID, set by `Load`
 local Store = { trees = {}, profile = DEFAULT }
 AUI.Store = Store
 
 AUI.db = {}
+
+---Resolves every declared group against the active profile. A group that is already resolved is refilled in place,
+---so `AUI.db[id]` and its subgroups stay the same tables.
+---@param self AUIStore
+local function ResolveAll(self)
+	local changes = self.root.profiles[self.profile]
+
+	for id, tree in pairs(self.trees) do
+		AUI.db[id] = Schema:Resolve(tree, changes[id], AUI.db[id])
+	end
+end
+
+---Makes an existing profile the character's active one and resolves every declared group against it.
+---@param self AUIStore
+---@param name string
+local function Activate(self, name)
+	local chars = self.root.chars
+	local entry = chars[self.guid]
+
+	if type(entry) ~= "table" then
+		entry = {}
+		chars[self.guid] = entry
+	end
+
+	entry.profile = name
+	self.profile = name
+	ResolveAll(self)
+end
 
 ---Declares a group of settings as a tree and stamps each setting with its path. The group's resolved table is
 ---`AUI.db[id]`, built at login, or at once when the store has loaded.
@@ -41,35 +72,54 @@ function Store:Declare(id, tree)
 	return tree
 end
 
----Takes what the client loaded into the saved variable and resolves every declared group against the active
----profile. A value that is not a table of version 1 is kept under `bad` in a new root.
+---Takes what the client loaded into the saved variable and resolves every declared group against the character's
+---profile. A value that is not a table of version 1 is kept under `bad` in a new root. A character with no entry,
+---or whose entry names a profile that does not exist, is on the Default profile.
 ---@param saved any
+---@param guid string the player's GUID
 ---@return AUISavedRoot root the root to keep in the saved variable
-function Store:Load(saved)
+---@return boolean setAside whether `saved` held something that is now under `bad`
+function Store:Load(saved, guid)
 	local root = saved
+	local setAside = false
 
 	if type(root) ~= "table" or root.version ~= 1 then
 		root = { version = 1, profiles = {}, chars = {}, global = {}, bad = saved }
+		setAside = saved ~= nil
+	end
+
+	for _, section in ipairs(SECTIONS) do
+		if type(root[section]) ~= "table" then
+			root[section] = {}
+		end
+	end
+
+	local profiles = root.profiles
+
+	-- A profile is a table; anything else under a profile's name holds no settings.
+	for name, changes in pairs(profiles) do
+		if type(changes) ~= "table" then
+			profiles[name] = nil
+		end
 	end
 
 	-- The Default profile always exists, so there is always a profile to fall back on and to list.
-	if type(root.profiles) ~= "table" then
-		root.profiles = {}
-	end
+	profiles[DEFAULT] = profiles[DEFAULT] or {}
 
-	if type(root.profiles[DEFAULT]) ~= "table" then
-		root.profiles[DEFAULT] = {}
+	local entry = root.chars[guid]
+	local name = type(entry) == "table" and entry.profile or DEFAULT
+
+	if not profiles[name] then
+		entry.profile = nil
+		name = DEFAULT
 	end
 
 	self.root = root
+	self.guid = guid
+	self.profile = name
+	ResolveAll(self)
 
-	local changes = root.profiles[self.profile]
-
-	for id, tree in pairs(self.trees) do
-		AUI.db[id] = Schema:Resolve(tree, changes[id])
-	end
-
-	return root
+	return root, setAside
 end
 
 ---Writes one setting: the resolved table, and the active profile's saved change, which is cleared when the value
@@ -95,6 +145,54 @@ function Store:Set(setting, value)
 
 	node[path[last]] = Schema:Copy(value)
 	Schema:Write(self.root.profiles[self.profile], setting, value)
+
+	return true
+end
+
+---Switches the character to an existing profile and resolves every declared group against it. Switching to the
+---active profile does nothing.
+---@param name string
+---@return boolean ok
+---@return string? reason why the switch was refused
+function Store:Switch(name)
+	if not self.root.profiles[name] then
+		return false, L["There is no profile named \"%s\"."]:format(tostring(name))
+	end
+
+	if name ~= self.profile then
+		Activate(self, name)
+	end
+
+	return true
+end
+
+---Makes a profile and switches to it. Without a source the profile starts empty, and a name that already has a
+---profile only switches to it. With a source the profile becomes a copy of the source's changes, which replaces a
+---profile that already has the name.
+---@param name string
+---@param source string? the name of the profile to copy
+---@return boolean ok
+---@return string? reason why the profile was refused
+function Store:Create(name, source)
+	local profiles = self.root.profiles
+
+	if type(name) ~= "string" or not name:find("%S") then
+		return false, L["A profile needs a name."]
+	end
+
+	if source == nil then
+		profiles[name] = profiles[name] or {}
+
+		return self:Switch(name)
+	end
+
+	if not profiles[source] then
+		return false, L["There is no profile named \"%s\"."]:format(tostring(source))
+	end
+
+	-- The copy may have replaced the active profile, so the groups are resolved even when the name is unchanged.
+	profiles[name] = Schema:Copy(profiles[source])
+	Activate(self, name)
 
 	return true
 end
