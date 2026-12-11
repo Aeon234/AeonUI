@@ -115,6 +115,7 @@ local settings = {
 ---@class AUIDevFeature : AUIFeature
 ---@field frame Frame! the root frame, created by the first `Enable`
 ---@field fill Texture! the frame's color
+---@field border AUIBorder! the frame's border, which draws nothing until `border` applies a style
 ---@field twin Texture! `place twin`: a bar of the frame's size, laid out in plain units with no rounding
 ---@field gauge Texture! `place twin`: a square 16 units wide in the screen's bottom left corner
 local Feature = AUI.Features:New("dev", settings)
@@ -155,7 +156,7 @@ function Feature:Enable()
 	if not frame then
 		frame = CreateFrame("Frame", "AeonUIDevFrame", UIParent)
 		self.fill = AUI.Pixel:Texture(frame)
-		self.fill:SetAllPoints()
+		self.border = AUI.Border:Create(frame)
 		self.twin = Aid(frame)
 		self.gauge = Aid(frame)
 		self.gauge:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
@@ -181,8 +182,18 @@ function Feature:Apply()
 	local color = self.db.text.color
 
 	self.fill:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
+	self:Inset()
 	self:Place()
 	AUI:Print("feature: Apply")
+end
+
+---Keeps the fill clear of the border, by the insets the border reports.
+function Feature:Inset()
+	local frame, fill = self.frame, self.fill
+	local left, right, top, bottom = self.border:Insets()
+
+	fill:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -top)
+	fill:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, bottom)
 end
 
 ---Places the frame through the combat queue, as a protected frame's feature would.
@@ -489,6 +500,38 @@ local function IsWhole(value)
 	return math.abs(value - AUI.Pixel:Round(value)) < 0.01
 end
 
+---Returns a region's rectangle in physical pixels from the screen's bottom left corner, or nothing for a region the
+---client has not laid out.
+---@param region ScriptRegion
+---@return number? left
+---@return number bottom
+---@return number width
+---@return number height
+local function PixelRect(region)
+	---@type number?, number, number, number
+	local left, bottom, width, height = region:GetScaledRect()
+
+	if not left then
+		return nil, 0, 0, 0
+	end
+
+	-- The client reports the rectangle on a screen 768 units tall.
+	local _, screenHeight = AUI.Pixel:Screen()
+	local factor = screenHeight / 768
+
+	return left * factor, bottom * factor, width * factor, height * factor
+end
+
+---@param left number
+---@param bottom number
+---@param width number
+---@param height number
+---@return string `whole` when all four edges are on whole pixels, otherwise `FRACTIONAL`
+local function Wholeness(left, bottom, width, height)
+	return IsWhole(left) and IsWhole(bottom) and IsWhole(left + width) and IsWhole(bottom + height) and "whole"
+		or "FRACTIONAL"
+end
+
 ---`place` prints the screen, `UIParent`'s effective scale and the size of one pixel in its units, then the test
 ---frame's rectangle in physical pixels from the screen's bottom left corner, twice: as computed from its settings,
 ---and as the client reports it, marked whole or FRACTIONAL. `place apply` first places the frame again. `place twin`
@@ -528,27 +571,140 @@ Dev.commands.place = function(rest)
 
 	AUI:Print("place: computed left %d, bottom %d, %d x %d pixels", left, bottom, width, height)
 
-	-- A frame the client has not laid out has no rectangle.
-	---@type number?, number, number, number
-	local frameLeft, frameBottom, frameWidth, frameHeight = Feature.frame:GetScaledRect()
+	left, bottom, width, height = PixelRect(Feature.frame)
 
-	if not frameLeft then
+	if not left then
 		AUI:Print("place: the frame has no rectangle")
 
 		return
 	end
 
-	-- The client reports the rectangle on a screen 768 units tall.
-	local factor = screenHeight / 768
-
-	left, bottom, width, height = frameLeft * factor, frameBottom * factor, frameWidth * factor, frameHeight * factor
 	AUI:Print(
 		"place: frame left %.3f, bottom %.3f, %.3f x %.3f pixels, %s",
 		left,
 		bottom,
 		width,
 		height,
-		IsWhole(left) and IsWhole(bottom) and IsWhole(left + width) and IsWhole(bottom + height) and "whole"
-			or "FRACTIONAL"
+		Wholeness(left, bottom, width, height)
 	)
+end
+
+-- The styles `border` takes, by the word typed, and the lines of a border in the order it keeps them.
+local BORDER_STYLES = { ["1"] = "LINE_1", ["2"] = "LINE_2", none = "NONE" }
+local BORDER_SIDES = { "top", "bottom", "left", "right" }
+
+---Reads a typed color: three or four numbers with commas between them.
+---@param text string
+---@return number[]?
+local function ParseColor(text)
+	local color = ParseValue(text)
+
+	if type(color) ~= "table" or #color < 3 or #color > 4 then
+		return
+	end
+
+	for _, part in ipairs(color) do
+		if type(part) ~= "number" then
+			return
+		end
+	end
+
+	return color
+end
+
+---`border 1`, `border 2` and `border none` apply a style to the test frame's border, in black or in a color typed
+---after it (`border 2 1,0,0`), and move the fill inside the insets the border reports. `border color 1,0,0` tints
+---the lines with no layout. Each, like `border` alone, then prints the style, the insets in units and in physical
+---pixels and how many borders exist, and, while lines are shown, the frame's rectangle and each line's in physical
+---pixels, marked whole or FRACTIONAL and inside or OUTSIDE the frame, and the lines' color.
+---@param rest string
+Dev.commands.border = function(rest)
+	if not Feature.running then
+		AUI:Print("border: the test feature is off; turn it on with feature on")
+
+		return
+	end
+
+	-- The pattern matches any string, so neither capture is nil.
+	local word, text = rest:lower():match("^(%S*)%s*(.*)$")
+	---@cast word -nil
+	---@cast text -nil
+	local border, frame = Feature.border, Feature.frame
+	local style, color = BORDER_STYLES[word], ParseColor(text)
+
+	if style and (color or text == "") then
+		border:Apply(style, color)
+		Feature:Inset()
+	elseif word == "color" and color then
+		border:SetColor(color[1], color[2], color[3], color[4] or 1)
+	elseif word ~= "" then
+		AUI:Print("border: usage is border, border 1, border 2, border none, border 2 1,0,0 or border color 1,0,0")
+
+		return
+	end
+
+	local inset = border:Insets()
+	local lines = border.lines
+
+	AUI:Print(
+		"border: style %s, insets %.3f units, %.3f pixels, borders %d",
+		border.style,
+		inset,
+		inset / AUI.Pixel:Size(frame),
+		#AUI.Border.list
+	)
+
+	if not lines or not lines[1]:IsShown() then
+		AUI:Print("border: no lines shown")
+
+		return
+	end
+
+	local frameLeft, frameBottom, frameWidth, frameHeight = PixelRect(frame)
+
+	if not frameLeft then
+		AUI:Print("border: the frame has no rectangle")
+
+		return
+	end
+
+	AUI:Print(
+		"border: frame left %.3f, bottom %.3f, %.3f x %.3f pixels",
+		frameLeft,
+		frameBottom,
+		frameWidth,
+		frameHeight
+	)
+
+	for index, side in ipairs(BORDER_SIDES) do
+		local left, bottom, width, height = PixelRect(lines[index])
+
+		if left then
+			local inside = left > frameLeft - 0.01
+				and bottom > frameBottom - 0.01
+				and left + width < frameLeft + frameWidth + 0.01
+				and bottom + height < frameBottom + frameHeight + 0.01
+
+			AUI:Print(
+				"border: %s left %.3f, bottom %.3f, %.3f x %.3f pixels, %s, %s",
+				side,
+				left,
+				bottom,
+				width,
+				height,
+				Wholeness(left, bottom, width, height),
+				inside and "inside" or "OUTSIDE"
+			)
+		else
+			AUI:Print("border: %s has no rectangle", side)
+		end
+	end
+
+	-- A texture the client has not drawn may report no color.
+	---@type number?, number, number, number
+	local r, g, b, a = lines[1]:GetVertexColor()
+
+	if r then
+		AUI:Print("border: color %.2f, %.2f, %.2f, %.2f", r, g, b, a)
+	end
 end
