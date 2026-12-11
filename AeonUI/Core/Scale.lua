@@ -6,7 +6,7 @@ local AUI = select(2, ...)
 ---@class AUIScale
 ---@field value number the scale `UIParent` is kept at
 ---@field owner AUIEventOwner!
-local Scale = { value = 768 / 1440 }
+local Scale = { value = 768 / AUI.Pixel.layoutHeight }
 AUI.Scale = Scale
 
 Scale.owner = AUI.Events:Owner(Scale)

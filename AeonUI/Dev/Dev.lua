@@ -15,8 +15,8 @@ AUI.Events:Owner(Dev):On("PLAYER_LOGIN", function()
 	Dev.loginLockdown = InCombatLockdown()
 end)
 
----Runs the named self-test, or lists the names when there is no such test. The client build is printed first, so a
----pasted result carries it.
+---Runs the named self-test, or lists the names when there is no such test. The client build and the command are
+---printed first, so a pasted result carries both.
 ---@param message string the text after `/aui dev`
 function Dev:Command(message)
 	-- The pattern matches any string, so neither capture is nil.
@@ -26,7 +26,7 @@ function Dev:Command(message)
 	local command = self.commands[name:lower()]
 	local version, build, _, interface = GetBuildInfo()
 
-	AUI:Print("%s.%s, interface %d", version, build, interface)
+	AUI:Print("%s.%s, interface %d: %s", version, build, interface, message)
 
 	if not AUI.Store.root then
 		AUI:Print("off for this session: the store is not loaded")
@@ -100,21 +100,39 @@ end
 ---@type table<string, any>
 local settings = {
 	enabled = { kind = "boolean", default = false },
-	width = { kind = "number", default = 369, min = 100, max = 800, apply = "Resize" },
+	width = { kind = "number", default = 369, min = 100, max = 800, apply = "Place" },
 	anchor = { kind = "choice", default = "LEFT", values = { "LEFT", "CENTER", "RIGHT" } },
 	text = {
 		name = { kind = "string", default = "Test", maxLength = 16 },
 		color = { kind = "color", default = { 1, 1, 1 } },
 	},
-	position = { kind = "position", default = { "CENTER", "CENTER", 0, 0 } },
+	position = { kind = "position", default = { "CENTER", "CENTER", 0, 0 }, apply = "Place" },
 	fail = { kind = "choice", default = "none", values = { "none", "available", "enable", "disable", "apply" } },
 }
 
----The test feature: a colored bar in the middle of the screen that prints a line per target change.
+---The test feature: a colored bar, placed from its `position` and `width` settings, that prints a line per target
+---change.
 ---@class AUIDevFeature : AUIFeature
 ---@field frame Frame! the root frame, created by the first `Enable`
 ---@field fill Texture! the frame's color
+---@field twin Texture! `place twin`: a bar of the frame's size, laid out in plain units with no rounding
+---@field gauge Texture! `place twin`: a square 16 units wide in the screen's bottom left corner
 local Feature = AUI.Features:New("dev", settings)
+
+-- The test frame's height, in layout pixels.
+local HEIGHT = 26
+
+---Creates one of the two `place twin` textures, hidden.
+---@param frame Frame
+---@return Texture
+local function Aid(frame)
+	local texture = AUI.Pixel:Texture(frame)
+
+	texture:SetColorTexture(1, 0.5, 0)
+	texture:Hide()
+
+	return texture
+end
 
 ---Raises an error when the `fail` setting names `step`.
 ---@param feature AUIFeature
@@ -136,10 +154,12 @@ function Feature:Enable()
 
 	if not frame then
 		frame = CreateFrame("Frame", "AeonUIDevFrame", UIParent)
-		frame:SetPoint("CENTER")
-		frame:SetHeight(32)
-		self.fill = frame:CreateTexture()
+		self.fill = AUI.Pixel:Texture(frame)
 		self.fill:SetAllPoints()
+		self.twin = Aid(frame)
+		self.gauge = Aid(frame)
+		self.gauge:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
+		self.gauge:SetSize(16, 16)
 		self.frame = frame
 	end
 
@@ -161,19 +181,27 @@ function Feature:Apply()
 	local color = self.db.text.color
 
 	self.fill:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
-	self:Resize()
+	self:Place()
 	AUI:Print("feature: Apply")
 end
 
----Sets the width through the combat queue, as a protected frame's feature would.
-function Feature:Resize()
-	self.owner:AfterCombat(self.SetWidth, self.db.width)
+---Places the frame through the combat queue, as a protected frame's feature would.
+function Feature:Place()
+	self.owner:AfterCombat(self.PlaceNow)
 end
 
----@param width number
-function Feature:SetWidth(width)
-	self.frame:SetWidth(width)
-	AUI:Print("feature: width %d (lockdown %s)", width, tostring(InCombatLockdown()))
+---Places the frame from its settings, and the twin two heights above it, or below when the position hangs from the
+---top.
+function Feature:PlaceNow()
+	local position, width = self.db.position, self.db.width
+	local lift = (position[1]:find("TOP", 1, true) and -2 or 2) * HEIGHT
+	local twin = self.twin
+
+	AUI.Placement:Apply(self.frame, position, width, HEIGHT)
+	twin:ClearAllPoints()
+	twin:SetPoint(position[1], UIParent, position[2], position[3], position[4] + lift)
+	twin:SetSize(width, HEIGHT)
+	AUI:Print("feature: placed (lockdown %s)", tostring(InCombatLockdown()))
 end
 
 ---@param event string
@@ -453,4 +481,74 @@ Dev.commands.scale = function(rest)
 		tostring(explicit)
 	)
 	AUI:Print("owner: events %s, pending %d", events, pending)
+end
+
+---@param value number
+---@return boolean whole within a hundredth of a whole number
+local function IsWhole(value)
+	return math.abs(value - AUI.Pixel:Round(value)) < 0.01
+end
+
+---`place` prints the screen, `UIParent`'s effective scale and the size of one pixel in its units, then the test
+---frame's rectangle in physical pixels from the screen's bottom left corner, twice: as computed from its settings,
+---and as the client reports it, marked whole or FRACTIONAL. `place apply` first places the frame again. `place twin`
+---first shows or hides two aids laid out in plain units with no rounding: a square 16 units wide in the screen's
+---bottom left corner, and a bar of the frame's size above or below the frame.
+---@param rest string
+Dev.commands.place = function(rest)
+	local word = rest:lower()
+	local screenWidth, screenHeight = AUI.Pixel:Screen()
+
+	AUI:Print(
+		"place: screen %d x %d, UIParent effective %.8f, pixel %.8f units",
+		screenWidth,
+		screenHeight,
+		UIParent:GetEffectiveScale(),
+		AUI.Pixel:Size(UIParent)
+	)
+
+	if not Feature.running then
+		AUI:Print("place: the test feature is off; turn it on with feature on")
+
+		return
+	end
+
+	if word == "apply" then
+		Feature:Place()
+	elseif word == "twin" then
+		local shown = not Feature.twin:IsShown()
+
+		Feature.twin:SetShown(shown)
+		Feature.gauge:SetShown(shown)
+		AUI:Print("place: twin %s", shown and "on" or "off")
+	end
+
+	local db = Feature.db
+	local left, bottom, width, height = AUI.Placement:Rect(db.position, db.width, HEIGHT, screenWidth, screenHeight)
+
+	AUI:Print("place: computed left %d, bottom %d, %d x %d pixels", left, bottom, width, height)
+
+	-- A frame the client has not laid out has no rectangle.
+	---@type number?, number, number, number
+	local frameLeft, frameBottom, frameWidth, frameHeight = Feature.frame:GetScaledRect()
+
+	if not frameLeft then
+		AUI:Print("place: the frame has no rectangle")
+
+		return
+	end
+
+	-- The client reports the rectangle on a screen 768 units tall.
+	local factor = screenHeight / 768
+
+	left, bottom, width, height = frameLeft * factor, frameBottom * factor, frameWidth * factor, frameHeight * factor
+	AUI:Print(
+		"place: frame left %.3f, bottom %.3f, %.3f x %.3f pixels, %s",
+		left,
+		bottom,
+		width,
+		height,
+		IsWhole(left) and IsWhole(bottom) and IsWhole(left + width) and IsWhole(bottom + height) and "whole"
+			or "FRACTIONAL"
+	)
 end
