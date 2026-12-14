@@ -100,7 +100,8 @@ function Border:Refresh()
 	end
 end
 
----Draws a style in a color. For a protected owner in combat lockdown the caller goes through the combat queue.
+---Draws a style in a color. Only the owner's textures change, so it may be called in combat lockdown, also for a
+---protected owner.
 ---@param style AUIBorderStyle? a line 1 layout pixel thick when nil
 ---@param color number[]? `{ r, g, b }` or `{ r, g, b, a }`, each from 0 to 1; black when nil
 function BorderMethods:Apply(style, color)
