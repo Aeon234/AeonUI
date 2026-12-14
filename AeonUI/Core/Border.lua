@@ -9,7 +9,6 @@ local Pixel = AUI.Pixel
 local PIXELS = { LINE_1 = 1, LINE_2 = 2, NONE = 0 }
 
 -- The shadow's glow: a square image whose corners are `GLOW_MARGIN` texels wide, cut into nine parts by the client.
-local GLOW = [[Interface\AddOns\AeonUI\Media\Textures\Glow]]
 local GLOW_MARGIN = 16
 
 -- How far the shadow reaches outside the owner, in the owner's units, and how opaque its black is.
@@ -68,7 +67,8 @@ local function CreateShadow(owner)
 
 	host:SetAllPoints(owner)
 	host:SetFrameLevel(math.max(owner:GetFrameLevel() - 1, 0))
-	glow:SetTexture(GLOW)
+	-- The media paths load after this file, so the path is read here.
+	glow:SetTexture(AUI.Media.glow)
 	glow:SetTextureSliceMargins(GLOW_MARGIN, GLOW_MARGIN, GLOW_MARGIN, GLOW_MARGIN)
 	-- The client draws a margin one unit per texel. The scale makes it `SHADOW_SIZE` of the owner's units, and the
 	-- glow's offsets are in its own scaled units.

@@ -114,11 +114,13 @@ local settings = {
 	fail = { kind = "choice", default = "none", values = { "none", "available", "enable", "disable", "apply" } },
 }
 
----The test feature: a colored bar, placed from its `position` and `width` settings, that prints a line per target
----change.
+---The test feature: a gray bar with a label in Expressway, placed from its `position` and `width` settings, that prints
+---a line per target change.
 ---@class AUIDevFeature : AUIFeature
 ---@field frame Frame! the root frame, created by the first `Enable`
 ---@field fill Texture! the frame's color
+---@field label FontString! the `text.name` setting, in the `text.color` setting, on the side the `anchor` setting names
+---@field plain string? the client font the label was created with, which `media plain` swaps in
 ---@field border AUIBorder! the frame's border, which draws nothing until `border` applies a style
 ---@field twin Texture! `place twin`: a bar of the frame's size, laid out in plain units with no rounding
 ---@field gauge Texture! `place twin`: a square 16 units wide in the screen's bottom left corner
@@ -126,6 +128,10 @@ local Feature = AUI.Features:New("dev", settings)
 
 -- The test frame's height, in layout pixels.
 local HEIGHT = 26
+
+-- The label's font size, and its distance from the border at the side it hangs from.
+local LABEL_SIZE = 19
+local LABEL_PAD = 4
 
 ---Creates one of the two `place twin` textures, hidden.
 ---@param frame Frame
@@ -159,13 +165,19 @@ function Feature:Enable()
 
 	if not frame then
 		frame = CreateFrame("Frame", "AeonUIDevFrame", UIParent)
+		-- Kept at once, so `Disable` can hide the frame when a later line here raises an error.
+		self.frame = frame
 		self.fill = AUI.Pixel:Texture(frame)
+		self.fill:SetColorTexture(0.5, 0.5, 0.5)
+		-- Created with a client font, so the label still has a font when Expressway does not load.
+		self.label = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		self.plain = self.label:GetFont()
+		self.label:SetFont(AUI.Media.font, LABEL_SIZE, "")
 		self.border = AUI.Border:Create(frame)
 		self.twin = Aid(frame)
 		self.gauge = Aid(frame)
 		self.gauge:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
 		self.gauge:SetSize(16, 16)
-		self.frame = frame
 	end
 
 	frame:Show()
@@ -183,21 +195,28 @@ end
 function Feature:Apply()
 	FailAt(self, "apply")
 
-	local color = self.db.text.color
+	local text = self.db.text
+	local color = text.color
 
-	self.fill:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
+	self.label:SetText(text.name)
+	self.label:SetTextColor(color[1], color[2], color[3], color[4] or 1)
 	self:Inset()
 	self:Place()
 	AUI:Print("feature: Apply")
 end
 
----Keeps the fill clear of the border, by the insets the border reports.
+---Keeps the fill and the label clear of the border, by the insets the border reports. The label hangs from the side
+---the `anchor` setting names, by one point, so it keeps its own size.
 function Feature:Inset()
-	local frame, fill = self.frame, self.fill
+	local frame, fill, label = self.frame, self.fill, self.label
 	local left, right, top, bottom = self.border:Insets()
+	local anchor = self.db.anchor
+	local x = anchor == "LEFT" and left + LABEL_PAD or anchor == "RIGHT" and -right - LABEL_PAD or 0
 
 	fill:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -top)
 	fill:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, bottom)
+	label:ClearAllPoints()
+	label:SetPoint(anchor, frame, anchor, x, 0)
 end
 
 ---Places the frame through the combat queue, as a protected frame's feature would.
@@ -930,4 +949,69 @@ Dev.commands.shadow = function(rest)
 	end
 
 	PrintShadow(border, Feature.frame)
+end
+
+---@param file string? a path as the client reports it
+---@param path string
+---@return boolean same whether both name one file, whatever the case and the slashes
+local function SamePath(file, path)
+	return type(file) == "string" and file:lower():gsub("/", "\\") == path:lower()
+end
+
+---`media` prints the paths of the shipped files, the two textures drawn in their lines, then what the media library
+---holds: its version, how many fonts it lists and whose file its `Expressway` is, `ours` or the other path. With the
+---test feature on it then prints the label's font as the client reports it, marked `Expressway` or `OTHER FONT`, and
+---its text. `media plain` first swaps the label between Expressway and the client font, so the change of face shows
+---on screen.
+---@param rest string
+Dev.commands.media = function(rest)
+	local media = AUI.Media
+	local library, version = LibStub("LibSharedMedia-3.0")
+	local fetched = library:Fetch("font", "Expressway", true)
+	local word = rest:lower()
+
+	AUI:Print("media: font %s", media.font)
+	AUI:Print("media: glow |T%s:16|t %s", media.glow, media.glow)
+	AUI:Print("media: logo |T%s:16|t %s", media.logo, media.logo)
+	AUI:Print(
+		"media: library %d, fonts %d, Expressway %s",
+		version,
+		#library:List("font"),
+		fetched == media.font and "ours" or tostring(fetched)
+	)
+
+	if not Feature.running then
+		AUI:Print("media: the test feature is off; turn it on with feature on")
+
+		return
+	end
+
+	local label = Feature.label
+
+	if word == "plain" then
+		local plain = Feature.plain
+
+		if not plain then
+			AUI:Print("media: the label was created without a client font")
+
+			return
+		end
+
+		label:SetFont(SamePath(label:GetFont(), media.font) and plain or media.font, LABEL_SIZE, "")
+	elseif word ~= "" then
+		AUI:Print("media: usage is media or media plain")
+
+		return
+	end
+
+	local file, size, flags = label:GetFont()
+
+	AUI:Print(
+		"label: font %s, size %.2f, flags %s, %s",
+		tostring(file),
+		size,
+		flags == "" and "none" or flags,
+		SamePath(file, media.font) and "Expressway" or "OTHER FONT"
+	)
+	AUI:Print("label: text %s, %.2f units wide, anchor %s", label:GetText(), label:GetStringWidth(), Feature.db.anchor)
 end

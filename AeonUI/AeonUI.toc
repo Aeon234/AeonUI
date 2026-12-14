@@ -11,6 +11,7 @@ Libs\embeds.xml
 Locale\Locale.xml
 Core\Core.xml
 DB\DB.xml
+Media\Media.xml
 
 #@do-not-package@
 Dev\Dev.lua
