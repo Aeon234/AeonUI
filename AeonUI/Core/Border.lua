@@ -8,14 +8,23 @@ local Pixel = AUI.Pixel
 ---@type table<AUIBorderStyle, number>
 local PIXELS = { LINE_1 = 1, LINE_2 = 2, NONE = 0 }
 
+-- The shadow's glow: a square image whose corners are `GLOW_MARGIN` texels wide, cut into nine parts by the client.
+local GLOW = [[Interface\AddOns\AeonUI\Media\Textures\Glow]]
+local GLOW_MARGIN = 16
+
+-- How far the shadow reaches outside the owner, in the owner's units, and how opaque its black is.
+local SHADOW_SIZE = 4
+local SHADOW_ALPHA = 0.618
+
 ---A frame's border. It lies inside the owner's bounds, so the owner's size is the outer size, and the content keeps
 ---clear of it by `Insets`. The lines are sharp when the owner's edges are on whole physical pixels, as placement
----leaves them.
+---leaves them. Its shadow is a glow outside the owner's bounds.
 ---@class AUIBorder
 ---@field owner Frame the bordered frame, one of AeonUI's own
 ---@field style AUIBorderStyle the style last applied
 ---@field lines Texture[]? top, bottom, left and right, created by the first style that draws lines
 ---@field inset number how far the border reaches in from each edge, in the owner's units, as last laid out
+---@field shadow Frame? the frame that holds the shadow, created by the first `SetShadowShown` that shows it
 local BorderMethods = {}
 local BorderMeta = { __index = BorderMethods }
 
@@ -45,6 +54,30 @@ local function CreateLines(owner)
 	lines[2]:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, 0)
 
 	return lines
+end
+
+---Creates the shadow: a glow that starts at the owner's edges and reaches `SHADOW_SIZE` units outside them, on a frame
+---of its own one level under the owner, so it is drawn under frames at the owner's level. The frame is the owner's
+---child and is not protected. The glow follows the owner's size by its anchors and its scale by its units, so it is
+---never laid out again.
+---@param owner Frame
+---@return Frame host
+local function CreateShadow(owner)
+	local host = CreateFrame("Frame", nil, owner)
+	local glow = Pixel:Texture(host, "BACKGROUND")
+
+	host:SetAllPoints(owner)
+	host:SetFrameLevel(math.max(owner:GetFrameLevel() - 1, 0))
+	glow:SetTexture(GLOW)
+	glow:SetTextureSliceMargins(GLOW_MARGIN, GLOW_MARGIN, GLOW_MARGIN, GLOW_MARGIN)
+	-- The client draws a margin one unit per texel. The scale makes it `SHADOW_SIZE` of the owner's units, and the
+	-- glow's offsets are in its own scaled units.
+	glow:SetScale(SHADOW_SIZE / GLOW_MARGIN)
+	glow:SetPoint("TOPLEFT", host, "TOPLEFT", -GLOW_MARGIN, GLOW_MARGIN)
+	glow:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", GLOW_MARGIN, -GLOW_MARGIN)
+	glow:SetVertexColor(0, 0, 0, SHADOW_ALPHA)
+
+	return host
 end
 
 ---Creates a border for `owner`. It draws nothing and creates no textures until a style is applied.
@@ -155,4 +188,22 @@ function BorderMethods:Layout()
 	right:SetPoint("TOPRIGHT", owner, "TOPRIGHT", 0, -size)
 	right:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, size)
 	self.inset = size
+end
+
+---Shows or hides the shadow. Nothing is created until it is first shown, and no style or color changes it. It hides
+---and fades with the owner.
+---@param shown boolean
+function BorderMethods:SetShadowShown(shown)
+	local shadow = self.shadow
+
+	if not shadow then
+		if not shown then
+			return
+		end
+
+		shadow = CreateShadow(self.owner)
+		self.shadow = shadow
+	end
+
+	shadow:SetShown(shown)
 end

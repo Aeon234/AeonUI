@@ -7,6 +7,10 @@ local AUI = select(2, ...)
 ---@field late AUIFeature? the feature `feature late` registers after login
 ---@field loginLockdown boolean? what `InCombatLockdown()` read at `PLAYER_LOGIN`
 ---@field scaleOwner AUIEventOwner? the owner `scale watch` listens through, created on first use
+---@field shadowQuiet number[]? the shadow's own color while `shadow loud` has replaced it
+---@field secure Button? the protected frame `shadow secure` tests on, created on first use
+---@field secureBorder AUIBorder? its border
+---@field secureOwner AUIEventOwner? the owner that listens for refused calls, created with the frame
 local Dev = { commands = {} }
 AUI.Dev = Dev
 
@@ -612,37 +616,12 @@ local function ParseColor(text)
 	return color
 end
 
----`border 1`, `border 2` and `border none` apply a style to the test frame's border, in black or in a color typed
----after it (`border 2 1,0,0`), and move the fill inside the insets the border reports. `border color 1,0,0` tints
----the lines with no layout. Each, like `border` alone, then prints the style, the insets in units and in physical
----pixels and how many borders exist, and, while lines are shown, the frame's rectangle and each line's in physical
----pixels, marked whole or FRACTIONAL and inside or OUTSIDE the frame, and the lines' color.
----@param rest string
-Dev.commands.border = function(rest)
-	if not Feature.running then
-		AUI:Print("border: the test feature is off; turn it on with feature on")
-
-		return
-	end
-
-	-- The pattern matches any string, so neither capture is nil.
-	local word, text = rest:lower():match("^(%S*)%s*(.*)$")
-	---@cast word -nil
-	---@cast text -nil
-	local border, frame = Feature.border, Feature.frame
-	local style, color = BORDER_STYLES[word], ParseColor(text)
-
-	if style and (color or text == "") then
-		border:Apply(style, color)
-		Feature:Inset()
-	elseif word == "color" and color then
-		border:SetColor(color[1], color[2], color[3], color[4] or 1)
-	elseif word ~= "" then
-		AUI:Print("border: usage is border, border 1, border 2, border none, border 2 1,0,0 or border color 1,0,0")
-
-		return
-	end
-
+---Prints a border: its style, the insets in units and in physical pixels and how many borders exist, and, while lines
+---are shown, the frame's rectangle and each line's in physical pixels, marked whole or FRACTIONAL and inside or OUTSIDE
+---the frame, and the lines' color.
+---@param border AUIBorder
+---@param frame Frame the border's owner
+local function PrintBorder(border, frame)
 	local inset = border:Insets()
 	local lines = border.lines
 
@@ -707,4 +686,248 @@ Dev.commands.border = function(rest)
 	if r then
 		AUI:Print("border: color %.2f, %.2f, %.2f, %.2f", r, g, b, a)
 	end
+end
+
+---`border 1`, `border 2` and `border none` apply a style to the test frame's border, in black or in a color typed
+---after it (`border 2 1,0,0`), and move the fill inside the insets the border reports. `border color 1,0,0` tints
+---the lines with no layout. Each, like `border` alone, then prints the border.
+---@param rest string
+Dev.commands.border = function(rest)
+	if not Feature.running then
+		AUI:Print("border: the test feature is off; turn it on with feature on")
+
+		return
+	end
+
+	-- The pattern matches any string, so neither capture is nil.
+	local word, text = rest:lower():match("^(%S*)%s*(.*)$")
+	---@cast word -nil
+	---@cast text -nil
+	local border, frame = Feature.border, Feature.frame
+	local style, color = BORDER_STYLES[word], ParseColor(text)
+
+	if style and (color or text == "") then
+		border:Apply(style, color)
+		Feature:Inset()
+	elseif word == "color" and color then
+		border:SetColor(color[1], color[2], color[3], color[4] or 1)
+	elseif word ~= "" then
+		AUI:Print("border: usage is border, border 1, border 2, border none, border 2 1,0,0 or border color 1,0,0")
+
+		return
+	end
+
+	PrintBorder(border, frame)
+end
+
+---Prints a border's shadow: whether one was created and is shown and how many borders have one; the frame levels and
+---strata of the owner and of the shadow's frame, and how many regions that frame holds; then the owner's rectangle and
+---the glow's in physical pixels, the glow's marked whole or FRACTIONAL, how far the glow reaches past each side, and
+---the glow's scale and color.
+---@param border AUIBorder
+---@param frame Frame the border's owner
+local function PrintShadow(border, frame)
+	local host = border.shadow
+	local list = AUI.Border.list
+	local shadows = 0
+
+	for index = 1, #list do
+		if list[index].shadow then
+			shadows = shadows + 1
+		end
+	end
+
+	if not host then
+		AUI:Print("shadow: none created, shadows %d of %d borders", shadows, #list)
+
+		return
+	end
+
+	AUI:Print("shadow: shown %s, shadows %d of %d borders", tostring(host:IsShown()), shadows, #list)
+	AUI:Print(
+		"shadow: level owner %d, shadow %d; strata owner %s, shadow %s; regions %d",
+		frame:GetFrameLevel(),
+		host:GetFrameLevel(),
+		frame:GetFrameStrata(),
+		host:GetFrameStrata(),
+		select("#", host:GetRegions())
+	)
+
+	local glow = host:GetRegions() --[[@as Texture]]
+	local frameLeft, frameBottom, frameWidth, frameHeight = PixelRect(frame)
+	local left, bottom, width, height = PixelRect(glow)
+
+	if not frameLeft or not left then
+		AUI:Print("shadow: the frame or the glow has no rectangle")
+
+		return
+	end
+
+	AUI:Print(
+		"shadow: frame left %.3f, bottom %.3f, %.3f x %.3f pixels",
+		frameLeft,
+		frameBottom,
+		frameWidth,
+		frameHeight
+	)
+	AUI:Print(
+		"shadow: glow left %.3f, bottom %.3f, %.3f x %.3f pixels, %s",
+		left,
+		bottom,
+		width,
+		height,
+		Wholeness(left, bottom, width, height)
+	)
+	AUI:Print(
+		"shadow: reach left %.3f, right %.3f, top %.3f, bottom %.3f pixels",
+		frameLeft - left,
+		left + width - frameLeft - frameWidth,
+		bottom + height - frameBottom - frameHeight,
+		frameBottom - bottom
+	)
+
+	-- A texture the client has not drawn may report no color.
+	---@type number?, number, number, number
+	local r, g, b, a = glow:GetVertexColor()
+
+	if r then
+		AUI:Print("shadow: glow scale %.4f, color %.2f, %.2f, %.2f, %.3f", glow:GetScale(), r, g, b, a)
+	end
+end
+
+---Turns the glow opaque red, or back to its own color, so a gap between the glow and the frame shows on screen.
+---@param border AUIBorder
+local function ToggleLoud(border)
+	local host = border.shadow
+
+	if not host then
+		AUI:Print("shadow: loud needs a shadow; create one with shadow on")
+
+		return
+	end
+
+	local glow = host:GetRegions() --[[@as Texture]]
+	local quiet = Dev.shadowQuiet
+
+	if quiet then
+		glow:SetVertexColor(quiet[1], quiet[2], quiet[3], quiet[4])
+		Dev.shadowQuiet = nil
+		AUI:Print("shadow: loud off")
+
+		return
+	end
+
+	---@type number?, number, number, number
+	local r, g, b, a = glow:GetVertexColor()
+
+	if not r then
+		AUI:Print("shadow: the glow reports no color")
+
+		return
+	end
+
+	Dev.shadowQuiet = { r, g, b, a }
+	glow:SetVertexColor(1, 0, 0, 1)
+	AUI:Print("shadow: loud on")
+end
+
+---@param event string
+---@param addon string
+---@param call string
+local function PrintBlocked(_, event, addon, call)
+	AUI:Print("shadow: %s, addon %s, call %s", event, tostring(addon), tostring(call))
+end
+
+---`shadow secure` creates a protected frame with a border, out of combat. `shadow secure 1`, `2` and `none` apply a
+---style to that border and `shadow secure on` and `off` show and hide its shadow, with no test for combat, so that in
+---combat lockdown they show what the client refuses: a refused call prints a line when its event arrives. Each then
+---prints lockdown, the frame's protection, the border and the shadow. The frame stays until the next reload.
+---@param word string
+local function Secure(word)
+	local frame, border = Dev.secure, Dev.secureBorder
+
+	if not frame or not border then
+		if InCombatLockdown() then
+			AUI:Print("shadow: create the protected frame out of combat first, with shadow secure")
+
+			return
+		end
+
+		frame = CreateFrame("Button", "AeonUIDevSecure", UIParent, "SecureUnitButtonTemplate")
+		AUI.Placement:Apply(frame, { "CENTER", "CENTER", 0, 4 * HEIGHT }, 120, HEIGHT)
+
+		local fill = AUI.Pixel:Texture(frame)
+
+		fill:SetAllPoints(frame)
+		fill:SetColorTexture(0.5, 0.5, 0.5)
+		border = AUI.Border:Create(frame)
+		Dev.secure, Dev.secureBorder = frame, border
+		Dev.secureOwner = AUI.Events:Owner(Dev)
+		Dev.secureOwner:On("ADDON_ACTION_BLOCKED", PrintBlocked)
+		Dev.secureOwner:On("ADDON_ACTION_FORBIDDEN", PrintBlocked)
+	end
+
+	-- Both exist from here on: the block above creates them or returns.
+	---@cast frame -nil
+	---@cast border -nil
+
+	local style = BORDER_STYLES[word]
+
+	if style then
+		border:Apply(style)
+	elseif word == "on" or word == "off" then
+		border:SetShadowShown(word == "on")
+	elseif word ~= "" then
+		AUI:Print("shadow: usage is shadow secure, shadow secure 1, 2 or none, shadow secure on or off")
+
+		return
+	end
+
+	local protected, explicitly = frame:IsProtected()
+
+	AUI:Print(
+		"shadow: secure frame, lockdown %s, protected %s, explicitly %s",
+		tostring(InCombatLockdown()),
+		tostring(protected),
+		tostring(explicitly)
+	)
+	PrintBorder(border, frame)
+	PrintShadow(border, frame)
+end
+
+---`shadow on` and `shadow off` show and hide the shadow of the test frame's border; each, like `shadow` alone, then
+---prints the shadow. `shadow loud` turns the glow opaque red and back. `shadow secure` and the words after it run the
+---same on a protected frame.
+---@param rest string
+Dev.commands.shadow = function(rest)
+	-- The pattern matches any string, so neither capture is nil.
+	local word, text = rest:lower():match("^(%S*)%s*(.*)$")
+	---@cast word -nil
+	---@cast text -nil
+
+	if word == "secure" then
+		Secure(text)
+
+		return
+	end
+
+	if not Feature.running then
+		AUI:Print("shadow: the test feature is off; turn it on with feature on")
+
+		return
+	end
+
+	local border = Feature.border
+
+	if word == "on" or word == "off" then
+		border:SetShadowShown(word == "on")
+	elseif word == "loud" then
+		ToggleLoud(border)
+	elseif word ~= "" then
+		AUI:Print("shadow: usage is shadow, shadow on, shadow off, shadow loud or shadow secure")
+
+		return
+	end
+
+	PrintShadow(border, Feature.frame)
 end
