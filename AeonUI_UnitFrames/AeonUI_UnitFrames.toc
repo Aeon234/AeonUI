@@ -1,0 +1,16 @@
+## Interface: 120107, 16001
+## Title: |cff00a3e3Aeon|r|cfff2e6c8UI|r Unit Frames
+## Notes: Unit frames for |cff00a3e3Aeon|r|cfff2e6c8UI|r.
+## Author: Aeon
+## Version: @project-version@
+
+## Dependencies: AeonUI
+
+Libs\embeds.xml
+
+Core\Core.xml
+Units\Units.xml
+
+#@do-not-package@
+Dev\Dev.lua
+#@end-do-not-package@

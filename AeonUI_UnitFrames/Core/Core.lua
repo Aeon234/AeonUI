@@ -1,0 +1,22 @@
+---@class UF
+---@field oUF table the embedded oUF, which writes itself here
+---@field Frames UFFrames
+---@field HealthBar UFHealthBarFactory
+---@field Player UFPlayer
+local AUI, UF = AeonUI, select(2, ...)
+
+---A unit frame: the secure button oUF spawns, with the fields and methods of oUF's that AeonUI uses.
+---@class UFUnitFrame : Button
+---@field __unit string the unit the frame shows, which is the vehicle while its unit drives one
+---@field __realUnit string? the frame's own unit while it shows that unit's vehicle
+---@field colors table oUF's colors
+---@field Health UFHealthBar!
+---@field Enable fun(self: UFUnitFrame) registers the unit watch, which shows the frame while its unit exists
+---@field Disable fun(self: UFUnitFrame) unregisters the unit watch and hides the frame
+---@field IsEnabled fun(self: UFUnitFrame): boolean whether the unit watch is registered
+---@field RegisterEvent fun(self: UFUnitFrame, event: string, handler: function, unitless: boolean?)
+---@field UnregisterEvent fun(self: UFUnitFrame, event: string, handler: function)
+---@field EnableElement fun(self: UFUnitFrame, name: string)
+---@field DisableElement fun(self: UFUnitFrame, name: string)
+---@field IsElementEnabled fun(self: UFUnitFrame, name: string): boolean?
+---@field UpdateAllElements fun(self: UFUnitFrame, event: string)

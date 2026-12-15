@@ -74,8 +74,6 @@ AeonUI is a modular World of Warcraft UI suite: unit frames, group frames, cast 
 | `AeonUI_TravelersLog` | Retail  | Traveler's Log additions                                                 |
 | `AeonUI_Character`    | Forever | Character panel                                                          |
 
-Only `AeonUI` exists so far.
-
 ## Roadmap
 
 - [ ] Base: core services, profile store, media, borders and shadows (in progress)

@@ -10,10 +10,11 @@ externals:
   AeonUI/Libs/LibDBIcon-1.0: https://repos.wowace.com/wow/libdbicon-1-0/trunk/LibDBIcon-1.0
   AeonUI_UnitFrames/Libs/oUF:
     url: https://github.com/oUF-wow/oUF.git
-    tag: 14.2.0
+    tag: 14.3.2
 
 move-folders:
   AeonUI/AeonUI: AeonUI
+  AeonUI/AeonUI_UnitFrames: AeonUI_UnitFrames
 
 ignore:
   - .pkgmeta
@@ -21,4 +22,5 @@ ignore:
   - .github
   - Tools
   - AeonUI/Dev
+  - AeonUI_UnitFrames/Dev
   - "*.md"

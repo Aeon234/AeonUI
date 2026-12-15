@@ -1,0 +1,113 @@
+local AUI, UF = AeonUI, select(2, ...)
+
+local oUF = UF.oUF
+
+---A feature whose frames oUF spawns.
+---@class UFFeature : AUIFeature
+---@field Build fun(self: UFFeature, frame: UFUnitFrame) keeps a new frame, creates its parts and names oUF's widgets
+
+---Spawns unit frames and turns them on and off. All of it is refused in combat lockdown, so a feature calls these
+---through the combat queue.
+---@class UFFrames
+---@field elements string[] the oUF elements in use
+---@field spawning UFFeature? the feature whose frame is being spawned, for the style to read
+---@field parked table<UFUnitFrame, table<string, function>> per frame that is off, its handlers of oUF's core events
+local Frames = { elements = { "Health" }, parked = {} }
+UF.Frames = Frames
+
+-- The events oUF's core registers on a frame and never takes off, and whether each fires without a unit.
+local CORE_EVENTS = {
+	PLAYER_ENTERING_WORLD = true,
+	PLAYER_TARGET_CHANGED = true,
+	UNIT_ENTERED_VEHICLE = false,
+	UNIT_EXITED_VEHICLE = false,
+	UNIT_PET = false,
+}
+
+---@param frame UFUnitFrame
+local function ShowTooltip(frame)
+	GameTooltip_SetDefaultAnchor(GameTooltip, frame)
+	GameTooltip:SetUnit(frame.__unit)
+end
+
+local function HideTooltip()
+	GameTooltip:Hide()
+end
+
+-- The one oUF style. oUF passes a style the frame and its unit, so the feature reaches it through `spawning`.
+oUF:RegisterStyle("AeonUI", function(frame)
+	local feature = Frames.spawning
+
+	if not feature then
+		error("AeonUI: a unit frame was spawned without a feature.")
+	end
+
+	Frames.spawning = nil
+	frame:RegisterForClicks("AnyUp")
+	frame:HookScript("OnEnter", ShowTooltip)
+	frame:HookScript("OnLeave", HideTooltip)
+	feature:Build(frame)
+end)
+
+---Creates a frame that is on and hands it to the feature's `Build`. Blizzard's own frame for the unit is gone until
+---the next reload.
+---@param feature UFFeature
+---@param unit string
+---@param name string the frame's global name
+function Frames:Spawn(feature, unit, name)
+	self.spawning = feature
+
+	local frame = oUF:Spawn(unit, name)
+
+	-- oUF updates a frame when it shows. This one was created shown.
+	frame:UpdateAllElements("Spawn")
+end
+
+---Turns a spawned frame on or off. A frame that is off is hidden and has no event registered.
+---@param frame UFUnitFrame
+---@param on boolean
+function Frames:SetOn(frame, on)
+	local parked = self.parked[frame]
+
+	if on == not parked then
+		return
+	end
+
+	if parked then
+		self.parked[frame] = nil
+
+		for event, handler in pairs(parked) do
+			frame:RegisterEvent(event, handler, CORE_EVENTS[event])
+		end
+
+		for _, name in ipairs(self.elements) do
+			frame:EnableElement(name)
+		end
+
+		-- The events above are registered for one unit. In a vehicle oUF needs two, and registers them again only when
+		-- it finds the units changed.
+		frame.__realUnit = nil
+		-- Shows the frame, and oUF then updates its unit and every element.
+		frame:Enable()
+
+		return
+	end
+
+	parked = {}
+	self.parked[frame] = parked
+
+	for event in pairs(CORE_EVENTS) do
+		local handler = frame[event]
+
+		if handler then
+			parked[event] = handler
+			frame:UnregisterEvent(event, handler)
+		end
+	end
+
+	for _, name in ipairs(self.elements) do
+		frame:DisableElement(name)
+	end
+
+	frame:Disable()
+end

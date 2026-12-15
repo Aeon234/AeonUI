@@ -1,0 +1,17 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<!-- oUF's core in the order of its own oUF.xml, and the elements in use. oUF ignores a widget whose element is not
+		listed here, without an error. -->
+	<Script file="oUF\init.lua" />
+	<Script file="oUF\enums.lua" />
+	<Script file="oUF\private.lua" />
+	<Script file="oUF\ouf.lua" />
+	<Script file="oUF\events.lua" />
+	<Script file="oUF\factory.lua" />
+	<Script file="oUF\blizzard.lua" />
+	<Script file="oUF\units.lua" />
+	<Script file="oUF\colors.lua" />
+
+	<Script file="oUF\elements\health.lua" />
+
+	<Script file="oUF\finalize.lua" />
+</Ui>
