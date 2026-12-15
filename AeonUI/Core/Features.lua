@@ -16,7 +16,7 @@ local Events = AUI.Events
 ---@field unavailable boolean the registry's: `Available` returned false when last asked
 ---@field Available? fun(self: AUIFeature): boolean asked before every `Enable`
 ---@field Enable? fun(self: AUIFeature) creates frames on its first call and registers through `owner`; required
----@field Disable? fun(self: AUIFeature) hides what `Enable` showed; the registry then releases `owner`
+---@field Disable? fun(self: AUIFeature) hides what `Enable` showed, after `owner` was released
 ---@field Apply? fun(self: AUIFeature) copies the settings into locals and applies all of them
 
 ---The feature registry. It starts the features that are on at login, and afterwards follows each write to a
@@ -52,20 +52,27 @@ local function Call(feature, name, required)
 	return true
 end
 
----Turns a feature off: `Disable` when `Enable` has run, then everything its owner holds.
+---Turns a feature off: releases everything its owner holds, then calls `Disable` when `Enable` has run. A request
+---`Disable` makes for the end of combat is therefore kept. After a `Disable` that raised an error the owner is
+---released once more.
 ---@param feature AUIFeature
 ---@return boolean ok false when `Disable` raised an error
 local function Stop(feature)
-	local ok = true
+	feature.owner:Release()
 
-	if feature.running then
-		feature.running = false
-		ok = Call(feature, "Disable")
+	if not feature.running then
+		return true
+	end
+
+	feature.running = false
+
+	if Call(feature, "Disable") then
+		return true
 	end
 
 	feature.owner:Release()
 
-	return ok
+	return false
 end
 
 ---Marks a feature whose method raised an error as failed for the session, turns it off and names it in chat.
