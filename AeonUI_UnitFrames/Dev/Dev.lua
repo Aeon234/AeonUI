@@ -173,40 +173,12 @@ local LATIN = "Health"
 local RUSSIAN = "\208\151\208\180\208\190\209\128\208\190\208\178\209\140\208\181"
 local KOREAN = "\236\178\180\235\160\165"
 
--- The alphabets a font family has a member for, and whether the member is the addon's font or the client's.
-local ALPHABETS = {
-	roman = true,
-	russian = true,
-	korean = false,
-	simplifiedchinese = false,
-	traditionalchinese = false,
-}
-
 -- Holds every font string that is only measured.
 local hidden = CreateFrame("Frame")
 hidden:Hide()
 
+-- How many font families `font missing` has made. Each needs a global name of its own.
 local families = 0
-
----Makes a font family from a file, with the client's own font for the alphabets the file lacks.
----@param file string
----@return Font
-local function CreateFamily(file)
-	local members = {}
-
-	for alphabet, ours in pairs(ALPHABETS) do
-		members[#members + 1] = {
-			alphabet = alphabet,
-			file = ours and file or (GameFontNormal:GetFontObjectForAlphabet(alphabet):GetFont()),
-			height = FONT_SIZE,
-			flags = "",
-		}
-	end
-
-	families = families + 1
-
-	return CreateFontFamily("AeonUIDevFamily" .. families, members)
-end
 
 ---Sets a font string's text and measures it.
 ---@param text FontString
@@ -233,7 +205,7 @@ end
 
 ---The font family and the two font strings its width is judged by.
 ---@class UFFontProbe
----@field family Font
+---@field family Font the one AeonUI's text of this size takes
 ---@field familyText FontString takes the family
 ---@field clientText FontString takes the client's font
 
@@ -249,8 +221,7 @@ local function FontLine(probe)
 	)
 end
 
--- AeonUI's text gets its font at login, by a family, so the probe is made there and its family is the first use of the
--- file in the session. After a game start the client may not have read the file yet.
+-- AeonUI's text gets its font at login, by a family, so the probe is read there too.
 ---@type UFFontProbe?
 local loginProbe
 ---@type string
@@ -258,7 +229,7 @@ local loginLine
 
 AUI.Events:Owner(Dev):On("PLAYER_LOGIN", function()
 	local ok, reason = pcall(function()
-		local family = CreateFamily(AUI.Media.font)
+		local family = AUI.Fonts:Get(FONT_SIZE)
 		local familyText, clientText = hidden:CreateFontString(), hidden:CreateFontString()
 
 		familyText:SetFontObject(family)
@@ -303,9 +274,8 @@ local function ShowSample(family)
 	sample:Show()
 end
 
----`font` prints the font probes, as read at login, now and one second from now, then sets the font on the family's
----Latin member again and prints once more. It shows a sample with Latin, Russian and Korean words until `font off`.
----`font missing` prints what the client does with a font file that does not exist.
+---`font` prints the font probes, as read at login, now and one second from now, and shows a sample with Latin, Russian
+---and Korean words until `font off`. `font missing` prints what the client does with a font file that does not exist.
 ---@param rest string
 Dev.commands.font = function(rest)
 	local word = rest:lower()
@@ -322,7 +292,9 @@ Dev.commands.font = function(rest)
 		AUI:Print("font: %s", file)
 		AUI:Print("font: SetFont on a fresh string %s", FreshFont(file))
 
-		local ok, result = pcall(CreateFamily, file)
+		families = families + 1
+
+		local ok, result = pcall(AUI.Fonts.Create, AUI.Fonts, "AeonUIDevFamily" .. families, file, FONT_SIZE)
 
 		if ok then
 			local text = hidden:CreateFontString()
@@ -351,15 +323,6 @@ Dev.commands.font = function(rest)
 	AUI:Print("font: now: %s", FontLine(probe))
 	C_Timer.After(1, function()
 		AUI:Print("font: one second later: %s", FontLine(probe))
-
-		local member = probe.family:GetFontObjectForAlphabet("roman")
-		local ok, reason = pcall(member.SetFont, member, AUI.Media.font, FONT_SIZE, "")
-
-		AUI:Print(
-			"font: SetFont on the Latin member %s; family width %s",
-			ok and "done" or tostring(reason),
-			Width(probe.familyText)
-		)
 	end)
 	-- Last, since the client raises an error for text in a font it could not load.
 	ShowSample(probe.family)
