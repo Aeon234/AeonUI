@@ -9,6 +9,7 @@ local TwoInk = UF.TwoInk
 ---@field edge Frame? holds the low-health edge; its alpha is secret and is never read back
 ---@field colorReaction boolean has oUF register `UNIT_FACTION`
 ---@field UpdateColor fun(frame: UFUnitFrame, event: string)
+---@field PreUpdate fun(bar: UFHealthBar, unit: string)? oUF calls it before each update; the frame's feature may set it
 ---@field PostUpdate fun(bar: UFHealthBar, unit: string)
 
 ---Creates health bars.

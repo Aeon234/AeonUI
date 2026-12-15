@@ -12,6 +12,7 @@ local AUI, UF = AeonUI, select(2, ...)
 ---@field __realUnit string? the frame's own unit while it shows that unit's vehicle
 ---@field colors table oUF's colors
 ---@field Health UFHealthBar!
+---@field PostUpdate fun(self: UFUnitFrame, event: string)? oUF calls it after an update of every element
 ---@field Enable fun(self: UFUnitFrame) registers the unit watch, which shows the frame while its unit exists
 ---@field Disable fun(self: UFUnitFrame) unregisters the unit watch and hides the frame
 ---@field IsEnabled fun(self: UFUnitFrame): boolean whether the unit watch is registered
