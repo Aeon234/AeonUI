@@ -35,7 +35,7 @@ end
 function Player:Build(frame)
 	-- Kept at once, so the frame can be turned off when a later line raises an error.
 	self.frame = frame
-	HealthBar:Create(frame, "RIGHT", -6)
+	HealthBar:Create(frame, "RIGHT", -6, true)
 end
 
 ---Brings the frame to on or off. `Enable` and `Disable` ask for it by this one method, so the later request in a
