@@ -1,6 +1,7 @@
 ---@class UF
 ---@field oUF table the embedded oUF, which writes itself here
 ---@field Frames UFFrames
+---@field TwoInk UFTwoInk
 ---@field HealthBar UFHealthBarFactory
 ---@field Player UFPlayer
 local AUI, UF = AeonUI, select(2, ...)

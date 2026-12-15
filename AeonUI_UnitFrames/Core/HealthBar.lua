@@ -1,10 +1,14 @@
 local AUI, UF = AeonUI, select(2, ...)
 
+local TwoInk = UF.TwoInk
+
 ---A frame's health bar, which oUF's Health element fills.
 ---@class UFHealthBar : StatusBar
 ---@field border AUIBorder the border around it, on the unit frame itself
+---@field text UFTwoInkText the health text
 ---@field colorReaction boolean has oUF register `UNIT_FACTION`
 ---@field UpdateColor fun(frame: UFUnitFrame, event: string)
+---@field PostUpdate fun(bar: UFHealthBar, unit: string)
 
 ---Creates health bars.
 ---@class UFHealthBarFactory
@@ -16,6 +20,9 @@ local BACKING = 17 / 255
 
 -- A texture is needed before the fill can be turned into a flat color.
 local FILL = [[Interface\TargetingFrame\UI-StatusBar]]
+
+-- The health text's font size, in units.
+local TEXT_SIZE = 24
 
 ---Returns the color of a unit's health bar.
 ---@param unit string
@@ -42,7 +49,8 @@ local function UnitColor(unit, colors)
 	return reaction and colors.reaction[reaction]
 end
 
----Colors the bar. oUF calls it with every update of the element, and health alone changes no color.
+---Colors the bar and has its text choose the ink over the fill. oUF calls it with every update of the element, and
+---health alone changes no color.
 ---@param frame UFUnitFrame
 ---@param event string
 local function UpdateColor(frame, event)
@@ -53,13 +61,31 @@ local function UpdateColor(frame, event)
 	local color = UnitColor(frame.__unit, frame.colors)
 
 	if color then
-		frame.Health:SetStatusBarColor(color:GetRGB())
+		local bar = frame.Health
+		local r, g, b = color:GetRGB()
+
+		bar:SetStatusBarColor(r, g, b)
+		bar.text:SetFillColor(r, g, b)
 	end
 end
 
----Creates a frame's health bar with its backing and border, and hands it to oUF as the Health element.
+---Writes the unit's health and how many percent of its maximum that is. Both are secret and go to the client unread.
+---oUF calls it with every update of the element.
+---@param bar UFHealthBar
+---@param unit string
+local function UpdateText(bar, unit)
+	bar.text:SetFormattedText(
+		"%s | %.0f%%",
+		AbbreviateNumbers(UnitHealth(unit)),
+		UnitHealthPercent(unit, true, CurveConstants.ScaleTo100)
+	)
+end
+
+---Creates a frame's health bar with its backing, border and health text, and hands it to oUF as the Health element.
 ---@param frame UFUnitFrame
-function HealthBar:Create(frame)
+---@param point FramePoint the point of the bar the text's own same point is held at
+---@param x number how far right of it the text is, in units
+function HealthBar:Create(frame, point, x)
 	local backing = AUI.Pixel:Texture(frame, "BACKGROUND")
 
 	backing:SetAllPoints(frame)
@@ -72,7 +98,10 @@ function HealthBar:Create(frame)
 	bar.border = AUI.Border:Create(frame)
 	bar.border:Apply()
 	bar.colorReaction = true
+	bar.text = TwoInk:Create(bar, TEXT_SIZE, point, x)
 	bar.UpdateColor = UpdateColor
+	bar.PostUpdate = UpdateText
+	-- Last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
 	frame.Health = bar
 	self:Inset(frame)
 end
