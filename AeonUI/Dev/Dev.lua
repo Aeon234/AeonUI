@@ -299,25 +299,32 @@ Dev.commands.db = function()
 	AUI:Print("saved: %s", Show(store.root.profiles[store.profile]))
 end
 
----`set <path> <value>` writes one setting of the test group, for example `set width 400` or `set text.color 1,0,0`,
----then prints what `db` prints. A refused value prints the reason.
----@param rest string
-Dev.commands.set = function(rest)
-	local path, text = rest:match("^(%S+)%s+(.+)$")
+---Writes one setting from typed text.
+---@param tree table the settings the path starts in
+---@param text string `<path> <value>`, the keys of the path joined by dots
+---@return boolean ok
+---@return string? reason why nothing was written
+function Dev:Set(tree, text)
+	local path, value = text:match("^(%S+)%s+(.+)$")
 	---@type any
-	local setting = settings
+	local setting = tree
 
 	for key in (path or ""):gmatch("[^.]+") do
 		setting = type(setting) == "table" and setting[key] or nil
 	end
 
 	if not path or type(setting) ~= "table" or not setting.path then
-		AUI:Print("set: usage is set <path> <value>, for example set width 400 or set text.color 1,0,0")
-
-		return
+		return false, "type the path of a setting and a value, for example width 400 or text.color 1,0,0"
 	end
 
-	local ok, reason = AUI.Store:Set(setting, ParseValue(text))
+	return AUI.Store:Set(setting, ParseValue(value))
+end
+
+---`set <path> <value>` writes one setting of the test group, for example `set width 400` or `set text.color 1,0,0`,
+---then prints what `db` prints. A refused value prints the reason.
+---@param rest string
+Dev.commands.set = function(rest)
+	local ok, reason = Dev:Set(settings, rest)
 
 	if not ok then
 		AUI:Print("set refused: %s", reason)
@@ -386,7 +393,7 @@ end
 ---and how many of its requests wait for combat to end.
 ---@param feature AUIFeature
 ---@return string
-local function FeatureLine(feature)
+function Dev:FeatureLine(feature)
 	local state = feature.failed and "failed"
 		or feature.running and "on"
 		or feature.db.enabled and feature.unavailable and "unavailable"
@@ -415,14 +422,14 @@ Dev.commands.feature = function(rest)
 			AUI.Features:Start()
 		end
 
-		AUI:Print("%s", FeatureLine(Dev.late))
+		AUI:Print("%s", Dev:FeatureLine(Dev.late))
 
 		return
 	elseif word == "on" or word == "off" then
 		AUI.Store:Set(settings.enabled, word == "on")
 	end
 
-	AUI:Print("%s", FeatureLine(Feature))
+	AUI:Print("%s", Dev:FeatureLine(Feature))
 end
 
 ---`zero` prints a line per registered feature, then every global whose name starts with `AeonUI` and holds a
@@ -430,7 +437,7 @@ end
 ---pending and no frame shown.
 Dev.commands.zero = function()
 	for _, feature in ipairs(AUI.Features.list) do
-		AUI:Print("%s", FeatureLine(feature))
+		AUI:Print("%s", Dev:FeatureLine(feature))
 	end
 
 	local start = debugprofilestop()
@@ -530,7 +537,7 @@ end
 ---@return number bottom
 ---@return number width
 ---@return number height
-local function PixelRect(region)
+function Dev:PixelRect(region)
 	---@type number?, number, number, number
 	local left, bottom, width, height = region:GetScaledRect()
 
@@ -550,7 +557,7 @@ end
 ---@param width number
 ---@param height number
 ---@return string `whole` when all four edges are on whole pixels, otherwise `FRACTIONAL`
-local function Wholeness(left, bottom, width, height)
+function Dev:Wholeness(left, bottom, width, height)
 	return IsWhole(left) and IsWhole(bottom) and IsWhole(left + width) and IsWhole(bottom + height) and "whole"
 		or "FRACTIONAL"
 end
@@ -594,7 +601,7 @@ Dev.commands.place = function(rest)
 
 	AUI:Print("place: computed left %d, bottom %d, %d x %d pixels", left, bottom, width, height)
 
-	left, bottom, width, height = PixelRect(Feature.frame)
+	left, bottom, width, height = Dev:PixelRect(Feature.frame)
 
 	if not left then
 		AUI:Print("place: the frame has no rectangle")
@@ -608,7 +615,7 @@ Dev.commands.place = function(rest)
 		bottom,
 		width,
 		height,
-		Wholeness(left, bottom, width, height)
+		Dev:Wholeness(left, bottom, width, height)
 	)
 end
 
@@ -658,7 +665,7 @@ local function PrintBorder(border, frame)
 		return
 	end
 
-	local frameLeft, frameBottom, frameWidth, frameHeight = PixelRect(frame)
+	local frameLeft, frameBottom, frameWidth, frameHeight = Dev:PixelRect(frame)
 
 	if not frameLeft then
 		AUI:Print("border: the frame has no rectangle")
@@ -675,7 +682,7 @@ local function PrintBorder(border, frame)
 	)
 
 	for index, side in ipairs(BORDER_SIDES) do
-		local left, bottom, width, height = PixelRect(lines[index])
+		local left, bottom, width, height = Dev:PixelRect(lines[index])
 
 		if left then
 			local inside = left > frameLeft - 0.01
@@ -690,7 +697,7 @@ local function PrintBorder(border, frame)
 				bottom,
 				width,
 				height,
-				Wholeness(left, bottom, width, height),
+				Dev:Wholeness(left, bottom, width, height),
 				inside and "inside" or "OUTSIDE"
 			)
 		else
@@ -773,8 +780,8 @@ local function PrintShadow(border, frame)
 	)
 
 	local glow = host:GetRegions() --[[@as Texture]]
-	local frameLeft, frameBottom, frameWidth, frameHeight = PixelRect(frame)
-	local left, bottom, width, height = PixelRect(glow)
+	local frameLeft, frameBottom, frameWidth, frameHeight = Dev:PixelRect(frame)
+	local left, bottom, width, height = Dev:PixelRect(glow)
 
 	if not frameLeft or not left then
 		AUI:Print("shadow: the frame or the glow has no rectangle")
@@ -795,7 +802,7 @@ local function PrintShadow(border, frame)
 		bottom,
 		width,
 		height,
-		Wholeness(left, bottom, width, height)
+		Dev:Wholeness(left, bottom, width, height)
 	)
 	AUI:Print(
 		"shadow: reach left %.3f, right %.3f, top %.3f, bottom %.3f pixels",
