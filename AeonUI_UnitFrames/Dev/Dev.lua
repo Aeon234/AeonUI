@@ -64,9 +64,27 @@ local function CountRegions(counts, ...)
 	end
 end
 
+---Formats a frame's fade from the engine's own numbers: the value last asked of the client, where it is moving to, and
+---what follows a hold. The alpha itself may be secret and is not read.
+---@param frame UFUnitFrame
+---@return string
+local function FadeLine(frame)
+	local entry = AUI.Fade.entries[frame]
+
+	if not entry then
+		return "none"
+	end
+
+	return ("%.2f%s%s"):format(
+		entry.value,
+		entry.moving and (", moving to %.2f"):format(entry.goal) or "",
+		entry.holdEnd and (", to %.2f in %.1f s"):format(entry.heldGoal, entry.holdEnd - GetTime()) or ""
+	)
+end
+
 ---Prints a feature's line of `zero`, then its frame: whether it is shown and watched, its unit, its enabled elements
----and events, how many regions it holds, and its rectangle in physical pixels from the screen's top left corner, as
----computed from the settings and as the client reports it.
+---and events, its fade, how many regions it holds, and its rectangle in physical pixels from the screen's top left
+---corner, as computed from the settings and as the client reports it.
 ---@param feature UFPlayer
 local function PrintFrame(feature)
 	local id, frame, db = feature.id, feature.frame, feature.db
@@ -96,6 +114,7 @@ local function PrintFrame(feature)
 		#elements > 0 and table.concat(elements, ", ") or "none"
 	)
 	AUI:Print("%s: events %s", id, FrameEvents(frame))
+	AUI:Print("%s: fade %s", id, FadeLine(frame))
 
 	local counts = { frames = 0, textures = 0, strings = 0 }
 
