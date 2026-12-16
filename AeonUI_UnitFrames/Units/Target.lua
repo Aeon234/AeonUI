@@ -1,8 +1,11 @@
 local AUI, UF = AeonUI, select(2, ...)
 
+local Fade = AUI.Fade
+local CastBar = UF.CastBar
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
 local Pixel = AUI.Pixel
+local TwoInk = UF.TwoInk
 
 -- The power strip's height and the part of it the line on top takes, in layout pixels.
 local STRIP_HEIGHT = 6
@@ -20,6 +23,27 @@ local ROW_SPACING = 6
 -- What a classification adds to the level.
 local SUFFIXES = { elite = "+", rare = "R", rareelite = "R+", worldboss = "B" }
 
+-- The cast bar's fill, #D9A11B.
+local CAST_COLOR = { 217 / 255, 161 / 255, 27 / 255 }
+
+-- The cast bar's font sizes, how far its texts stay from the bar's ends and from each other, and the width kept free for
+-- the time, in units. The time cannot be measured: 40 units hold `55.5`, the widest it is below a minute.
+local CAST_NAME_SIZE = 22
+local CAST_TIME_SIZE = 20
+local CAST_SPACING = 6
+local CAST_TIME_WIDTH = 40
+
+-- What the cast bar's name reads: the source, a middle dot and the spell.
+local CAST_FORMAT = "%s \194\183 %s"
+
+-- The stripes over the fill of a cast that cannot be interrupted, and how opaque their black is. The dark ink keeps a
+-- contrast of 4.7 to 1 on them.
+local HATCH = [[Interface\AddOns\AeonUI_UnitFrames\Media\Textures\Hatch]]
+local HATCH_ALPHA = 0.25
+
+-- How long a cast that cannot be interrupted takes to appear, in seconds.
+local CAST_FADE_IN = 0.2
+
 ---A frame's power strip: the bar, which oUF's Power element fills, with its backing, the line above it and the power
 ---percent as its own regions. oUF shows the bar with every update, so for a unit without power its alpha is zero,
 ---which takes all of them off the screen.
@@ -30,6 +54,18 @@ local SUFFIXES = { elite = "+", rare = "R", rareelite = "R+", worldboss = "B" }
 ---@field UpdateColor fun(frame: UFUnitFrame, event: string)
 ---@field PostUpdate fun(bar: UFPowerBar, unit: string, power: number, min: number, max: number)
 
+---The target's cast bar, with a name, a time and the hatch. The spell's name, its times and whether it can be interrupted
+---may be secret and go to the client unread.
+---@class UFTargetCastBar : UFCastBar
+---@field name UFTwoInkText
+---@field time UFTwoInkText written by the client, through the bindings
+---@field bindings table[] the client's duration text bindings, one per copy of the time
+---@field hatch Texture
+---@field castID number? the cast on screen; nil while there is none and when the client gives none
+---@field notInterruptible boolean whether that cast could not be interrupted as it appeared; may be secret
+---@field PostCastUpdate fun(bar: UFTargetCastBar, unit: string, spellID: number, duration: LuaDurationObject)
+---@field PostCastInterruptible fun(bar: UFTargetCastBar, unit: string, spellID: number, notInterruptible: boolean)
+
 ---The Target Frame. The client's unit watch shows it while there is a target, always at full alpha.
 ---@class UFTarget : UFFeature
 ---@field level FontString! the hanging row's level tag, set together with `name`
@@ -39,6 +75,12 @@ local Target = AUI.Features:New("target", {
 	position = { kind = "position", default = { "BOTTOMLEFT", "BOTTOM", 201, 469 }, layout = true, apply = "Place" },
 	width = { kind = "number", default = 280, min = 100, max = 800, step = 1, layout = true, apply = "Place" },
 	height = { kind = "number", default = 36, min = 10, max = 200, step = 1, layout = true, apply = "Place" },
+	castbar = {
+		enabled = { kind = "boolean", default = true, label = ENABLE, apply = "ToggleCastBar" },
+		position = { kind = "position", default = { "BOTTOM", "BOTTOM", 0, 545 }, layout = true, apply = "PlaceCastBar" },
+		width = { kind = "number", default = 369, min = 100, max = 800, step = 1, layout = true, apply = "PlaceCastBar" },
+		height = { kind = "number", default = 26, min = 10, max = 200, step = 1, layout = true, apply = "PlaceCastBar" },
+	},
 }) --[[@as UFTarget]]
 UF.Target = Target
 
@@ -178,6 +220,110 @@ local function WriteLevel(text, unit)
 	text:SetTextColor(r, g, b)
 end
 
+-- The time in seconds: with one decimal below a minute, and whole above it.
+local timeFormatter = C_StringUtil.CreateSecondsFormatter()
+timeFormatter:SetDefaultAbbreviation(Enum.SecondsFormatterAbbreviation.OneLetter)
+timeFormatter:SetStripIntervalWhitespace(Enum.SecondsFormatterIntervalWhitespace.Strip)
+timeFormatter:SetMinInterval(Enum.SecondsFormatterInterval.Seconds)
+timeFormatter:SetMaxInterval(Enum.SecondsFormatterInterval.Seconds)
+timeFormatter:SetMillisecondsThreshold(60)
+
+---Returns the ID of the cast a unit has and its duration object. Both may be nil. Only values that are never secret are
+---tested.
+---@param unit string
+---@return number? castID
+---@return LuaDurationObject? duration
+local function ReadCast(unit)
+	local _, _, _, _, _, isTradeSkill, _, _, _, castID = UnitCastingInfo(unit)
+
+	if isTradeSkill ~= nil then
+		return castID, (UnitCastingDuration(unit))
+	end
+
+	local _, _, _, _, _, _, _, _, isEmpowered, _, channelID = UnitChannelInfo(unit)
+
+	if isEmpowered then
+		return channelID, (UnitEmpoweredChannelDuration(unit))
+	end
+
+	return channelID, (UnitChannelDuration(unit))
+end
+
+---Has the client write what is left of a duration into both copies of the time, or ends that and empties them.
+---@param bar UFTargetCastBar
+---@param duration LuaDurationObject?
+local function SetCastTime(bar, duration)
+	for _, binding in ipairs(bar.bindings) do
+		if duration then
+			binding:SetDuration(duration)
+			binding:SetEnabled(true)
+			-- Not left to the client's next tick, which would draw the last cast's time until then.
+			binding:UpdateFontString()
+		else
+			binding:SetEnabled(false)
+		end
+	end
+
+	if not duration then
+		bar.time:SetText("")
+	end
+end
+
+---Writes a cast's name, time and hatch. A cast that can be interrupted is there at once, and any other fades in. The bar
+---is updated again with every update of the frame, and a cast that is on screen does not fade in again.
+---@param bar UFTargetCastBar
+---@param unit string
+---@param notInterruptible boolean?
+---@param name string
+local function StartCast(bar, unit, notInterruptible, name)
+	local castID, duration = ReadCast(unit)
+
+	-- The client may give nil. A secret cannot be compared.
+	if not issecretvalue(notInterruptible) and notInterruptible == nil then
+		notInterruptible = false
+	end
+	---@cast notInterruptible -nil
+
+	bar.name:SetFormattedText(CAST_FORMAT, TARGET, name)
+	SetCastTime(bar, duration)
+	bar.hatch:SetAlphaFromBoolean(notInterruptible, HATCH_ALPHA, 0)
+
+	if castID and castID == bar.castID then
+		return
+	end
+
+	bar.castID, bar.notInterruptible = castID, notInterruptible
+	Fade:Set(bar.root, 0)
+	Fade:To(bar.root, 1, CAST_FADE_IN)
+end
+
+---Ends a cast's time and its fade. Its name and hatch are hidden with the bar, and the next cast writes its own first.
+---@param bar UFTargetCastBar
+local function EndCast(bar)
+	bar.castID = nil
+	SetCastTime(bar, nil)
+	Fade:Drop(bar.root)
+end
+
+---Follows a cast that was delayed or whose times changed.
+---@param bar UFTargetCastBar
+---@param duration LuaDurationObject
+local function UpdateCast(bar, _, _, duration)
+	SetCastTime(bar, duration)
+end
+
+---Follows a cast that can or cannot be interrupted from now on. The value is oUF's own and can be read. A cast that can be
+---interrupted is whole at once, and one that no longer can be keeps the alpha it has.
+---@param bar UFTargetCastBar
+---@param notInterruptible boolean
+local function ChangeInterruptible(bar, _, _, notInterruptible)
+	bar.hatch:SetAlphaFromBoolean(notInterruptible, HATCH_ALPHA, 0)
+
+	if not notInterruptible then
+		Fade:Set(bar.root, 1)
+	end
+end
+
 function Target:Enable()
 	local owner = self.owner
 
@@ -199,11 +345,23 @@ end
 
 function Target:Apply()
 	self:Place()
+	self:ToggleCastBar()
+	self:PlaceCastBar()
 end
 
 ---Places the frame now, or when combat ends.
 function Target:Place()
 	self.owner:AfterCombat(self.PlaceNow)
+end
+
+---Brings the cast bar in line with its `enabled` setting now, or when combat ends.
+function Target:ToggleCastBar()
+	self.owner:AfterCombat(self.ToggleCastBarNow)
+end
+
+---Places the cast bar at once, also in combat.
+function Target:PlaceCastBar()
+	CastBar:Place(self)
 end
 
 ---@param frame UFUnitFrame
@@ -225,6 +383,48 @@ function Target:Build(frame)
 	end
 end
 
+---Adds the cast bar's texts and hatch. They share two clip frames: the hatch covers the whole bar and is cut at the end of
+---the fill, so its stripes stand still while the bar fills.
+---@param bar UFTargetCastBar
+function Target:BuildCastBar(bar)
+	local root = bar.root
+	local clips = TwoInk:CreateClips(bar)
+	local hatch = Pixel:Texture(clips.fill, "BACKGROUND")
+
+	hatch:SetAllPoints(bar)
+	hatch:SetHorizTile(true)
+	hatch:SetVertTile(true)
+	hatch:SetTexture(HATCH, "REPEAT", "REPEAT")
+	hatch:SetVertexColor(0, 0, 0)
+
+	local name = TwoInk:Create(bar, CAST_NAME_SIZE, "LEFT", CAST_SPACING, clips)
+	local time = TwoInk:Create(bar, CAST_TIME_SIZE, "RIGHT", -CAST_SPACING, clips)
+
+	name:EndAt(bar, -(CAST_SPACING + CAST_TIME_WIDTH + CAST_SPACING), "LEFT")
+	name:SetFillColor(CAST_COLOR[1], CAST_COLOR[2], CAST_COLOR[3])
+	time:SetFillColor(CAST_COLOR[1], CAST_COLOR[2], CAST_COLOR[3])
+
+	bar.hatch, bar.name, bar.time, bar.bindings = hatch, name, time, {}
+	bar.notInterruptible = false
+
+	for index, copy in ipairs({ time.onFill, time.onEmpty }) do
+		local binding = C_DurationUtil.CreateDurationTextBinding()
+
+		binding:SetFormatter(timeFormatter)
+		binding:SetFontString(copy)
+		binding:SetEnabled(false)
+		bar.bindings[index] = binding
+	end
+
+	-- A cast that can be interrupted has full alpha whatever the value.
+	Fade:Sink(root, function(_, value)
+		root:SetAlphaFromBoolean(bar.notInterruptible, value, 1)
+	end)
+
+	bar.OnCast, bar.OnEnd = StartCast, EndCast
+	bar.PostCastUpdate, bar.PostCastInterruptible = UpdateCast, ChangeInterruptible
+end
+
 ---Writes the hanging row. An event may come before the frame is made or with no target: the row is then written with
 ---the frame's update as it shows.
 function Target:UpdateRow()
@@ -240,6 +440,8 @@ end
 ---@param on boolean
 function Target:SetOn(on)
 	Frames:Toggle(self, "target", "AeonUITarget", on)
+	-- The setting may have changed while the frame was off or still to be made.
+	self:ToggleCastBarNow()
 end
 
 function Target:PlaceNow()
@@ -249,4 +451,8 @@ function Target:PlaceNow()
 		Frames:Place(frame, self)
 		LayoutPower(frame)
 	end
+end
+
+function Target:ToggleCastBarNow()
+	CastBar:Toggle(self, "AeonUITargetCastBar", CAST_COLOR)
 end
