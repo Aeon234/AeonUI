@@ -81,7 +81,7 @@ function Player:Build(frame)
 	-- Kept at once, so the frame can be turned off when a later line raises an error.
 	self.frame = frame
 	Fade:Sink(frame, WriteAlpha)
-	HealthBar:Create(frame, "RIGHT", -6, true)
+	frame.Health = HealthBar:Create(frame, "RIGHT", -6, true)
 
 	frame.Health.PreUpdate = function()
 		self:OnHealth(frame)

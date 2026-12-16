@@ -134,11 +134,14 @@ function HealthBar:CreateBar(parent)
 	return bar
 end
 
----Creates a frame's health bar with its backing, border and health text, and hands it to oUF as the Health element.
+---Creates a frame's health bar with its backing, border and health text. The caller sets it as the frame's `Health`
+---after everything that can fail, since oUF registers events for a widget it finds, also on a frame whose build raised
+---an error.
 ---@param frame UFUnitFrame
 ---@param point FramePoint the point of the bar the text's own same point is held at
 ---@param x number how far right of it the text is, in units
 ---@param lowHealth boolean? whether the bar has the low-health edge
+---@return UFHealthBar
 function HealthBar:Create(frame, point, x, lowHealth)
 	self:CreateBacking(frame)
 
@@ -155,15 +158,15 @@ function HealthBar:Create(frame, point, x, lowHealth)
 		bar.edge = CreateEdge(bar)
 	end
 
-	-- Last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
-	frame.Health = bar
-	self:Inset(frame)
+	self:Inset(frame, bar)
+
+	return bar
 end
 
 ---Keeps the bar clear of the border. Needed after the border was laid out again.
 ---@param frame UFUnitFrame
-function HealthBar:Inset(frame)
-	local bar = frame.Health
+---@param bar UFHealthBar
+function HealthBar:Inset(frame, bar)
 	local left, right, top, bottom = bar.border:Insets()
 
 	bar:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -top)

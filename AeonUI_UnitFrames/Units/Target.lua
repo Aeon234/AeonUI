@@ -156,12 +156,11 @@ function Target:Build(frame)
 	-- Kept at once, so the frame can be turned off when a later line raises an error.
 	self.frame = frame
 
-	-- Made before the health bar is named, since oUF registers events for a widget it finds, also on a frame whose
-	-- build raised an error.
 	local power = CreatePower(frame)
+	local health = HealthBar:Create(frame, "LEFT", 6)
 
-	HealthBar:Create(frame, "LEFT", 6)
-	frame.Power = power
+	-- Named last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
+	frame.Health, frame.Power = health, power
 	frame.PreUpdate = ClearColor
 end
 

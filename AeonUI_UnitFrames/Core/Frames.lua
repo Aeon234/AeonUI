@@ -136,5 +136,5 @@ function Frames:Place(frame, feature)
 	local db = feature.db
 
 	AUI.Placement:Apply(frame, db.position, db.width, db.height)
-	UF.HealthBar:Inset(frame)
+	UF.HealthBar:Inset(frame, frame.Health)
 end
