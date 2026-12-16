@@ -1,14 +1,9 @@
 local AUI, UF = AeonUI, select(2, ...)
 
 local Fade = AUI.Fade
+local FadeRule = UF.FadeRule
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
-
--- The fade rule: whole in combat, with a target or below full health, otherwise faded. The times are in seconds.
-local FADED = 0.4
-local FADE_IN = 0.2
-local FADE_OUT = 0.5
-local FADE_HOLD = 2
 
 -- The frame's alpha by the share of health left. `WriteAlpha` sets its points.
 local FADE_CURVE = C_CurveUtil.CreateCurve()
@@ -18,7 +13,6 @@ FADE_CURVE:SetType(Enum.LuaCurveType.Step)
 ---read, so otherwise each health update shows the frame and starts the hold again, and the curve keeps it whole while
 ---health is below full.
 ---@class UFPlayer : UFFeature
----@field held boolean? in combat or with a target, as last read; nil while the feature is off
 local Player = AUI.Features:New("player", {
 	enabled = { kind = "boolean", default = true, label = ENABLE },
 	position = { kind = "position", default = { "BOTTOMRIGHT", "BOTTOM", -200, 469 }, layout = true, apply = "Place" },
@@ -56,14 +50,7 @@ function Player:Enable()
 end
 
 function Player:Disable()
-	local frame = self.frame
-
-	self.held = nil
-
-	if frame then
-		Fade:Drop(frame)
-	end
-
+	FadeRule:Drop(self)
 	self.owner:AfterCombat(self.SetOn, false)
 end
 
@@ -92,28 +79,9 @@ function Player:Build(frame)
 	end
 end
 
----Follows combat and the target. Combat is read from the unit, since lockdown is not engaged yet at a login in combat
----and when combat starts. A secret answer counts as combat, which leaves the frame whole.
+---Follows combat and the target.
 function Player:UpdateFade()
-	local frame = self.frame
-
-	if not frame or not self.running then
-		return
-	end
-
-	local held = AUI:Readable(UnitAffectingCombat("player"), true) or UnitExists("target")
-
-	if held == self.held then
-		return
-	end
-
-	self.held = held
-
-	if held then
-		Fade:To(frame, 1, FADE_IN)
-	else
-		Fade:To(frame, FADED, FADE_OUT, FADE_HOLD)
-	end
+	FadeRule:Follow(self, FadeRule:InCombat() or UnitExists("target"))
 end
 
 ---Shows the frame and starts the hold again, unless the rule holds it whole. A frame turned off in combat still has
@@ -125,7 +93,7 @@ function Player:OnHealth(frame)
 	end
 
 	Fade:Set(frame, 1)
-	Fade:To(frame, FADED, FADE_OUT, FADE_HOLD)
+	FadeRule:FadeOut(frame)
 end
 
 ---Brings the frame to on or off. `Enable` and `Disable` ask for it by this one method, so the later request in a

@@ -5,6 +5,7 @@ local oUF = UF.oUF
 ---A feature whose frames oUF spawns.
 ---@class UFFeature : AUIFeature
 ---@field frame UFUnitFrame? created the first time the feature is on out of combat lockdown
+---@field held boolean? the fade rule's last answer; nil while the feature is off and for one without a rule
 ---@field Build fun(self: UFFeature, frame: UFUnitFrame) keeps a new frame, creates its parts and names oUF's widgets
 ---@field PlaceNow fun(self: UFFeature) places the frame and lays out its parts, when there is one
 
