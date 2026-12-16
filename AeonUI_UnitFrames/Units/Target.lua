@@ -334,6 +334,7 @@ function Target:Enable()
 	owner:OnUnit("UNIT_FACTION", self.UpdateRow, "target", "player")
 	-- PLAYER_LEVEL_UP fires before the new level is applied.
 	owner:On("PLAYER_LEVEL_CHANGED", self.UpdateRow)
+	owner:On("PLAYER_TARGET_CHANGED", self.PlayTargetSound)
 	owner:AfterCombat(self.SetOn, true)
 	-- A frame that is still on from before gets no update.
 	self:UpdateRow()
@@ -432,6 +433,24 @@ function Target:UpdateRow()
 	if self.name and (UnitExists("target") or UnitIsVisible("target")) then
 		UF:WriteName(self.name, "target")
 		WriteLevel(self.level, "target")
+	end
+end
+
+---Plays the sound for a target taken or lost, which the client has only in the event code of its own target frame.
+function Target:PlayTargetSound()
+	if not UnitExists("target") then
+		-- A soft target that goes away is silent.
+		if not IsTargetLoose() then
+			PlaySound(SOUNDKIT.INTERFACE_SOUND_LOST_TARGET_UNIT, nil, true)
+		end
+	elseif not C_PlayerInteractionManager.IsReplacingUnit() then
+		if UnitIsEnemy("target", "player") then
+			PlaySound(SOUNDKIT.IG_CREATURE_AGGRO_SELECT)
+		elseif UnitIsFriend("player", "target") then
+			PlaySound(SOUNDKIT.IG_CHARACTER_NPC_SELECT)
+		else
+			PlaySound(SOUNDKIT.IG_CREATURE_NEUTRAL_SELECT)
+		end
 	end
 end
 
