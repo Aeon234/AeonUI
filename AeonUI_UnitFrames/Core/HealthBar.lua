@@ -113,21 +113,37 @@ local function CreateEdge(bar)
 	return edge
 end
 
+---Creates a bar's backing, opaque and dark, which fills its frame.
+---@param frame Frame
+function HealthBar:CreateBacking(frame)
+	local backing = AUI.Pixel:Texture(frame, "BACKGROUND")
+
+	backing:SetAllPoints(frame)
+	backing:SetColorTexture(BACKING, BACKING, BACKING)
+end
+
+---Creates a status bar with a flat fill, which is white until it is colored.
+---@param parent Frame
+---@return StatusBar
+function HealthBar:CreateBar(parent)
+	local bar = CreateFrame("StatusBar", nil, parent)
+
+	bar:SetStatusBarTexture(FILL)
+	bar:GetStatusBarTexture():SetColorTexture(1, 1, 1)
+
+	return bar
+end
+
 ---Creates a frame's health bar with its backing, border and health text, and hands it to oUF as the Health element.
 ---@param frame UFUnitFrame
 ---@param point FramePoint the point of the bar the text's own same point is held at
 ---@param x number how far right of it the text is, in units
 ---@param lowHealth boolean? whether the bar has the low-health edge
 function HealthBar:Create(frame, point, x, lowHealth)
-	local backing = AUI.Pixel:Texture(frame, "BACKGROUND")
+	self:CreateBacking(frame)
 
-	backing:SetAllPoints(frame)
-	backing:SetColorTexture(BACKING, BACKING, BACKING)
+	local bar = self:CreateBar(frame) --[[@as UFHealthBar]]
 
-	local bar = CreateFrame("StatusBar", nil, frame) --[[@as UFHealthBar]]
-
-	bar:SetStatusBarTexture(FILL)
-	bar:GetStatusBarTexture():SetColorTexture(1, 1, 1)
 	bar.border = AUI.Border:Create(frame)
 	bar.border:Apply()
 	bar.colorReaction = true

@@ -4,7 +4,9 @@ local oUF = UF.oUF
 
 ---A feature whose frames oUF spawns.
 ---@class UFFeature : AUIFeature
+---@field frame UFUnitFrame? created the first time the feature is on out of combat lockdown
 ---@field Build fun(self: UFFeature, frame: UFUnitFrame) keeps a new frame, creates its parts and names oUF's widgets
+---@field PlaceNow fun(self: UFFeature) places the frame and lays out its parts, when there is one
 
 ---Spawns unit frames and turns them on and off. All of it is refused in combat lockdown, so a feature calls these
 ---through the combat queue.
@@ -110,4 +112,29 @@ function Frames:SetOn(frame, on)
 	end
 
 	frame:Disable()
+end
+
+---Brings a feature's one frame to on or off. The first time it is on, the frame is spawned.
+---@param feature UFFeature
+---@param unit string
+---@param name string the frame's global name
+---@param on boolean
+function Frames:Toggle(feature, unit, name, on)
+	if feature.frame then
+		self:SetOn(feature.frame, on)
+	elseif on then
+		self:Spawn(feature, unit, name)
+		-- Requests that waited for combat to end run in no set order, so `PlaceNow` may have found no frame.
+		feature:PlaceNow()
+	end
+end
+
+---Places a feature's frame from its settings and keeps its health bar clear of the border.
+---@param frame UFUnitFrame
+---@param feature UFFeature
+function Frames:Place(frame, feature)
+	local db = feature.db
+
+	AUI.Placement:Apply(frame, db.position, db.width, db.height)
+	UF.HealthBar:Inset(frame)
 end

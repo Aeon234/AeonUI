@@ -18,7 +18,6 @@ FADE_CURVE:SetType(Enum.LuaCurveType.Step)
 ---read, so otherwise each health update shows the frame and starts the hold again, and the curve keeps it whole while
 ---health is below full.
 ---@class UFPlayer : UFFeature
----@field frame UFUnitFrame? created the first time the feature is on out of combat lockdown
 ---@field held boolean? in combat or with a target, as last read; nil while the feature is off
 local Player = AUI.Features:New("player", {
 	enabled = { kind = "boolean", default = true, label = ENABLE },
@@ -133,20 +132,11 @@ end
 ---fight replaces the earlier one.
 ---@param on boolean
 function Player:SetOn(on)
-	if self.frame then
-		Frames:SetOn(self.frame, on)
-	elseif on then
-		Frames:Spawn(self, "player", "AeonUIPlayer")
-		-- Requests that waited for combat to end run in no set order, so `PlaceNow` may have found no frame.
-		self:PlaceNow()
-	end
+	Frames:Toggle(self, "player", "AeonUIPlayer", on)
 end
 
 function Player:PlaceNow()
-	local frame, db = self.frame, self.db
-
-	if frame then
-		AUI.Placement:Apply(frame, db.position, db.width, db.height)
-		HealthBar:Inset(frame)
+	if self.frame then
+		Frames:Place(self.frame, self)
 	end
 end
