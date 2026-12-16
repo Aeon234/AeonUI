@@ -9,7 +9,11 @@ local HealthBar = UF.HealthBar
 ---@field root Frame the frame that is placed, with the backing and the border; it shows while a cast runs
 ---@field border AUIBorder
 ---@field UpdatePips fun() in place of oUF's own
----@field PostCastStart fun() oUF calls it when a cast starts and when an update finds one, before it shows the bar
+---@field PostCastStart fun(bar: UFCastBar, unit: string, spellID: number, notInterruptible: boolean?, name: string)
+---oUF calls it when a cast starts and when an update finds one, before it shows the bar
+---@field OnCast fun(bar: UFCastBar, unit: string, notInterruptible: boolean?, name: string)? a feature's own part of that,
+---before the root shows; the last two may be secret
+---@field OnEnd fun(bar: UFCastBar)? a feature's own part of the bar's hiding
 ---@field ForceUpdate fun(bar: UFCastBar) oUF's, set when the element is turned on
 
 ---Creates cast bars, places them and turns them on and off.
@@ -20,12 +24,13 @@ UF.CastBar = CastBar
 ---Does nothing. oUF's own would create a frame for each stage of an empowered cast.
 local function UpdatePips() end
 
----Creates a frame's cast bar, hidden.
----@param frame UFUnitFrame
+---Creates the cast bar of a feature's frame, hidden, with the parts only this feature's bar has.
+---@param feature UFFeature
+---@param frame UFUnitFrame the feature's
 ---@param name string the global name of the bar's root frame
 ---@param color number[]
 ---@return UFCastBar
-local function Create(frame, name, color)
+local function Create(feature, frame, name, color)
 	local root = CreateFrame("Frame", name, UIParent)
 
 	root:Hide()
@@ -39,14 +44,33 @@ local function Create(frame, name, color)
 	bar.border:Apply()
 	bar.UpdatePips = UpdatePips
 
+	if feature.BuildCastBar then
+		feature:BuildCastBar(bar)
+	end
+
+	-- The bar and the unit frame may both hide, in either order, and the frame also without a cast.
 	local function HideRoot()
+		if not root:IsShown() then
+			return
+		end
+
 		root:Hide()
+
+		if bar.OnEnd then
+			bar:OnEnd()
+		end
 	end
 
 	-- oUF delivers no events to a hidden unit frame, so a bar shown beside one would miss the end of its cast. The frame
 	-- updates the bar as it shows again.
-	bar.PostCastStart = function()
-		root:SetShown(frame:IsVisible())
+	bar.PostCastStart = function(_, unit, _, notInterruptible, castName)
+		local visible = frame:IsVisible()
+
+		if visible and bar.OnCast then
+			bar:OnCast(unit, notInterruptible, castName)
+		end
+
+		root:SetShown(visible)
 	end
 	bar:SetScript("OnHide", HideRoot)
 	frame:HookScript("OnHide", HideRoot)
@@ -54,9 +78,9 @@ local function Create(frame, name, color)
 	return bar
 end
 
----Brings a feature's cast bar in line with its `enabled` setting. The first time it is on, the bar is created. While it
----is off, Blizzard's own cast bars have their events back. A feature calls this through the combat queue: turning a bar
----on hides Blizzard's, which lays out frames that may be protected.
+---Brings a feature's cast bar in line with its `enabled` setting. The first time it is on, the bar is created. While the
+---player's is off, Blizzard's own cast bars have their events back. A feature calls this through the combat queue: turning
+---the player's on hides Blizzard's, which lays out frames that may be protected.
 ---@param feature UFFeature
 ---@param name string the global name of the bar's root frame
 ---@param color number[]
@@ -81,7 +105,7 @@ function CastBar:Toggle(feature, name, color)
 		return
 	end
 
-	local bar = feature.castBar or Create(frame, name, color)
+	local bar = feature.castBar or Create(feature, frame, name, color)
 
 	feature.castBar = bar
 	self:Place(feature)
