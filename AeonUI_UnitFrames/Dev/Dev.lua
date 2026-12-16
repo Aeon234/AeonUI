@@ -95,13 +95,68 @@ local function MaximumPower(unit)
 	return issecretvalue(max) and "secret" or ("%d"):format(max)
 end
 
+---Prints how many regions a frame holds, itself included, and its rectangle in physical pixels from the screen's top
+---left corner, as computed from the settings and as the client reports it.
+---@param id string
+---@param frame Frame
+---@param db table the settings that place it
+local function PrintRegion(id, frame, db)
+	local counts = { frames = 0, textures = 0, strings = 0 }
+
+	CountRegions(counts, frame)
+	AUI:Print("%s: frames %d, textures %d, font strings %d", id, counts.frames, counts.textures, counts.strings)
+
+	local screenWidth, screenHeight = AUI.Pixel:Screen()
+	local left, bottom, width, height =
+		AUI.Placement:Rect(db.position, db.width, db.height, screenWidth, screenHeight)
+
+	AUI:Print("%s: computed %d, %d, %d x %d pixels", id, left, screenHeight - bottom - height, width, height)
+
+	left, bottom, width, height = Dev:PixelRect(frame)
+
+	if not left then
+		AUI:Print("%s: the frame has no rectangle", id)
+
+		return
+	end
+
+	AUI:Print(
+		"%s: frame %.3f, %.3f, %.3f x %.3f pixels, %s",
+		id,
+		left,
+		screenHeight - bottom - height,
+		width,
+		height,
+		Dev:Wholeness(left, bottom, width, height)
+	)
+end
+
+---Prints a feature's cast bar: whether it is on and shown, its regions and its rectangle.
+---@param feature UFFeature
+local function PrintCastBar(feature)
+	local id, frame, bar = feature.id .. ".castbar", feature.frame, feature.castBar
+
+	if not frame or not bar then
+		AUI:Print("%s: no bar", id)
+
+		return
+	end
+
+	AUI:Print(
+		"%s: %s, shown %s",
+		id,
+		frame:IsElementEnabled("Castbar") and "on" or "off",
+		tostring(bar.root:IsShown())
+	)
+	PrintRegion(id, bar.root, feature.db.castbar)
+end
+
 ---Prints a feature's line of `zero`, then its frame: whether it is shown and watched, its unit, its enabled elements
----and events, its fade, its power strip when it has one, for Target of Target whether its ticker runs, how many regions
----it holds, and its rectangle in physical pixels from the screen's top left corner, as computed from the settings and as
----the client reports it.
+---and events, its fade, its power strip when it has one, for Target of Target whether its ticker runs, its regions and
+---rectangle, and its cast bar when it has one.
 ---@param feature UFFeature
 local function PrintFrame(feature)
-	local id, frame, db = feature.id, feature.frame, feature.db
+	local id, frame = feature.id, feature.frame
 
 	AUI:Print("%s", Dev:FeatureLine(feature))
 
@@ -145,34 +200,11 @@ local function PrintFrame(feature)
 		AUI:Print("%s: ticker %s", id, UF.TargetTarget.ticker and "running" or "stopped")
 	end
 
-	local counts = { frames = 0, textures = 0, strings = 0 }
+	PrintRegion(id, frame, feature.db)
 
-	CountRegions(counts, frame)
-	AUI:Print("%s: frames %d, textures %d, font strings %d", id, counts.frames, counts.textures, counts.strings)
-
-	local screenWidth, screenHeight = AUI.Pixel:Screen()
-	local left, bottom, width, height =
-		AUI.Placement:Rect(db.position, db.width, db.height, screenWidth, screenHeight)
-
-	AUI:Print("%s: computed %d, %d, %d x %d pixels", id, left, screenHeight - bottom - height, width, height)
-
-	left, bottom, width, height = Dev:PixelRect(frame)
-
-	if not left then
-		AUI:Print("%s: the frame has no rectangle", id)
-
-		return
+	if feature.db.castbar then
+		PrintCastBar(feature)
 	end
-
-	AUI:Print(
-		"%s: frame %.3f, %.3f, %.3f x %.3f pixels, %s",
-		id,
-		left,
-		screenHeight - bottom - height,
-		width,
-		height,
-		Dev:Wholeness(left, bottom, width, height)
-	)
 end
 
 ---`frames` prints every unit frame of this addon, how many oUF has spawned and whether Blizzard's own are on
