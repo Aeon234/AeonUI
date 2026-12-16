@@ -4,6 +4,7 @@
 ---@field TwoInk UFTwoInk
 ---@field HealthBar UFHealthBarFactory
 ---@field Player UFPlayer
+---@field Target UFTarget
 local AUI, UF = AeonUI, select(2, ...)
 
 ---A unit frame: the secure button oUF spawns, with the fields and methods of oUF's that AeonUI uses.
@@ -12,6 +13,8 @@ local AUI, UF = AeonUI, select(2, ...)
 ---@field __realUnit string? the frame's own unit while it shows that unit's vehicle
 ---@field colors table oUF's colors
 ---@field Health UFHealthBar!
+---@field Power UFPowerBar? the Target Frame's
+---@field PreUpdate fun(self: UFUnitFrame, event: string)? oUF calls it before an update of every element
 ---@field PostUpdate fun(self: UFUnitFrame, event: string)? oUF calls it after an update of every element
 ---@field Enable fun(self: UFUnitFrame) registers the unit watch, which shows the frame while its unit exists
 ---@field Disable fun(self: UFUnitFrame) unregisters the unit watch and hides the frame

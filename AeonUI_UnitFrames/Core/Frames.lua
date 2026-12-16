@@ -14,7 +14,7 @@ local oUF = UF.oUF
 ---@field elements string[] the oUF elements in use
 ---@field spawning UFFeature? the feature whose frame is being spawned, for the style to read
 ---@field parked table<UFUnitFrame, table<string, function>> per frame that is off, its handlers of oUF's core events
-local Frames = { elements = { "Health" }, parked = {} }
+local Frames = { elements = { "Health", "Power" }, parked = {} }
 UF.Frames = Frames
 
 -- The events oUF's core registers on a frame and never takes off, and whether each fires without a unit.
