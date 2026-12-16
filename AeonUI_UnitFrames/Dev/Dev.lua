@@ -8,7 +8,7 @@ if not Dev then
 end
 
 -- Every feature of this addon that has a unit frame.
-local FEATURES = { UF.Player, UF.Target }
+local FEATURES = { UF.Player, UF.Target, UF.TargetTarget }
 
 -- The event names seen as handlers on a unit frame. They are kept, so an event that lost its handler and is still
 -- registered is found.
@@ -96,8 +96,9 @@ local function MaximumPower(unit)
 end
 
 ---Prints a feature's line of `zero`, then its frame: whether it is shown and watched, its unit, its enabled elements
----and events, its fade, its power strip when it has one, how many regions it holds, and its rectangle in physical
----pixels from the screen's top left corner, as computed from the settings and as the client reports it.
+---and events, its fade, its power strip when it has one, for Target of Target whether its ticker runs, how many regions
+---it holds, and its rectangle in physical pixels from the screen's top left corner, as computed from the settings and as
+---the client reports it.
 ---@param feature UFFeature
 local function PrintFrame(feature)
 	local id, frame, db = feature.id, feature.frame, feature.db
@@ -138,6 +139,10 @@ local function PrintFrame(feature)
 			tostring(power:IsVisible() and power:GetAlpha() > 0),
 			MaximumPower(frame.__unit)
 		)
+	end
+
+	if feature == UF.TargetTarget then
+		AUI:Print("%s: ticker %s", id, UF.TargetTarget.ticker and "running" or "stopped")
 	end
 
 	local counts = { frames = 0, textures = 0, strings = 0 }
