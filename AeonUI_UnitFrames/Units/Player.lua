@@ -1,6 +1,7 @@
 local AUI, UF = AeonUI, select(2, ...)
 
 local Fade = AUI.Fade
+local CastBar = UF.CastBar
 local FadeRule = UF.FadeRule
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
@@ -8,6 +9,9 @@ local HealthBar = UF.HealthBar
 -- The frame's alpha by the share of health left. `WriteAlpha` sets its points.
 local FADE_CURVE = C_CurveUtil.CreateCurve()
 FADE_CURVE:SetType(Enum.LuaCurveType.Step)
+
+-- The cast bar's fill, #D6D6D6.
+local CAST_COLOR = { 214 / 255, 214 / 255, 214 / 255 }
 
 ---The Player Frame. It is whole in combat and with a target, which can be read. Whether health is full cannot be
 ---read, so otherwise each health update shows the frame and starts the hold again, and the curve keeps it whole while
@@ -18,6 +22,12 @@ local Player = AUI.Features:New("player", {
 	position = { kind = "position", default = { "BOTTOMRIGHT", "BOTTOM", -200, 469 }, layout = true, apply = "Place" },
 	width = { kind = "number", default = 280, min = 100, max = 800, step = 1, layout = true, apply = "Place" },
 	height = { kind = "number", default = 36, min = 10, max = 200, step = 1, layout = true, apply = "Place" },
+	castbar = {
+		enabled = { kind = "boolean", default = true, label = ENABLE, apply = "ToggleCastBar" },
+		position = { kind = "position", default = { "BOTTOM", "BOTTOM", 0, 413 }, layout = true, apply = "PlaceCastBar" },
+		width = { kind = "number", default = 369, min = 100, max = 800, step = 1, layout = true, apply = "PlaceCastBar" },
+		height = { kind = "number", default = 17, min = 10, max = 200, step = 1, layout = true, apply = "PlaceCastBar" },
+	},
 }) --[[@as UFPlayer]]
 UF.Player = Player
 
@@ -56,11 +66,23 @@ end
 
 function Player:Apply()
 	self:Place()
+	self:ToggleCastBar()
+	self:PlaceCastBar()
 end
 
 ---Places the frame now, or when combat ends.
 function Player:Place()
 	self.owner:AfterCombat(self.PlaceNow)
+end
+
+---Brings the cast bar in line with its `enabled` setting now, or when combat ends.
+function Player:ToggleCastBar()
+	self.owner:AfterCombat(self.ToggleCastBarNow)
+end
+
+---Places the cast bar at once, also in combat.
+function Player:PlaceCastBar()
+	CastBar:Place(self)
 end
 
 ---@param frame UFUnitFrame
@@ -101,10 +123,16 @@ end
 ---@param on boolean
 function Player:SetOn(on)
 	Frames:Toggle(self, "player", "AeonUIPlayer", on)
+	-- The setting may have changed while the frame was off or still to be made.
+	self:ToggleCastBarNow()
 end
 
 function Player:PlaceNow()
 	if self.frame then
 		Frames:Place(self.frame, self)
 	end
+end
+
+function Player:ToggleCastBarNow()
+	CastBar:Toggle(self, "AeonUIPlayerCastBar", CAST_COLOR)
 end

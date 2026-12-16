@@ -5,6 +5,7 @@ local oUF = UF.oUF
 ---A feature whose frames oUF spawns.
 ---@class UFFeature : AUIFeature
 ---@field frame UFUnitFrame? created the first time the feature is on out of combat lockdown
+---@field castBar UFCastBar? created the first time it is on; nil for a feature without one
 ---@field held boolean? the fade rule's last answer; nil while the feature is off and for one without a rule
 ---@field Build fun(self: UFFeature, frame: UFUnitFrame) keeps a new frame, creates its parts and names oUF's widgets
 ---@field PlaceNow fun(self: UFFeature) places the frame and lays out its parts, when there is one
@@ -15,7 +16,7 @@ local oUF = UF.oUF
 ---@field elements string[] the oUF elements in use
 ---@field spawning UFFeature? the feature whose frame is being spawned, for the style to read
 ---@field parked table<UFUnitFrame, table<string, function>> per frame that is off, its handlers of oUF's core events
-local Frames = { elements = { "Health", "Power" }, parked = {} }
+local Frames = { elements = { "Health", "Power", "Castbar" }, parked = {} }
 UF.Frames = Frames
 
 -- The events oUF's core registers on a frame and never takes off, and whether each fires without a unit.

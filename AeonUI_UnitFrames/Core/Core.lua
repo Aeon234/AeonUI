@@ -4,6 +4,7 @@
 ---@field FadeRule UFFadeRule
 ---@field TwoInk UFTwoInk
 ---@field HealthBar UFHealthBarFactory
+---@field CastBar UFCastBarFactory
 ---@field Player UFPlayer
 ---@field Target UFTarget
 ---@field TargetTarget UFTargetTarget
@@ -16,6 +17,7 @@ local AUI, UF = AeonUI, select(2, ...)
 ---@field colors table oUF's colors
 ---@field Health UFHealthBar!
 ---@field Power UFPowerBar? the Target Frame's
+---@field Castbar UFCastBar? the cast bar, while its setting is on
 ---@field PreUpdate fun(self: UFUnitFrame, event: string)? oUF calls it before an update of every element
 ---@field PostUpdate fun(self: UFUnitFrame, event: string)? oUF calls it after an update of every element
 ---@field Enable fun(self: UFUnitFrame) registers the unit watch, which shows the frame while its unit exists

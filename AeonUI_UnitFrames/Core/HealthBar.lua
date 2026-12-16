@@ -178,8 +178,8 @@ function HealthBar.ClearColor(frame)
 end
 
 ---Keeps the bar clear of the border. Needed after the border was laid out again.
----@param frame UFUnitFrame
----@param bar UFHealthBar
+---@param frame Frame the bordered frame
+---@param bar UFHealthBar|UFCastBar
 function HealthBar:Inset(frame, bar)
 	local left, right, top, bottom = bar.border:Insets()
 
