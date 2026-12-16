@@ -169,14 +169,16 @@ local function CreateRow(frame, bar)
 end
 
 ---Writes a unit's level and classification, colored by difficulty when the player can attack the unit, otherwise gold, as
----Blizzard's target frame has it. `??` is colored the same way.
+---Blizzard's target frame has it. `??` is colored the same way. A battle pet on Retail has its own level, always in gold.
 ---@param text FontString
 ---@param unit string
 local function WriteLevel(text, unit)
 	local level = UnitEffectiveLevel(unit)
 	local r, g, b = 1, 0.82, 0
 
-	if UnitCanAttack("player", unit) then
+	if AUI.isRetail and (UnitIsWildBattlePet(unit) or UnitIsBattlePetCompanion(unit)) then
+		level = UnitBattlePetLevel(unit) or 0
+	elseif UnitCanAttack("player", unit) then
 		local color = GetDifficultyColor(C_PlayerInfo.GetContentDifficultyCreatureForPlayer(unit))
 
 		r, g, b = color.r, color.g, color.b
