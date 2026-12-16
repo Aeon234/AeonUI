@@ -10,6 +10,11 @@ local AUI, UF = AeonUI, select(2, ...)
 local TextMethods = {}
 local TextMeta = { __index = TextMethods }
 
+---The two parts of a bar, each a frame that clips what it holds.
+---@class UFInkClips
+---@field fill Frame
+---@field empty Frame
+
 ---Creates two-ink texts.
 ---@class UFTwoInk
 local TwoInk = {}
@@ -43,8 +48,6 @@ local DARK_LUMINANCE, WHITE_LUMINANCE = Luminance(DARK, DARK, DARK), Luminance(1
 ---@param x number
 ---@return FontString
 local function CreateCopy(bar, clip, size, point, x)
-	clip:SetClipsChildren(true)
-
 	local copy = clip:CreateFontString()
 
 	-- A font string needs its font before its first text.
@@ -54,23 +57,36 @@ local function CreateCopy(bar, clip, size, point, x)
 	return copy
 end
 
----Creates a two-ink text. The bar keeps the fill texture it has now and fills from the left.
+---Creates the frames that clip to a bar's fill and to the empty part beside it. The bar keeps the fill texture it has now
+---and fills from the left.
+---@param bar StatusBar
+---@return UFInkClips
+function TwoInk:CreateClips(bar)
+	local texture = bar:GetStatusBarTexture()
+	local fill, empty = CreateFrame("Frame", nil, bar), CreateFrame("Frame", nil, bar)
+
+	fill:SetAllPoints(texture)
+	fill:SetClipsChildren(true)
+	empty:SetPoint("TOPLEFT", texture, "TOPRIGHT", 0, 0)
+	empty:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 0)
+	empty:SetClipsChildren(true)
+
+	return { fill = fill, empty = empty }
+end
+
+---Creates a two-ink text.
 ---@param bar StatusBar
 ---@param size number the font size, in units
 ---@param point FramePoint the point of the bar the text's own same point is held at
 ---@param x number how far right of it, in units
+---@param clips UFInkClips? the bar's, when it holds more than this text; the text gets its own when nil
 ---@return UFTwoInkText
-function TwoInk:Create(bar, size, point, x)
-	local fill = bar:GetStatusBarTexture()
-	local fillClip, emptyClip = CreateFrame("Frame", nil, bar), CreateFrame("Frame", nil, bar)
-
-	fillClip:SetAllPoints(fill)
-	emptyClip:SetPoint("TOPLEFT", fill, "TOPRIGHT", 0, 0)
-	emptyClip:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 0)
+function TwoInk:Create(bar, size, point, x, clips)
+	clips = clips or self:CreateClips(bar)
 
 	local text = setmetatable({
-		onFill = CreateCopy(bar, fillClip, size, point, x),
-		onEmpty = CreateCopy(bar, emptyClip, size, point, x),
+		onFill = CreateCopy(bar, clips.fill, size, point, x),
+		onEmpty = CreateCopy(bar, clips.empty, size, point, x),
 	}, TextMeta)
 
 	text.onEmpty:SetTextColor(1, 1, 1)
