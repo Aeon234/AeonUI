@@ -8,7 +8,7 @@ if not Dev then
 end
 
 -- Every feature of this addon that has a unit frame.
-local FEATURES = { UF.Player }
+local FEATURES = { UF.Player, UF.Target }
 
 -- The event names seen as handlers on a unit frame. They are kept, so an event that lost its handler and is still
 -- registered is found.
@@ -82,10 +82,23 @@ local function FadeLine(frame)
 	)
 end
 
+---Formats whether a unit's maximum power can be read, as of now.
+---@param unit string
+---@return string
+local function MaximumPower(unit)
+	if not UnitExists(unit) then
+		return "no unit"
+	end
+
+	local max = UnitPowerMax(unit)
+
+	return issecretvalue(max) and "secret" or ("%d"):format(max)
+end
+
 ---Prints a feature's line of `zero`, then its frame: whether it is shown and watched, its unit, its enabled elements
----and events, its fade, how many regions it holds, and its rectangle in physical pixels from the screen's top left
----corner, as computed from the settings and as the client reports it.
----@param feature UFPlayer
+---and events, its fade, its power strip when it has one, how many regions it holds, and its rectangle in physical
+---pixels from the screen's top left corner, as computed from the settings and as the client reports it.
+---@param feature UFFeature
 local function PrintFrame(feature)
 	local id, frame, db = feature.id, feature.frame, feature.db
 
@@ -115,6 +128,17 @@ local function PrintFrame(feature)
 	)
 	AUI:Print("%s: events %s", id, FrameEvents(frame))
 	AUI:Print("%s: fade %s", id, FadeLine(frame))
+
+	local power = frame.Power
+
+	if power then
+		AUI:Print(
+			"%s: power strip shown %s, maximum power %s",
+			id,
+			tostring(power:IsVisible() and power:GetAlpha() > 0),
+			MaximumPower(frame.__unit)
+		)
+	end
 
 	local counts = { frames = 0, textures = 0, strings = 0 }
 
@@ -146,7 +170,7 @@ local function PrintFrame(feature)
 	)
 end
 
----`frames` prints every unit frame of this addon, how many oUF has spawned and whether Blizzard's player frame is on
+---`frames` prints every unit frame of this addon, how many oUF has spawned and whether Blizzard's own are on
 ---screen. `frames <path> <value>` first writes a setting, in or out of combat: `frames player.enabled false`,
 ---`frames player.position BOTTOMRIGHT,BOTTOM,-200,600`.
 ---@param rest string
@@ -173,11 +197,13 @@ Dev.commands.frames = function(rest)
 	end
 
 	AUI:Print(
-		"frames: spawned %d, lockdown %s, Blizzard's player frame shown %s, visible %s",
+		"frames: spawned %d, lockdown %s, Blizzard's player frame shown %s, visible %s, target frame shown %s, visible %s",
 		#UF.oUF.objects,
 		tostring(InCombatLockdown()),
 		tostring(PlayerFrame:IsShown()),
-		tostring(PlayerFrame:IsVisible())
+		tostring(PlayerFrame:IsVisible()),
+		tostring(TargetFrame:IsShown()),
+		tostring(TargetFrame:IsVisible())
 	)
 end
 
