@@ -12,6 +12,14 @@ local LINE_HEIGHT = 1
 local PERCENT_SIZE = 20
 local PERCENT_COLOR = { 127 / 255, 178 / 255, 1 }
 
+-- The hanging row's font size, and how far it reaches inside the frame's top edge, stays from each side and keeps its
+-- two texts apart, in units.
+local ROW_SIZE = 20
+local ROW_SPACING = 6
+
+-- What a classification adds to the level.
+local SUFFIXES = { elite = "+", rare = "R", rareelite = "R+", worldboss = "B" }
+
 ---A frame's power strip: the bar, which oUF's Power element fills, with its backing, the line above it and the power
 ---percent as its own regions. oUF shows the bar with every update, so for a unit without power its alpha is zero,
 ---which takes all of them off the screen.
@@ -24,6 +32,8 @@ local PERCENT_COLOR = { 127 / 255, 178 / 255, 1 }
 
 ---The Target Frame. The client's unit watch shows it while there is a target, always at full alpha.
 ---@class UFTarget : UFFeature
+---@field level FontString! the hanging row's level tag, set together with `name`
+---@field name FontString? the hanging row's name; nothing reads or anchors to it, since its text may be secret
 local Target = AUI.Features:New("target", {
 	enabled = { kind = "boolean", default = true, label = ENABLE },
 	position = { kind = "position", default = { "BOTTOMLEFT", "BOTTOM", 201, 469 }, layout = true, apply = "Place" },
@@ -134,8 +144,76 @@ local function ClearColor(frame)
 	bar.text:SetFillColor(1, 1, 1)
 end
 
+---Creates the hanging row: the level tag at the left, and the name in the rest of the width, where the client cuts it.
+---They are regions of the health bar, so they lie over its fill and the border, and under the health text.
+---@param frame UFUnitFrame
+---@param bar UFHealthBar
+---@return FontString level
+---@return FontString name
+local function CreateRow(frame, bar)
+	local level, name = bar:CreateFontString(nil, "OVERLAY"), bar:CreateFontString(nil, "OVERLAY")
+	local family = AUI.Fonts:Get(ROW_SIZE, "OUTLINE")
+
+	-- Held at one point, so it is as wide as its text.
+	level:SetFontObject(family)
+	level:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", ROW_SPACING, -ROW_SPACING)
+
+	name:SetFontObject(family)
+	name:SetPoint("BOTTOMLEFT", level, "BOTTOMRIGHT", ROW_SPACING, 0)
+	name:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -ROW_SPACING, -ROW_SPACING)
+	name:SetJustifyH("LEFT")
+	name:SetWordWrap(false)
+	name:SetTextColor(1, 1, 1)
+
+	return level, name
+end
+
+---Writes a unit's level and classification, colored by difficulty when the player can attack the unit, otherwise gold, as
+---Blizzard's target frame has it. `??` is colored the same way.
+---@param text FontString
+---@param unit string
+local function WriteLevel(text, unit)
+	local level = UnitEffectiveLevel(unit)
+	local r, g, b = 1, 0.82, 0
+
+	if UnitCanAttack("player", unit) then
+		local color = GetDifficultyColor(C_PlayerInfo.GetContentDifficultyCreatureForPlayer(unit))
+
+		r, g, b = color.r, color.g, color.b
+	end
+
+	text:SetText((level > 0 and level or "??") .. (SUFFIXES[UnitClassification(unit)] or ""))
+	text:SetTextColor(r, g, b)
+end
+
+---Writes a unit's name, which may be secret and goes to the client unread. The second value is a surname on Forever
+---and a realm on Retail, where it is left out.
+---@param text FontString
+---@param unit string
+local function WriteName(text, unit)
+	local name, surname = UnitName(unit)
+
+	-- A secret surname counts as one.
+	if AUI.isForever and type(surname) == "string" and (issecretvalue(surname) or surname ~= "") then
+		text:SetFormattedText("%s %s", name, surname)
+	else
+		text:SetText(name)
+	end
+end
+
 function Target:Enable()
-	self.owner:AfterCombat(self.SetOn, true)
+	local owner = self.owner
+
+	owner:OnUnit("UNIT_NAME_UPDATE", self.UpdateRow, "target")
+	owner:OnUnit("UNIT_LEVEL", self.UpdateRow, "target")
+	owner:OnUnit("UNIT_CLASSIFICATION_CHANGED", self.UpdateRow, "target")
+	-- Either side's faction decides whether the player can attack the target.
+	owner:OnUnit("UNIT_FACTION", self.UpdateRow, "target", "player")
+	-- PLAYER_LEVEL_UP fires before the new level is applied.
+	owner:On("PLAYER_LEVEL_CHANGED", self.UpdateRow)
+	owner:AfterCombat(self.SetOn, true)
+	-- A frame that is still on from before gets no update.
+	self:UpdateRow()
 end
 
 function Target:Disable()
@@ -159,9 +237,25 @@ function Target:Build(frame)
 	local power = CreatePower(frame)
 	local health = HealthBar:Create(frame, "LEFT", 6)
 
+	self.level, self.name = CreateRow(frame, health)
+
 	-- Named last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
 	frame.Health, frame.Power = health, power
 	frame.PreUpdate = ClearColor
+	-- Also after a loading screen and when the frame shows.
+	frame.PostUpdate = function()
+		self:UpdateRow()
+	end
+end
+
+---Writes the hanging row. An event may come before the frame is made or with no target: the row is then written with
+---the frame's update as it shows.
+function Target:UpdateRow()
+	-- The client's unit watch shows the frame on the same two tests.
+	if self.name and (UnitExists("target") or UnitIsVisible("target")) then
+		WriteName(self.name, "target")
+		WriteLevel(self.level, "target")
+	end
 end
 
 ---Brings the frame to on or off. `Enable` and `Disable` ask for it by this one method, so the later request in a
