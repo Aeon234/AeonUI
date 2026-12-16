@@ -163,6 +163,16 @@ function HealthBar:Create(frame, point, x, lowHealth)
 	return bar
 end
 
+---Takes the last unit's color off a frame's health bar before an update of every element, since a unit with no reaction
+---to the player gives it no color. A frame whose unit changes has it as its `PreUpdate`.
+---@param frame UFUnitFrame
+function HealthBar.ClearColor(frame)
+	local bar = frame.Health
+
+	bar:SetStatusBarColor(1, 1, 1)
+	bar.text:SetFillColor(1, 1, 1)
+end
+
 ---Keeps the bar clear of the border. Needed after the border was laid out again.
 ---@param frame UFUnitFrame
 ---@param bar UFHealthBar

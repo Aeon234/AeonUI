@@ -134,16 +134,6 @@ local function LayoutPower(frame)
 	bar.percent:SetPoint("RIGHT", health, "RIGHT", -6, 0)
 end
 
----Takes the last target's color off the health bar before an update of every element, since a unit with no reaction to
----the player gives it no color.
----@param frame UFUnitFrame
-local function ClearColor(frame)
-	local bar = frame.Health
-
-	bar:SetStatusBarColor(1, 1, 1)
-	bar.text:SetFillColor(1, 1, 1)
-end
-
 ---Creates the hanging row: the level tag at the left, and the name in the rest of the width, where the client cuts it.
 ---They are regions of the health bar, so they lie over its fill and the border, and under the health text.
 ---@param frame UFUnitFrame
@@ -188,21 +178,6 @@ local function WriteLevel(text, unit)
 	text:SetTextColor(r, g, b)
 end
 
----Writes a unit's name, which may be secret and goes to the client unread. The second value is a surname on Forever
----and a realm on Retail, where it is left out.
----@param text FontString
----@param unit string
-local function WriteName(text, unit)
-	local name, surname = UnitName(unit)
-
-	-- A secret surname counts as one.
-	if AUI.isForever and type(surname) == "string" and (issecretvalue(surname) or surname ~= "") then
-		text:SetFormattedText("%s %s", name, surname)
-	else
-		text:SetText(name)
-	end
-end
-
 function Target:Enable()
 	local owner = self.owner
 
@@ -243,7 +218,7 @@ function Target:Build(frame)
 
 	-- Named last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
 	frame.Health, frame.Power = health, power
-	frame.PreUpdate = ClearColor
+	frame.PreUpdate = HealthBar.ClearColor
 	-- Also after a loading screen and when the frame shows.
 	frame.PostUpdate = function()
 		self:UpdateRow()
@@ -255,7 +230,7 @@ end
 function Target:UpdateRow()
 	-- The client's unit watch shows the frame on the same two tests.
 	if self.name and (UnitExists("target") or UnitIsVisible("target")) then
-		WriteName(self.name, "target")
+		UF:WriteName(self.name, "target")
 		WriteLevel(self.level, "target")
 	end
 end

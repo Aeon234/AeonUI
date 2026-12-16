@@ -26,3 +26,18 @@ local AUI, UF = AeonUI, select(2, ...)
 ---@field DisableElement fun(self: UFUnitFrame, name: string)
 ---@field IsElementEnabled fun(self: UFUnitFrame, name: string): boolean?
 ---@field UpdateAllElements fun(self: UFUnitFrame, event: string)
+
+---Writes a unit's name, which may be secret and goes to the client unread. The second value is a surname on Forever
+---and a realm on Retail, where it is left out.
+---@param text FontString
+---@param unit string
+function UF:WriteName(text, unit)
+	local name, surname = UnitName(unit)
+
+	-- A secret surname counts as one.
+	if AUI.isForever and type(surname) == "string" and (issecretvalue(surname) or surname ~= "") then
+		text:SetFormattedText("%s %s", name, surname)
+	else
+		text:SetText(name)
+	end
+end
