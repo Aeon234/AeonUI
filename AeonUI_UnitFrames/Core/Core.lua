@@ -6,6 +6,7 @@
 ---@field HealthBar UFHealthBarFactory
 ---@field Player UFPlayer
 ---@field Target UFTarget
+---@field TargetTarget UFTargetTarget
 local AUI, UF = AeonUI, select(2, ...)
 
 ---A unit frame: the secure button oUF spawns, with the fields and methods of oUF's that AeonUI uses.
@@ -29,7 +30,7 @@ local AUI, UF = AeonUI, select(2, ...)
 
 ---Writes a unit's name, which may be secret and goes to the client unread. The second value is a surname on Forever
 ---and a realm on Retail, where it is left out.
----@param text FontString
+---@param text FontString|UFTwoInkText
 ---@param unit string
 function UF:WriteName(text, unit)
 	local name, surname = UnitName(unit)

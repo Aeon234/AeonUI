@@ -5,12 +5,12 @@ local TwoInk = UF.TwoInk
 ---A frame's health bar, which oUF's Health element fills.
 ---@class UFHealthBar : StatusBar
 ---@field border AUIBorder the border around it, on the unit frame itself
----@field text UFTwoInkText the health text
+---@field text UFTwoInkText the health text, or the one the frame has in its place
 ---@field edge Frame? holds the low-health edge; its alpha is secret and is never read back
 ---@field colorReaction boolean has oUF register `UNIT_FACTION`
 ---@field UpdateColor fun(frame: UFUnitFrame, event: string)
 ---@field PreUpdate fun(bar: UFHealthBar, unit: string)? oUF calls it before each update; the frame's feature may set it
----@field PostUpdate fun(bar: UFHealthBar, unit: string)
+---@field PostUpdate fun(bar: UFHealthBar, unit: string)? writes the health text; nil for a bar without one
 
 ---Creates health bars.
 ---@class UFHealthBarFactory
@@ -136,10 +136,10 @@ end
 
 ---Creates a frame's health bar with its backing, border and health text. The caller sets it as the frame's `Health`
 ---after everything that can fail, since oUF registers events for a widget it finds, also on a frame whose build raised
----an error.
+---an error. Without a point the bar has no health text, and the caller sets another as its `text` before that.
 ---@param frame UFUnitFrame
----@param point FramePoint the point of the bar the text's own same point is held at
----@param x number how far right of it the text is, in units
+---@param point FramePoint? the point of the bar the text's own same point is held at
+---@param x number? how far right of it the text is, in units
 ---@param lowHealth boolean? whether the bar has the low-health edge
 ---@return UFHealthBar
 function HealthBar:Create(frame, point, x, lowHealth)
@@ -150,9 +150,13 @@ function HealthBar:Create(frame, point, x, lowHealth)
 	bar.border = AUI.Border:Create(frame)
 	bar.border:Apply()
 	bar.colorReaction = true
-	bar.text = TwoInk:Create(bar, TEXT_SIZE, point, x)
 	bar.UpdateColor = UpdateColor
-	bar.PostUpdate = UpdateHealth
+
+	if point then
+		---@cast x -nil
+		bar.text = TwoInk:Create(bar, TEXT_SIZE, point, x)
+		bar.PostUpdate = UpdateHealth
+	end
 
 	if lowHealth then
 		bar.edge = CreateEdge(bar)

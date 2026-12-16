@@ -80,6 +80,34 @@ function TwoInk:Create(bar, size, point, x)
 	return text
 end
 
+---Ends one copy at the bar's right side.
+---@param copy FontString
+---@param bar StatusBar
+---@param x number
+---@param justify JustifyHorizontal
+local function EndCopy(copy, bar, x, justify)
+	copy:SetPoint("RIGHT", bar, "RIGHT", x, 0)
+	copy:SetJustifyH(justify)
+	copy:SetWordWrap(false)
+end
+
+---Gives a text that starts at the bar's left side an end at its right side. Both copies then have the same width, where
+---the client cuts a longer text, so they are cut at the same letter.
+---@param bar StatusBar
+---@param x number how far right of the bar's right side the text ends, in units
+---@param justify JustifyHorizontal
+function TextMethods:EndAt(bar, x, justify)
+	EndCopy(self.onFill, bar, x, justify)
+	EndCopy(self.onEmpty, bar, x, justify)
+end
+
+---Sets both copies. The text goes straight to the client, so it may be secret.
+---@param text string?
+function TextMethods:SetText(text)
+	self.onFill:SetText(text)
+	self.onEmpty:SetText(text)
+end
+
 ---Sets both copies. The values go straight to the client, so they may be secret.
 ---@param format string
 ---@param ... any
