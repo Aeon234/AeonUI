@@ -23,8 +23,8 @@ local AUI, UF = AeonUI, select(2, ...)
 ---@field IsEnabled fun(self: UFUnitFrame): boolean whether the unit watch is registered
 ---@field RegisterEvent fun(self: UFUnitFrame, event: string, handler: function, unitless: boolean?)
 ---@field UnregisterEvent fun(self: UFUnitFrame, event: string, handler: function)
----@field EnableElement fun(self: UFUnitFrame, name: string)
----@field DisableElement fun(self: UFUnitFrame, name: string)
+---@field EnableElement fun(self: UFUnitFrame, name: string, unit: string?)
+---@field DisableElement fun(self: UFUnitFrame, name: string, unit: string?)
 ---@field IsElementEnabled fun(self: UFUnitFrame, name: string): boolean?
 ---@field UpdateAllElements fun(self: UFUnitFrame, event: string)
 

@@ -66,6 +66,21 @@ function Frames:Spawn(feature, unit, name)
 	frame:UpdateAllElements("Spawn")
 end
 
+---Turns one of oUF's elements on or off for the frame's own unit, also while it shows that unit's vehicle. oUF silences
+---Blizzard's cast bars, and gives them their events back, for `player` alone.
+---@param frame UFUnitFrame
+---@param name string
+---@param on boolean
+function Frames:SetElement(frame, name, on)
+	local unit = frame:GetAttribute("unit")
+
+	if on then
+		frame:EnableElement(name, unit)
+	else
+		frame:DisableElement(name, unit)
+	end
+end
+
 ---Turns a spawned frame on or off. A frame that is off is hidden and has no event registered.
 ---@param frame UFUnitFrame
 ---@param on boolean
@@ -84,7 +99,7 @@ function Frames:SetOn(frame, on)
 		end
 
 		for _, name in ipairs(self.elements) do
-			frame:EnableElement(name)
+			self:SetElement(frame, name, true)
 		end
 
 		-- The events above are registered for one unit. In a vehicle oUF needs two, and registers them again only when
@@ -109,7 +124,7 @@ function Frames:SetOn(frame, on)
 	end
 
 	for _, name in ipairs(self.elements) do
-		frame:DisableElement(name)
+		self:SetElement(frame, name, false)
 	end
 
 	frame:Disable()
