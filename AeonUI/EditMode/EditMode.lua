@@ -22,8 +22,9 @@ local NUDGE_SHIFT = 10
 ---@field root Frame? covers the screen and holds the movers; shown while edit mode is open and not paused
 ---@field movers table<AUISetting, AUIMover> every mover made, by the position setting it edits
 ---@field selected AUIMover?
+---@field outline boolean movers are drawn as outlines; not stored, so it is off at login
 ---@field pending table<AUISetting, boolean> the settings whose value is previewed and not what the profile holds
-local EditMode = { movers = {}, pending = {} }
+local EditMode = { movers = {}, outline = false, pending = {} }
 AUI.EditMode = EditMode
 
 EditMode.owner = AUI.Events:Owner(EditMode)
@@ -294,6 +295,19 @@ function EditMode:Select(mover)
 
 	if mover then
 		mover:SetSelected(true)
+	end
+end
+
+---Draws every mover as an outline, so its frame is seen under it, or filled.
+---@param outline boolean
+function EditMode:SetOutline(outline)
+	self.outline = outline
+
+	-- A hidden mover is drawn when it shows again.
+	for _, mover in pairs(self.movers) do
+		if mover:IsShown() then
+			mover:Paint()
+		end
 	end
 end
 

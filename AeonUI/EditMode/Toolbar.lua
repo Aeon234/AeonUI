@@ -5,7 +5,7 @@ local Controls = AUI.Controls
 local Store = AUI.Store
 
 -- The toolbar's size, how far it lies under the screen's top edge, and how tall the strip is that drags it, in units.
-local WIDTH = 720
+local WIDTH = 816
 local HEIGHT = 96
 local TOP_OFFSET = 16
 local TITLE_HEIGHT = 40
@@ -28,8 +28,8 @@ local LEVEL = 100
 -- The unsaved count's color, #9A9A9A.
 local GRAY = 154 / 255
 
----Edit mode's toolbar: the grid's size, Snap, the count of unsaved moves, Revert and Save. It shows and hides with edit
----mode.
+---Edit mode's toolbar: the grid's size, Snap, Outline, the count of unsaved moves, Revert and Save. It shows and
+---hides with edit mode.
 ---@class AUIToolbar
 ---@field frame Frame! set by `Create`, as are the rest
 ---@field grid MinimalSliderWithSteppersTemplate! the slider
@@ -64,6 +64,23 @@ local function CreateHandle(frame)
 	handle:SetScript("OnHide", Stop)
 end
 
+---Creates a checkbox with a text at its right. A click on the text counts as one on the box. The caller places the box.
+---@param frame Frame
+---@param text string
+---@param onChange fun(checked: boolean)
+---@return CheckButton checkbox
+---@return FontString label
+local function CreateOption(frame, text, onChange)
+	local checkbox = Controls:Checkbox(frame, onChange)
+	local label = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightMedium")
+
+	label:SetPoint("LEFT", checkbox, "RIGHT", CHECKBOX_SPACING, 0)
+	label:SetText(text)
+	checkbox:SetHitRectInsets(0, -CHECKBOX_SPACING - label:GetStringWidth(), 0, 0)
+
+	return checkbox, label
+end
+
 ---Creates the toolbar. Runs once, when edit mode first opens.
 ---@param root Frame
 function Toolbar:Create(root)
@@ -83,9 +100,11 @@ function Toolbar:Create(root)
 	local slider = Controls:Slider(frame, grid, function(value)
 		AUI.Grid:SetSpacing(value)
 	end)
-	local snapText = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightMedium")
-	local snapBox = Controls:Checkbox(frame, function(checked)
+	local snapBox, snapText = CreateOption(frame, snap.label --[[@as string]], function(checked)
 		Store:Set(snap, checked)
+	end)
+	local outlineBox = CreateOption(frame, L["Outline"], function(checked)
+		EditMode:SetOutline(checked)
 	end)
 
 	frame:SetFrameStrata("DIALOG")
@@ -107,10 +126,7 @@ function Toolbar:Create(root)
 	label:SetText(grid.label)
 
 	snapBox:SetPoint("LEFT", slider, "RIGHT", SLIDER_VALUE + SPACING, 0)
-	snapText:SetPoint("LEFT", snapBox, "RIGHT", CHECKBOX_SPACING, 0)
-	snapText:SetText(snap.label)
-	-- A click on the text counts as one on the box.
-	snapBox:SetHitRectInsets(0, -CHECKBOX_SPACING - snapText:GetStringWidth(), 0, 0)
+	outlineBox:SetPoint("LEFT", snapText, "RIGHT", SPACING, 0)
 
 	self.grid, self.snap = slider, snapBox
 	self.frame, self.count, self.revert, self.save = frame, count, revert, save

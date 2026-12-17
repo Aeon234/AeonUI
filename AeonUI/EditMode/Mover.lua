@@ -16,12 +16,20 @@ local FILL = { 0, 61 / 255, 85 / 255, 0.8 }
 local FILL_HOVERED = { 0, 87 / 255, 121 / 255, 0.85 }
 local FILL_SELECTED = { 0, 110 / 255, 153 / 255, 0.89 }
 
+-- With Outline on there is no fill but a faint one, in the brand blue, under the cursor and when selected.
+local FILL_OUTLINE_ALPHA = 0.14
+
 -- The font sizes of the label and the readout, and where their middles lie against the mover's, in units. A label alone
 -- is in the middle.
 local LABEL_SIZE = 17
 local LABEL_OFFSET = 9
 local READOUT_SIZE = 15
 local READOUT_OFFSET = -10
+
+-- With Outline on the label is black on a tag in the mover's top left corner: its font size, and how far the tag reaches
+-- past the text's ends, in units. The readout lies under it.
+local TAG_SIZE = 15
+local TAG_SPACING = 6
 
 -- The readout's color, #FFD100, how opaque the black behind it is and how far that reaches past its ends, in units.
 local GOLD = { 1, 209 / 255, 0 }
@@ -50,6 +58,7 @@ local DRAG_START = 3
 ---@field fill Texture
 ---@field border AUIBorder
 ---@field label FontString
+---@field tag Texture behind the label, with Outline on
 ---@field readout FontString the position as it is stored, on a selected mover
 ---@field backing Texture behind the readout
 ---@field level number its frame level while it is not selected
@@ -251,27 +260,29 @@ end
 
 ---Creates the mover's parts. Runs once, after the mixin is applied.
 function MoverMixin:Init()
-	local fill, backing = Pixel:Texture(self, "BACKGROUND"), Pixel:Texture(self, "OVERLAY")
+	local fill = Pixel:Texture(self, "BACKGROUND")
+	local tag, backing = Pixel:Texture(self, "OVERLAY"), Pixel:Texture(self, "OVERLAY")
 	local label, readout = self:CreateFontString(nil, "OVERLAY"), self:CreateFontString(nil, "OVERLAY")
 
 	fill:SetAllPoints(self)
 
 	-- The texts may run over the mover's edge, so they lie above the border's lines.
 	label:SetDrawLayer("OVERLAY", 2)
-	label:SetFontObject(AUI.Fonts:Get(LABEL_SIZE, "OUTLINE"))
-	label:SetTextColor(1, 1, 1)
+
+	tag:SetDrawLayer("OVERLAY", 1)
+	tag:SetPoint("TOPLEFT", label, "TOPLEFT", -TAG_SPACING, 0)
+	tag:SetPoint("BOTTOMRIGHT", label, "BOTTOMRIGHT", TAG_SPACING, 0)
 
 	readout:SetDrawLayer("OVERLAY", 2)
 	readout:SetFontObject(AUI.Fonts:Get(READOUT_SIZE))
 	readout:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-	readout:SetPoint("CENTER", self, "CENTER", 0, READOUT_OFFSET)
 
 	backing:SetDrawLayer("OVERLAY", 1)
 	backing:SetColorTexture(0, 0, 0, READOUT_ALPHA)
 	backing:SetPoint("TOPLEFT", readout, "TOPLEFT", -READOUT_SPACING, 0)
 	backing:SetPoint("BOTTOMRIGHT", readout, "BOTTOMRIGHT", READOUT_SPACING, 0)
 
-	self.fill, self.backing, self.label, self.readout = fill, backing, label, readout
+	self.fill, self.label, self.tag, self.readout, self.backing = fill, label, tag, readout, backing
 	self.border = AUI.Border:Create(self)
 	self.level = self:GetFrameLevel()
 	self.selected, self.hovered = false, false
@@ -283,15 +294,38 @@ function MoverMixin:Init()
 	self:SetScript("OnLeave", OnLeave)
 end
 
----Draws the mover as selected, under the cursor or neither.
+---Draws the mover as selected, under the cursor or neither: filled, or with Outline on as a line with a tag.
 function MoverMixin:Paint()
-	local selected, hovered = self.selected, self.hovered
-	local color = selected and FILL_SELECTED or hovered and FILL_HOVERED or FILL
+	local outline, selected, hovered = AUI.EditMode.outline, self.selected, self.hovered
+	local fill, border, label, tag, readout = self.fill, self.border, self.label, self.tag, self.readout
 
-	self.fill:SetColorTexture(color[1], color[2], color[3], color[4])
-	self.border:Apply(selected and "LINE_2" or "LINE_1", (selected or hovered) and WHITE or BLUE)
-	self.label:SetPoint("CENTER", self, "CENTER", 0, selected and LABEL_OFFSET or 0)
-	self.readout:SetShown(selected)
+	border:Apply(selected and "LINE_2" or "LINE_1", (selected or hovered) and WHITE or BLUE)
+	label:ClearAllPoints()
+	readout:ClearAllPoints()
+
+	if outline then
+		local color = selected and WHITE or BLUE
+		local left, _, top = border:Insets()
+
+		fill:SetColorTexture(BLUE[1], BLUE[2], BLUE[3], FILL_OUTLINE_ALPHA)
+		label:SetFontObject(AUI.Fonts:Get(TAG_SIZE))
+		label:SetTextColor(0, 0, 0)
+		label:SetPoint("TOPLEFT", self, "TOPLEFT", left + TAG_SPACING, -top)
+		tag:SetColorTexture(color[1], color[2], color[3])
+		readout:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, 0)
+	else
+		local color = selected and FILL_SELECTED or hovered and FILL_HOVERED or FILL
+
+		fill:SetColorTexture(color[1], color[2], color[3], color[4])
+		label:SetFontObject(AUI.Fonts:Get(LABEL_SIZE, "OUTLINE"))
+		label:SetTextColor(1, 1, 1)
+		label:SetPoint("CENTER", self, "CENTER", 0, selected and LABEL_OFFSET or 0)
+		readout:SetPoint("CENTER", self, "CENTER", 0, READOUT_OFFSET)
+	end
+
+	fill:SetShown(not outline or selected or hovered)
+	tag:SetShown(outline)
+	readout:SetShown(selected)
 	self.backing:SetShown(selected)
 end
 
@@ -307,10 +341,11 @@ end
 ---@param frame Frame
 function MoverMixin:Attach(spec, frame)
 	self.spec, self.frame = spec, frame
-	self.label:SetText(spec.label)
 	-- A mover hidden under the cursor may not have been told that the cursor left.
 	self.hovered = false
+	-- The label has no font before the first `Paint`.
 	self:Paint()
+	self.label:SetText(spec.label)
 	self:Place()
 	self:Show()
 end
