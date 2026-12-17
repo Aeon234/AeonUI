@@ -55,6 +55,20 @@ function Controls:Button(parent, text, onClick)
 	return button
 end
 
+---Creates a checkbox without a text. The caller places it.
+---@param parent Frame
+---@param onChange fun(checked: boolean) runs for a click, not for `SetChecked`
+---@return CheckButton
+function Controls:Checkbox(parent, onChange)
+	local checkbox = CreateFrame("CheckButton", nil, parent, "MinimalCheckboxTemplate")
+
+	checkbox:SetScript("OnClick", function()
+		onChange(checkbox:GetChecked())
+	end)
+
+	return checkbox
+end
+
 ---Creates a slider for a number, with a button at each end and its value at the right, outside its bounds. It stands at
 ---the lowest value until `SetValue`. The caller places it and sets its width.
 ---@param parent Frame

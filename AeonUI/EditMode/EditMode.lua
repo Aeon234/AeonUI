@@ -31,6 +31,7 @@ EditMode.owner = AUI.Events:Owner(EditMode)
 -- No feature owns the group, so a write to it calls nothing: the toolbar is the only writer and shows the change itself.
 EditMode.settings = Store:Declare("editmode", {
 	grid = { kind = "number", default = 32, min = 16, max = 128, step = 8, label = L["Grid Size"] },
+	snap = { kind = "boolean", default = true, label = L["Snap"] },
 })
 
 ---Shows on the toolbar how many movers have an unsaved position, width or height. The popup goes when there is none.
@@ -191,6 +192,7 @@ end
 local function Update(self, root)
 	ShowMovers(self, root)
 	Toolbar:SetGrid(Store:Get(self.settings.grid))
+	Toolbar:SetSnap(Store:Get(self.settings.snap))
 	Grid:Draw()
 end
 

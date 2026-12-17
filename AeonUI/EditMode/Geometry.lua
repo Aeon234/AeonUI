@@ -3,6 +3,16 @@ local AUI = select(2, ...)
 local Pixel = AUI.Pixel
 local Placement = AUI.Placement
 
+-- What a dragged frame snaps to, in layout pixels: how near it must come, the margin at the left, right and top edges of
+-- the screen, the higher one at the bottom, which clears the info bar, and the gaps beside another mover.
+local SNAP_RANGE = 6
+local MARGIN = 16
+local MARGIN_BOTTOM = 50
+local GAPS = { 0, 2, 16 }
+
+-- How far the cursor goes with Shift held before one axis is kept, in layout pixels.
+local AXIS_START = 3
+
 ---The arithmetic of moving a frame. Everything is in layout pixels from the screen's bottom left corner. It is plain
 ---Lua, so the offline check loads this file as it is.
 ---@class AUIGeometry
@@ -51,6 +61,119 @@ end
 function Geometry:Clamp(left, bottom, width, height, screenWidth)
 	return math.max(0, math.min(left, math.floor(screenWidth - width))),
 		math.max(0, math.min(bottom, math.floor(Pixel.layoutHeight - height)))
+end
+
+---Adds a place to snap to, unless the frame would leave the screen there.
+---@param list number[]
+---@param edge number the frame's left or bottom edge at that place
+---@param guide number where the guide line lies
+---@param last number the highest edge that keeps the frame on the screen
+local function AddCandidate(list, edge, guide, last)
+	edge = Pixel:Round(edge)
+
+	if edge >= 0 and edge <= last then
+		list[#list + 1] = edge
+		list[#list + 1] = guide
+	end
+end
+
+---Adds the screen's margins and center line along one axis.
+---@param list number[]
+---@param size number the frame's size along the axis
+---@param screenSize number
+---@param low number where the low margin ends
+---@param high number where the high one starts
+local function AddScreen(list, size, screenSize, low, high)
+	local last, middle = screenSize - size, screenSize / 2
+
+	AddCandidate(list, low, low, last)
+	AddCandidate(list, high - size, high, last)
+	AddCandidate(list, middle - size / 2, middle, last)
+	AddCandidate(list, middle, middle, last)
+	AddCandidate(list, middle - size, middle, last)
+end
+
+---Adds another mover's edges, its center and the gaps on either side of it along one axis.
+---@param list number[]
+---@param size number the frame's size along the axis
+---@param screenSize number
+---@param low number the other mover's left or bottom edge
+---@param otherSize number
+local function AddMover(list, size, screenSize, low, otherSize)
+	local last, high = screenSize - size, low + otherSize
+	-- Placement rounds the edge of a centered frame with an odd size up, so its middle is the whole number below.
+	local middle = low + math.floor(otherSize / 2)
+
+	AddCandidate(list, low, low, last)
+	AddCandidate(list, high - size, high, last)
+	AddCandidate(list, middle - size / 2, middle, last)
+
+	for _, gap in ipairs(GAPS) do
+		AddCandidate(list, high + gap, high, last)
+		AddCandidate(list, low - gap - size, low, last)
+	end
+end
+
+---Adds the places where a frame lines up with the screen. Each is two numbers in its list: the frame's left or bottom
+---edge there, whole, and where the guide line lies.
+---@param xs number[] the places along the horizontal axis
+---@param ys number[] along the vertical one
+---@param width number
+---@param height number
+---@param screenWidth number
+function Geometry:ScreenCandidates(xs, ys, width, height, screenWidth)
+	local screenHeight = Pixel.layoutHeight
+
+	AddScreen(xs, width, screenWidth, MARGIN, screenWidth - MARGIN)
+	AddScreen(ys, height, screenHeight, MARGIN_BOTTOM, screenHeight - MARGIN)
+end
+
+---Adds the places where a frame lines up with another mover, in the same form.
+---@param xs number[]
+---@param ys number[]
+---@param width number
+---@param height number
+---@param screenWidth number
+---@param left number the other mover's rectangle
+---@param bottom number
+---@param otherWidth number
+---@param otherHeight number
+function Geometry:MoverCandidates(xs, ys, width, height, screenWidth, left, bottom, otherWidth, otherHeight)
+	AddMover(xs, width, screenWidth, left, otherWidth)
+	AddMover(ys, height, Pixel.layoutHeight, bottom, otherHeight)
+end
+
+---Returns the nearest place to snap to along one axis, the first one added when two are as near.
+---@param edge number the frame's left or bottom edge
+---@param list number[]
+---@return number edge the one passed in when no place is near enough
+---@return number? guide where the guide line lies; nil when no place is near enough
+function Geometry:Snap(edge, list)
+	local snapped, guide, nearest = edge, nil, nil
+
+	for index = 1, #list, 2 do
+		local distance = math.abs(list[index] - edge)
+
+		if distance <= SNAP_RANGE and (not nearest or distance < nearest) then
+			snapped, guide, nearest = list[index], list[index + 1], distance
+		end
+	end
+
+	return snapped, guide
+end
+
+---Returns the axis a drag with Shift held follows: the one it has gone further along.
+---@param distanceX number how far the cursor has gone
+---@param distanceY number
+---@return "x"|"y"|nil axis nil while the cursor is still near where it started
+function Geometry:Axis(distanceX, distanceY)
+	distanceX, distanceY = math.abs(distanceX), math.abs(distanceY)
+
+	if math.max(distanceX, distanceY) <= AXIS_START then
+		return nil
+	end
+
+	return distanceX >= distanceY and "x" or "y"
 end
 
 ---Returns where the grid's lines lie along one axis, each as the low edge of a line one physical pixel wide. They go

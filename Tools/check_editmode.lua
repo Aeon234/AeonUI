@@ -90,6 +90,105 @@ Clamp("flush right and top", 2280, 1404, 280, 36, 2560, 2280, 1404)
 Clamp("a screen 3413.33 wide", 5000, 0, 280, 36, 2560 * 1440 / 1080, 3133, 0)
 Clamp("wider and taller than the screen", 10, 10, 3000, 1500, 2560, 0, 0)
 
+-- Snapping. The candidates of a frame against the screen, then against the other frames of the design given by name.
+local function Candidates(width, height, screenWidth, names)
+	local xs, ys = {}, {}
+
+	Geometry:ScreenCandidates(xs, ys, width, height, screenWidth)
+
+	for _, row in ipairs(ROWS) do
+		if names[row[1]] then
+			local _, x, y, otherWidth, otherHeight = unpack(row)
+
+			Geometry:MoverCandidates(
+				xs,
+				ys,
+				width,
+				height,
+				screenWidth,
+				x,
+				1440 - y - otherHeight,
+				otherWidth,
+				otherHeight
+			)
+		end
+	end
+
+	return xs, ys
+end
+
+local function Snap(name, edge, list, wantEdge, wantGuide)
+	local gotEdge, gotGuide = Geometry:Snap(edge, list)
+
+	Check(name .. ": edge", gotEdge, wantEdge)
+	Check(name .. ": guide", gotGuide, wantGuide)
+end
+
+local xs, ys = Candidates(280, 36, 2560, {})
+
+Check("candidates of the screen", #xs + #ys, 2 * 5 * 2)
+Snap("the left margin", 20, xs, 16, 16)
+Snap("the right margin", 2270, xs, 2264, 2544)
+Snap("the bottom margin, Y 1390", 45, ys, 50, 50)
+Snap("the top margin", 1390, ys, 1388, 1424)
+Snap("centered", 1143, xs, 1140, 1280)
+Snap("the left edge on the center line", 1277, xs, 1280, 1280)
+Snap("the right edge on the center line", 1001, xs, 1000, 1280)
+Snap("centered from bottom to top", 700, ys, 702, 720)
+Snap("6 pixels away", 22, xs, 16, 16)
+Snap("7 pixels away", 23, xs, 23, nil)
+Snap("no candidates", 16, {}, 16, nil)
+Snap("the nearest of two", 12, { 10, 1, 13, 2 }, 13, 2)
+Snap("a tie goes to the first", 12, { 10, 1, 14, 2 }, 10, 1)
+
+-- An odd width centered by snapping is where a centered anchor has it.
+xs = Candidates(369, 17, 2560, {})
+Snap("an odd width, centered", 1094, xs, 1096, 1280)
+Offsets("an odd width, centered", "BOTTOM", "BOTTOM", 1096, 413, 369, 17, 2560, 0, 413)
+
+-- A frame of the design a pixel or more off its place returns to it.
+xs, ys = Candidates(280, 36, 2560, { ["Target of Target"] = true })
+Check("candidates of the screen and one mover", #xs + #ys, 2 * (5 + 9) * 2)
+Snap("Target Frame, the edge of Target of Target", 1482, xs, 1481, 1481)
+Snap("Target Frame, 2 pixels over Target of Target", 470, ys, 469, 467)
+xs, ys = Candidates(280, 36, 2560, { ["Player Cast Bar"] = true, ["Target Frame"] = true })
+Snap("Player Frame, 16 pixels beside the Player Cast Bar", 803, xs, 800, 1096)
+Snap("Player Frame, level with the Target Frame", 466, ys, 469, 469)
+
+-- Two frames centered on each other are both centered on the screen when one is, whichever of them has an odd size.
+for _, sizes in ipairs({ { 369, 280 }, { 280, 369 }, { 369, 369 }, { 280, 120 }, { 369, 725 } }) do
+	local other, size = unpack(sizes)
+	local left = Placement:Rect({ "BOTTOM", "BOTTOM", 0, 0 }, other, 17, 2560, 1440)
+	local centered = Placement:Rect({ "BOTTOM", "BOTTOM", 0, 0 }, size, 17, 2560, 1440)
+
+	xs = {}
+	Geometry:MoverCandidates(xs, {}, size, 17, 2560, left, 0, other, 17)
+	-- The third place added is the one with the middles on each other.
+	Check(("%d centered on %d: edge"):format(size, other), xs[5], centered)
+	Check(("%d centered on %d: guide"):format(size, other), xs[6], 1280)
+end
+
+-- No candidate leaves the screen, also where the screen's width is not whole or the frame is larger than it.
+for _, case in ipairs({ { 280, 36, 2560 }, { 725, 70, 2560 * 1440 / 1080 }, { 3000, 1500, 2560 } }) do
+	local width, height, screenWidth = unpack(case)
+
+	xs, ys = Candidates(width, height, screenWidth, { ["Minimap"] = true, ["Party Frames"] = true })
+
+	for index = 1, #xs, 2 do
+		Check("a candidate on the screen", (Geometry:Clamp(xs[index], 0, width, height, screenWidth)), xs[index])
+	end
+
+	for index = 1, #ys, 2 do
+		Check("a candidate on the screen", select(2, Geometry:Clamp(0, ys[index], width, height, screenWidth)), ys[index])
+	end
+end
+
+-- Shift: the axis the cursor has gone further along, once it is more than 3 pixels away.
+Check("no axis yet", Geometry:Axis(3, -3), nil)
+Check("along x", Geometry:Axis(-4, 3), "x")
+Check("along y", Geometry:Axis(5, -6), "y")
+Check("as far along both", Geometry:Axis(4, -4), "x")
+
 -- The grid's lines: from the middle outward, whole, none past the screen's end, and at 1440 tall `spacing` apart.
 for _, case in ipairs({
 	{ 2560, 32, 80, 1280 },

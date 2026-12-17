@@ -2,6 +2,7 @@ local AUI = select(2, ...)
 
 local L = AUI.L
 local Geometry = AUI.Geometry
+local Grid = AUI.Grid
 local Pixel = AUI.Pixel
 local Placement = AUI.Placement
 local Store = AUI.Store
@@ -65,6 +66,9 @@ AUI.MoverMixin = MoverMixin
 ---@field startY number!
 ---@field x number! the cursor at the last frame
 ---@field y number!
+---@field shift boolean? whether Shift was down at the last frame
+---@field alt boolean? whether Alt was
+---@field axis "x"|"y"|nil the axis the mover follows while Shift is held
 ---@field startLeft number! the rectangle as the button went down
 ---@field startBottom number!
 ---@field left number! the rectangle now
@@ -73,7 +77,11 @@ AUI.MoverMixin = MoverMixin
 ---@field height number!
 ---@field screenWidth number!
 ---@field position table the position of the rectangle now, under the anchor the setting had
-local drag = { position = {} }
+---@field xs number[] the places to snap to along the horizontal axis, as `AUI.Geometry` lists them; none with Snap off
+---@field ys number[] along the vertical one
+---@field guideX number? where the guides lie now
+---@field guideY number?
+local drag = { position = {}, xs = {}, ys = {} }
 
 ---@param length AUISetting|number
 ---@return number
@@ -113,8 +121,32 @@ local function GetCursor()
 	return x / scale, y / scale
 end
 
+---Lists what a mover can snap to: the screen and every other mover on it.
+---@param mover AUIMover
+---@param width number
+---@param height number
+---@param screenWidth number
+local function ListCandidates(mover, width, height, screenWidth)
+	local EditMode = AUI.EditMode
+	local xs, ys = wipe(drag.xs), wipe(drag.ys)
+
+	if not Store:Get(EditMode.settings.snap) then
+		return
+	end
+
+	Geometry:ScreenCandidates(xs, ys, width, height, screenWidth)
+
+	for _, other in pairs(EditMode.movers) do
+		if other ~= mover and other:IsShown() then
+			local _, left, bottom, otherWidth, otherHeight = GetRect(other.spec)
+
+			Geometry:MoverCandidates(xs, ys, width, height, screenWidth, left, bottom, otherWidth, otherHeight)
+		end
+	end
+end
+
 ---Keeps the mover and its frame under the cursor. Runs each frame while the button is held on a mover, and does nothing
----more than compare while the cursor rests.
+---more than compare while the cursor and the keys rest.
 ---@param mover AUIMover
 local function Follow(mover)
 	-- The client may not report a button released outside the mover.
@@ -125,12 +157,13 @@ local function Follow(mover)
 	end
 
 	local x, y = GetCursor()
+	local shift, alt = IsShiftKeyDown(), IsAltKeyDown()
 
-	if x == drag.x and y == drag.y then
+	if x == drag.x and y == drag.y and shift == drag.shift and alt == drag.alt then
 		return
 	end
 
-	drag.x, drag.y = x, y
+	drag.x, drag.y, drag.shift, drag.alt = x, y, shift, alt
 
 	local distanceX, distanceY = x - drag.startX, y - drag.startY
 
@@ -142,6 +175,16 @@ local function Follow(mover)
 		drag.moved = true
 	end
 
+	local axis = shift and (drag.axis or Geometry:Axis(distanceX, distanceY)) or nil
+
+	drag.axis = axis
+
+	if axis == "x" then
+		distanceY = 0
+	elseif axis == "y" then
+		distanceX = 0
+	end
+
 	local width, height, position = drag.width, drag.height, drag.position
 	local left, bottom = Geometry:Clamp(
 		drag.startLeft + Pixel:Round(distanceX),
@@ -150,6 +193,21 @@ local function Follow(mover)
 		height,
 		drag.screenWidth
 	)
+	local guideX, guideY
+
+	-- The axis that Shift keeps does not snap either.
+	if not alt and axis ~= "y" then
+		left, guideX = Geometry:Snap(left, drag.xs)
+	end
+
+	if not alt and axis ~= "x" then
+		bottom, guideY = Geometry:Snap(bottom, drag.ys)
+	end
+
+	if guideX ~= drag.guideX or guideY ~= drag.guideY then
+		drag.guideX, drag.guideY = guideX, guideY
+		Grid:ShowGuides(guideX, guideY)
+	end
 
 	if left == drag.left and bottom == drag.bottom then
 		return
@@ -283,7 +341,8 @@ function MoverMixin:StartDrag()
 		position[index] = stored[index]
 	end
 
-	drag.mover, drag.moved = self, false
+	ListCandidates(self, width, height, screenWidth)
+	drag.mover, drag.moved, drag.axis = self, false, nil
 	drag.startX, drag.startY, drag.x, drag.y = x, y, x, y
 	drag.startLeft, drag.startBottom, drag.left, drag.bottom = left, bottom, left, bottom
 	drag.width, drag.height, drag.screenWidth = width, height, screenWidth
@@ -304,8 +363,9 @@ function MoverMixin:CancelDrag()
 		return false
 	end
 
-	drag.mover = nil
+	drag.mover, drag.guideX, drag.guideY = nil, nil, nil
 	self:SetScript("OnUpdate", nil)
+	Grid:ShowGuides(nil, nil)
 
 	return true
 end

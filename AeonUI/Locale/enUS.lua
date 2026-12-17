@@ -49,3 +49,4 @@ L["Saved"] = "Saved"
 
 -- The toolbar's controls (EditMode)
 L["Grid Size"] = "Grid Size"
+L["Snap"] = "Snap"

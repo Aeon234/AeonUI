@@ -2,9 +2,10 @@ local AUI = select(2, ...)
 
 local L = AUI.L
 local Controls = AUI.Controls
+local Store = AUI.Store
 
 -- The toolbar's size, how far it lies under the screen's top edge, and how tall the strip is that drags it, in units.
-local WIDTH = 640
+local WIDTH = 720
 local HEIGHT = 96
 local TOP_OFFSET = 16
 local TITLE_HEIGHT = 40
@@ -17,16 +18,22 @@ local SPACING = 10
 -- How wide the grid's slider is, with its two buttons, in units.
 local SLIDER_WIDTH = 158
 
+-- How far the slider's value reaches past its right end, and how far a checkbox's text lies from its box, in units.
+local SLIDER_VALUE = 27
+local CHECKBOX_SPACING = 4
+
 -- The toolbar's frame level. The movers share its strata and lie under it, a selected one too.
 local LEVEL = 100
 
 -- The unsaved count's color, #9A9A9A.
 local GRAY = 154 / 255
 
----Edit mode's toolbar: the grid's size, the count of unsaved moves, Revert and Save. It shows and hides with edit mode.
+---Edit mode's toolbar: the grid's size, Snap, the count of unsaved moves, Revert and Save. It shows and hides with edit
+---mode.
 ---@class AUIToolbar
 ---@field frame Frame! set by `Create`, as are the rest
 ---@field grid MinimalSliderWithSteppersTemplate! the slider
+---@field snap CheckButton!
 ---@field count FontString!
 ---@field revert Button!
 ---@field save Button!
@@ -61,7 +68,7 @@ end
 ---@param root Frame
 function Toolbar:Create(root)
 	local EditMode = AUI.EditMode
-	local grid = EditMode.settings.grid
+	local grid, snap = EditMode.settings.grid, EditMode.settings.snap
 	local frame = Controls:Dialog("AeonUIEditModeToolbar", root, HUD_EDIT_MODE_MENU, function()
 		EditMode:Close()
 	end)
@@ -75,6 +82,10 @@ function Toolbar:Create(root)
 	local label = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightMedium")
 	local slider = Controls:Slider(frame, grid, function(value)
 		AUI.Grid:SetSpacing(value)
+	end)
+	local snapText = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightMedium")
+	local snapBox = Controls:Checkbox(frame, function(checked)
+		Store:Set(snap, checked)
 	end)
 
 	frame:SetFrameStrata("DIALOG")
@@ -95,7 +106,13 @@ function Toolbar:Create(root)
 	label:SetPoint("LEFT", frame, "BOTTOMLEFT", SIDE, BOTTOM + save:GetHeight() / 2)
 	label:SetText(grid.label)
 
-	self.grid = slider
+	snapBox:SetPoint("LEFT", slider, "RIGHT", SLIDER_VALUE + SPACING, 0)
+	snapText:SetPoint("LEFT", snapBox, "RIGHT", CHECKBOX_SPACING, 0)
+	snapText:SetText(snap.label)
+	-- A click on the text counts as one on the box.
+	snapBox:SetHitRectInsets(0, -CHECKBOX_SPACING - snapText:GetStringWidth(), 0, 0)
+
+	self.grid, self.snap = slider, snapBox
 	self.frame, self.count, self.revert, self.save = frame, count, revert, save
 end
 
@@ -103,6 +120,12 @@ end
 ---@param spacing number in layout pixels
 function Toolbar:SetGrid(spacing)
 	self.grid:SetValue(spacing)
+end
+
+---Shows whether dragged movers snap.
+---@param snap boolean
+function Toolbar:SetSnap(snap)
+	self.snap:SetChecked(snap)
 end
 
 ---Shows how many frames have an unsaved move. Revert and Save are off while there is none.
