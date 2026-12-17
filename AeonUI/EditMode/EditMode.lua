@@ -8,6 +8,11 @@ local Toolbar = AUI.Toolbar
 -- The popup that asks what becomes of unsaved moves when edit mode is left.
 local UNSAVED_POPUP = "AEONUI_EDITMODE_UNSAVED"
 
+-- Which way each arrow key moves the selected mover, and how far, in layout pixels: alone and with Shift.
+local ARROWS = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
+local NUDGE = 1
+local NUDGE_SHIFT = 10
+
 ---AeonUI's own edit mode: a mover over every frame a running feature has registered one for. Nothing is created until it
 ---first opens.
 ---@class AUIEditMode
@@ -78,6 +83,36 @@ local function RegisterPopup()
 	}
 end
 
+---Arrows move the selected mover. Escape deselects it, and leaves edit mode when none is selected. Every other key goes
+---on to the game, as does Escape while the popup is open, which closes on it.
+---@param root Frame
+---@param key string
+local function OnKeyDown(root, key)
+	local selected = EditMode.selected
+	local arrow = selected and ARROWS[key]
+	local escape = key == "ESCAPE" and not StaticPopup_Visible(UNSAVED_POPUP)
+
+	root:SetPropagateKeyboardInput(not (arrow or escape))
+
+	if selected and arrow then
+		local step = IsShiftKeyDown() and NUDGE_SHIFT or NUDGE
+
+		selected:Nudge(arrow[1] * step, arrow[2] * step)
+	elseif escape then
+		if selected then
+			EditMode:Select(nil)
+		else
+			EditMode:Close()
+		end
+	end
+end
+
+---Lets every release through, so a movement key that was down before an arrow was pressed does not stay down.
+---@param root Frame
+local function OnKeyUp(root)
+	root:SetPropagateKeyboardInput(true)
+end
+
 ---Creates the root with the toolbar on it. Runs once, when edit mode first opens.
 ---@return Frame
 local function CreateRoot()
@@ -86,6 +121,9 @@ local function CreateRoot()
 	root:Hide()
 	root:SetFrameStrata("BACKGROUND")
 	root:SetAllPoints(UIParent)
+	root:EnableKeyboard(true)
+	root:SetScript("OnKeyDown", OnKeyDown)
+	root:SetScript("OnKeyUp", OnKeyUp)
 	Toolbar:Create(root)
 	RegisterPopup()
 
@@ -219,6 +257,7 @@ function EditMode:Toggle()
 	end
 end
 
+---Selects a mover. One that was selected and is held is dropped where it is.
 ---@param mover AUIMover? nil to select none
 function EditMode:Select(mover)
 	local last = self.selected
@@ -230,6 +269,7 @@ function EditMode:Select(mover)
 	self.selected = mover
 
 	if last then
+		last:StopDrag()
 		last:SetSelected(false)
 	end
 

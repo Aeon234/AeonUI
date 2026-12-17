@@ -85,6 +85,25 @@ local function Length(length)
 	return Store:Get(length)
 end
 
+---Returns where the settings have a frame, as a rectangle in layout pixels from the screen's bottom left corner.
+---@param spec AUIMoverSpec
+---@return table position the stored one, for reading only
+---@return number left
+---@return number bottom
+---@return number width
+---@return number height
+---@return number screenWidth
+local function GetRect(spec)
+	local position = Store:Get(spec.position)
+	local width, height = Length(spec.width), Length(spec.height)
+	local pixelWidth, pixelHeight = Pixel:Screen()
+	local screenWidth = pixelWidth * Pixel.layoutHeight / pixelHeight
+	-- On a screen of the layout's height a pixel is a layout pixel.
+	local left, bottom = Placement:Rect(position, width, height, screenWidth, Pixel.layoutHeight)
+
+	return position, left, bottom, width, height, screenWidth
+end
+
 ---@return number x in layout pixels from the screen's bottom left corner
 ---@return number y
 local function GetCursor()
@@ -256,14 +275,9 @@ end
 
 ---Starts the drag, as the button goes down.
 function MoverMixin:StartDrag()
-	local spec, position = self.spec, drag.position
-	local stored = Store:Get(spec.position)
-	local width, height = Length(spec.width), Length(spec.height)
-	local pixelWidth, pixelHeight = Pixel:Screen()
-	local screenWidth = pixelWidth * Pixel.layoutHeight / pixelHeight
+	local position = drag.position
+	local stored, left, bottom, width, height, screenWidth = GetRect(self.spec)
 	local x, y = GetCursor()
-	-- On a screen of the layout's height a pixel is a layout pixel.
-	local left, bottom = Placement:Rect(stored, width, height, screenWidth, Pixel.layoutHeight)
 
 	for index = 1, 4 do
 		position[index] = stored[index]
@@ -294,4 +308,22 @@ function MoverMixin:CancelDrag()
 	self:SetScript("OnUpdate", nil)
 
 	return true
+end
+
+---Moves the mover and its frame by whole layout pixels, as far as the screen's edge. Does nothing while a mover is held.
+---@param x number
+---@param y number
+function MoverMixin:Nudge(x, y)
+	if drag.mover then
+		return
+	end
+
+	local setting = self.spec.position
+	local stored, left, bottom, width, height, screenWidth = GetRect(self.spec)
+	local point, relativePoint = stored[1], stored[2]
+
+	left, bottom = Geometry:Clamp(left + x, bottom + y, width, height, screenWidth)
+	x, y = Geometry:Offsets(point, relativePoint, left, bottom, width, height, screenWidth)
+	AUI.EditMode:Change(setting, { point, relativePoint, x, y })
+	self:Place()
 end
