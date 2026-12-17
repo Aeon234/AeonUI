@@ -189,6 +189,32 @@ Check("along x", Geometry:Axis(-4, 3), "x")
 Check("along y", Geometry:Axis(5, -6), "y")
 Check("as far along both", Geometry:Axis(4, -4), "x")
 
+-- The nine points of a rectangle, and the popup beside a mover: right of it, left where the screen ends, and between the
+-- margins.
+local function Pair(name, gotX, gotY, wantX, wantY)
+	Check(name .. ": x", gotX, wantX)
+	Check(name .. ": y", gotY, wantY)
+end
+
+local function Beside(left, bottom, width, height, screenWidth)
+	return Geometry:Beside(left, bottom, width, height, screenWidth, 254, 286)
+end
+
+local x, y = Geometry:PointAt("BOTTOMRIGHT", 800, 469, 280, 36)
+Pair("the Player Frame's point", x, y, 1080, 469)
+x, y = Geometry:PointAt("CENTER", 1096, 413, 369, 17)
+Pair("the middle of odd sizes", x, y, 1280.5, 421.5)
+x, y = Geometry:PointAt("TOP", 0, 0, 2560, 1440)
+Pair("the screen's top", x, y, 1280, 1440)
+x, y = Beside(800, 469, 280, 36, 2560)
+Pair("beside the Player Frame", x, y, 1094, 239)
+x, y = Beside(2259, 1139, 285, 285, 2560)
+Pair("left of the Minimap, under the top margin", x, y, 1991, 1138)
+x, y = Beside(100, 60, 280, 36, 2560)
+Pair("over the bottom margin", x, y, 394, 50)
+x, y = Beside(100, 600, 1700, 36, 1920)
+Pair("no room on either side", x, y, 0, 370)
+
 -- The grid's lines: from the middle outward, whole, none past the screen's end, and at 1440 tall `spacing` apart.
 for _, case in ipairs({
 	{ 2560, 32, 80, 1280 },

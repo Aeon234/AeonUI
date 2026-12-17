@@ -21,6 +21,8 @@ local addonName = ...
 ---@field EditMode AUIEditMode
 ---@field Geometry AUIGeometry
 ---@field Grid AUIGrid
+---@field AnchorMark AUIAnchorMark
+---@field Popup AUIPopup
 ---@field MoverMixin AUIMover
 ---@field Toolbar AUIToolbar
 ---@field db table<string, table> the resolved settings of every declared group, by group id

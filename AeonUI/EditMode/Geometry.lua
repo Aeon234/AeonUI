@@ -13,6 +13,10 @@ local GAPS = { 0, 2, 16 }
 -- How far the cursor goes with Shift held before one axis is kept, in layout pixels.
 local AXIS_START = 3
 
+-- How far the popup lies beside its mover, and how far its top edge over the mover's, in layout pixels.
+local POPUP_SPACING = 14
+local POPUP_RISE = 20
+
 ---The arithmetic of moving a frame. Everything is in layout pixels from the screen's bottom left corner. It is plain
 ---Lua, so the offline check loads this file as it is.
 ---@class AUIGeometry
@@ -61,6 +65,42 @@ end
 function Geometry:Clamp(left, bottom, width, height, screenWidth)
 	return math.max(0, math.min(left, math.floor(screenWidth - width))),
 		math.max(0, math.min(bottom, math.floor(Pixel.layoutHeight - height)))
+end
+
+---Returns where one of the nine points of a rectangle lies.
+---@param point string
+---@param left number
+---@param bottom number
+---@param width number
+---@param height number
+---@return number x
+---@return number y
+function Geometry:PointAt(point, left, bottom, width, height)
+	local fractions = Placement.points[point]
+
+	return left + fractions[1] * width, bottom + fractions[2] * height
+end
+
+---Returns the bottom left corner of the popup beside a mover: right of it, or left where the screen ends, and between
+---the screen's top and bottom margins.
+---@param left number the mover's rectangle
+---@param bottom number
+---@param width number
+---@param height number
+---@param screenWidth number
+---@param popupWidth number
+---@param popupHeight number
+---@return number x
+---@return number y
+function Geometry:Beside(left, bottom, width, height, screenWidth, popupWidth, popupHeight)
+	local x = left + width + POPUP_SPACING
+	local top = math.min(bottom + height + POPUP_RISE, Pixel.layoutHeight - MARGIN)
+
+	if x + popupWidth > screenWidth then
+		x = math.max(0, left - POPUP_SPACING - popupWidth)
+	end
+
+	return x, math.max(top - popupHeight, MARGIN_BOTTOM)
 end
 
 ---Adds a place to snap to, unless the frame would leave the screen there.

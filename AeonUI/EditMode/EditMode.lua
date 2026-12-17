@@ -93,13 +93,15 @@ local function RegisterPopup()
 end
 
 ---Arrows move the selected mover. Escape deselects it, and leaves edit mode when none is selected. Every other key goes
----on to the game, as does Escape while the popup is open, which closes on it.
+---on to the game, as does Escape while the prompt or a dropdown's menu is open, which closes on it.
 ---@param root Frame
 ---@param key string
 local function OnKeyDown(root, key)
 	local selected = EditMode.selected
 	local arrow = selected and ARROWS[key]
-	local escape = key == "ESCAPE" and not StaticPopup_Visible(UNSAVED_POPUP)
+	local escape = key == "ESCAPE"
+		and not StaticPopup_Visible(UNSAVED_POPUP)
+		and not Menu.GetManager():IsAnyMenuOpen()
 
 	root:SetPropagateKeyboardInput(not (arrow or escape))
 

@@ -7,9 +7,16 @@ local BUTTON_PADDING = 16
 -- How tall a slider is, in units. Its art is 19 tall and in the middle.
 local SLIDER_HEIGHT = 20
 
+-- A number box's size, in units. Its art is 20 tall.
+local NUMBER_WIDTH = 60
+local NUMBER_HEIGHT = 20
+
 -- How far a dialog's title lies under its top edge, and its close button inside its top right corner, in units.
 local TITLE_OFFSET = 16
 local CLOSE_OFFSET = 4
+
+-- The nine points, in the order the dropdowns of a position list them.
+local POINTS = { "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }
 
 ---The controls AeonUI's windows share, made from the client's own templates. Each call creates a new one.
 ---@class AUIControls
@@ -22,7 +29,8 @@ AUI.Controls = Controls
 ---@param parent Frame
 ---@param title string
 ---@param onClose fun() runs when the close button is clicked; the dialog does not hide by itself
----@return Frame
+---@return Frame dialog
+---@return FontString title
 function Controls:Dialog(name, parent, title, onClose)
 	local dialog = CreateFrame("Frame", name, parent)
 	local text = dialog:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
@@ -37,7 +45,7 @@ function Controls:Dialog(name, parent, title, onClose)
 	close:SetScript("OnClick", onClose)
 	dialog:EnableMouse(true)
 
-	return dialog
+	return dialog, text
 end
 
 ---Creates a panel button that is wide enough for its text.
@@ -90,4 +98,95 @@ function Controls:Slider(parent, setting, onChange)
 	end, slider)
 
 	return slider
+end
+
+---Creates a dropdown that lists texts and shows the chosen one. The caller places it and sets its width, and calls its
+---`Update` after the value has changed in another way.
+---@param parent Frame
+---@param choices string[]
+---@param getValue fun(): string called at once, and each time the dropdown shows its value
+---@param onChange fun(value: string)
+---@return DropdownButton
+function Controls:Dropdown(parent, choices, getValue, onChange)
+	local dropdown = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+
+	local function IsSelected(choice)
+		return choice == getValue()
+	end
+
+	-- Returns nothing, so the client closes the menu as it does by default.
+	local function Choose(choice)
+		onChange(choice)
+	end
+
+	dropdown:SetupMenu(function(_, menu)
+		for _, choice in ipairs(choices) do
+			menu:CreateRadio(choice, IsSelected, Choose, choice)
+		end
+	end)
+
+	return dropdown
+end
+
+---Creates a box for a whole number, which may be negative. Enter takes what is typed. Anything that is not a whole
+---number, Escape and a lost focus bring the value back. The caller places it, and shows a value with `SetText`.
+---@param parent Frame
+---@param getValue fun(): number
+---@param onChange fun(value: number) may take another value than the one typed; the box then shows that one
+---@return EditBox
+function Controls:NumberBox(parent, getValue, onChange)
+	local box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+
+	box:SetSize(NUMBER_WIDTH, NUMBER_HEIGHT)
+	box:SetAutoFocus(false)
+	box:SetScript("OnEnterPressed", function()
+		local digits = box:GetText():match("^%s*([+-]?%d+)%s*$")
+
+		if digits then
+			onChange(tonumber(digits) --[[@as number]])
+		end
+
+		box:ClearFocus()
+	end)
+	-- The template clears the focus on Escape.
+	box:HookScript("OnEditFocusLost", function()
+		box:SetText(tostring(getValue()))
+	end)
+	box:HookScript("OnHide", box.ClearFocus)
+
+	return box
+end
+
+---Creates the four controls of a position: a dropdown for each point and a box for each offset. The caller places them.
+---@param parent Frame
+---@param getPosition fun(): table returns `{ point, relativePoint, x, y }`
+---@param onAnchor fun(point: string, relativePoint: string)
+---@param onOffsets fun(x: number, y: number)
+---@return DropdownButton point
+---@return DropdownButton relativePoint
+---@return EditBox x
+---@return EditBox y
+function Controls:Position(parent, getPosition, onAnchor, onOffsets)
+	local point = self:Dropdown(parent, POINTS, function()
+		return getPosition()[1]
+	end, function(value)
+		onAnchor(value, getPosition()[2])
+	end)
+	local relativePoint = self:Dropdown(parent, POINTS, function()
+		return getPosition()[2]
+	end, function(value)
+		onAnchor(getPosition()[1], value)
+	end)
+	local x = self:NumberBox(parent, function()
+		return getPosition()[3]
+	end, function(value)
+		onOffsets(value, getPosition()[4])
+	end)
+	local y = self:NumberBox(parent, function()
+		return getPosition()[4]
+	end, function(value)
+		onOffsets(getPosition()[3], value)
+	end)
+
+	return point, relativePoint, x, y
 end

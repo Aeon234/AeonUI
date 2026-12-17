@@ -51,3 +51,11 @@ L["Saved"] = "Saved"
 L["Grid Size"] = "Grid Size"
 L["Snap"] = "Snap"
 L["Outline"] = "Outline"
+
+-- The rows of the selected mover's popup: the frame's point, the screen's point, the offsets and the size (EditMode)
+L["Point"] = "Point"
+L["To"] = "To"
+L["X"] = "X"
+L["Y"] = "Y"
+L["Width"] = "Width"
+L["Height"] = "Height"

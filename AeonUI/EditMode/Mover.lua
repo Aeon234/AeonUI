@@ -1,10 +1,12 @@
 local AUI = select(2, ...)
 
 local L = AUI.L
+local AnchorMark = AUI.AnchorMark
 local Geometry = AUI.Geometry
 local Grid = AUI.Grid
 local Pixel = AUI.Pixel
 local Placement = AUI.Placement
+local Popup = AUI.Popup
 local Store = AUI.Store
 
 -- The line's colors: the brand blue, and white for a mover that is selected or under the cursor.
@@ -102,6 +104,22 @@ local function Length(length)
 	return Store:Get(length)
 end
 
+---Returns the rectangle of a position and a size, in layout pixels from the screen's bottom left corner.
+---@param position table
+---@param width number
+---@param height number
+---@return number left
+---@return number bottom
+---@return number screenWidth
+local function ToRect(position, width, height)
+	local pixelWidth, pixelHeight = Pixel:Screen()
+	local screenWidth = pixelWidth * Pixel.layoutHeight / pixelHeight
+	-- On a screen of the layout's height a pixel is a layout pixel.
+	local left, bottom = Placement:Rect(position, width, height, screenWidth, Pixel.layoutHeight)
+
+	return left, bottom, screenWidth
+end
+
 ---Returns where the settings have a frame, as a rectangle in layout pixels from the screen's bottom left corner.
 ---@param spec AUIMoverSpec
 ---@return table position the stored one, for reading only
@@ -113,10 +131,7 @@ end
 local function GetRect(spec)
 	local position = Store:Get(spec.position)
 	local width, height = Length(spec.width), Length(spec.height)
-	local pixelWidth, pixelHeight = Pixel:Screen()
-	local screenWidth = pixelWidth * Pixel.layoutHeight / pixelHeight
-	-- On a screen of the layout's height a pixel is a layout pixel.
-	local left, bottom = Placement:Rect(position, width, height, screenWidth, Pixel.layoutHeight)
+	local left, bottom, screenWidth = ToRect(position, width, height)
 
 	return position, left, bottom, width, height, screenWidth
 end
@@ -329,11 +344,20 @@ function MoverMixin:Paint()
 	self.backing:SetShown(selected)
 end
 
+---Draws the mover as selected or not, and shows or hides the popup and the anchor mark.
 ---@param selected boolean
 function MoverMixin:SetSelected(selected)
 	self.selected = selected
 	self:SetFrameLevel(self.level + (selected and SELECTED_LEVELS or 0))
 	self:Paint()
+
+	if selected then
+		Popup:Show(self)
+		self:Place()
+	else
+		Popup:Hide()
+		AnchorMark:Hide()
+	end
 end
 
 ---Makes the mover stand for a frame, and shows it there.
@@ -354,16 +378,28 @@ end
 function MoverMixin:Place()
 	local spec = self.spec
 
+	if self.selected then
+		Popup:Refresh()
+	end
+
 	self:PlaceAt(Store:Get(spec.position), Length(spec.width), Length(spec.height))
 end
 
----Places the mover by the arithmetic that places the frame, and writes the position on it.
+---Places the mover by the arithmetic that places the frame, and writes the position on it. The popup and the anchor mark
+---follow a selected one.
 ---@param position table
 ---@param width number
 ---@param height number
 function MoverMixin:PlaceAt(position, width, height)
 	Placement:Apply(self, position, width, height)
 	self.readout:SetFormattedText(L["%s to %s  %s, %s"], position[1], position[2], position[3], position[4])
+
+	if self.selected then
+		local left, bottom, screenWidth = ToRect(position, width, height)
+
+		Popup:Follow(position, left, bottom, width, height, screenWidth)
+		AnchorMark:Place(position, left, bottom, width, height, screenWidth)
+	end
 end
 
 ---Starts the drag, as the button goes down.
@@ -376,6 +412,7 @@ function MoverMixin:StartDrag()
 		position[index] = stored[index]
 	end
 
+	Popup:ClearFocus()
 	ListCandidates(self, width, height, screenWidth)
 	drag.mover, drag.moved, drag.axis = self, false, nil
 	drag.startX, drag.startY, drag.x, drag.y = x, y, x, y
@@ -405,6 +442,24 @@ function MoverMixin:CancelDrag()
 	return true
 end
 
+---Previews the position that puts a mover and its frame at a place, as near to it as the screen's edges allow.
+---@param mover AUIMover
+---@param point string the anchor the position is stored under
+---@param relativePoint string
+---@param left number
+---@param bottom number
+---@param width number
+---@param height number
+---@param screenWidth number
+local function MoveTo(mover, point, relativePoint, left, bottom, width, height, screenWidth)
+	left, bottom = Geometry:Clamp(left, bottom, width, height, screenWidth)
+
+	local x, y = Geometry:Offsets(point, relativePoint, left, bottom, width, height, screenWidth)
+
+	AUI.EditMode:Change(mover.spec.position, { point, relativePoint, x, y })
+	mover:Place()
+end
+
 ---Moves the mover and its frame by whole layout pixels, as far as the screen's edge. Does nothing while a mover is held.
 ---@param x number
 ---@param y number
@@ -413,12 +468,33 @@ function MoverMixin:Nudge(x, y)
 		return
 	end
 
-	local setting = self.spec.position
 	local stored, left, bottom, width, height, screenWidth = GetRect(self.spec)
-	local point, relativePoint = stored[1], stored[2]
 
-	left, bottom = Geometry:Clamp(left + x, bottom + y, width, height, screenWidth)
-	x, y = Geometry:Offsets(point, relativePoint, left, bottom, width, height, screenWidth)
-	AUI.EditMode:Change(setting, { point, relativePoint, x, y })
-	self:Place()
+	MoveTo(self, stored[1], stored[2], left + x, bottom + y, width, height, screenWidth)
+end
+
+---Anchors the frame by other points and leaves it where it is.
+---@param point string the frame's own point
+---@param relativePoint string the point on the screen
+function MoverMixin:SetAnchor(point, relativePoint)
+	local _, left, bottom, width, height, screenWidth = GetRect(self.spec)
+
+	MoveTo(self, point, relativePoint, left, bottom, width, height, screenWidth)
+end
+
+---Moves the mover and its frame to a position, as near to it as the screen's edges allow.
+---@param position table
+function MoverMixin:SetPosition(position)
+	local width, height = Length(self.spec.width), Length(self.spec.height)
+	local left, bottom, screenWidth = ToRect(position, width, height)
+
+	MoveTo(self, position[1], position[2], left, bottom, width, height, screenWidth)
+end
+
+---Resizes the frame from its anchor, within the setting's bounds. A frame that would leave the screen is moved back.
+---@param setting AUISetting the width's or the height's
+---@param value number
+function MoverMixin:SetLength(setting, value)
+	AUI.EditMode:Change(setting, math.max(setting.min or value, math.min(setting.max or value, value)))
+	self:SetPosition(Store:Get(self.spec.position))
 end
