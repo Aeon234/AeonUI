@@ -433,7 +433,8 @@ Dev.commands.feature = function(rest)
 end
 
 ---`edit` prints every mover on screen with its rectangle in physical pixels and whether the frame it stands for has the
----same one, then whether edit mode is open, the selected mover and the settings that are previewed and not saved.
+---same one, then whether edit mode is open or paused, the selected mover and the settings that are previewed and not
+---saved.
 Dev.commands.edit = function()
 	local editMode = AUI.EditMode
 	local made, shown = 0, 0
@@ -472,7 +473,14 @@ Dev.commands.edit = function()
 	end
 
 	table.sort(pending)
-	AUI:Print("edit: %s, movers made %d, shown %d", editMode:IsOpen() and "open" or "closed", made, shown)
+
+	local state = editMode:IsOpen() and "open" or "closed"
+
+	if editMode.owner.handlers.PLAYER_REGEN_ENABLED then
+		state = "paused"
+	end
+
+	AUI:Print("edit: %s, movers made %d, shown %d", state, made, shown)
 	AUI:Print(
 		"edit: selected %s, unsaved %s",
 		editMode.selected and editMode.selected.spec.label or "none",

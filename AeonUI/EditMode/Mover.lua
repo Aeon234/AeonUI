@@ -278,14 +278,20 @@ end
 
 ---Ends the drag where the mover is, when it is this one that is held.
 function MoverMixin:StopDrag()
+	if self:CancelDrag() and drag.moved then
+		AUI.EditMode:Change(self.spec.position, drag.position)
+	end
+end
+
+---Ends the drag and leaves the position as it was before. The caller places the mover and its frame again.
+---@return boolean held whether this mover was held
+function MoverMixin:CancelDrag()
 	if drag.mover ~= self then
-		return
+		return false
 	end
 
 	drag.mover = nil
 	self:SetScript("OnUpdate", nil)
 
-	if drag.moved then
-		AUI.EditMode:Change(self.spec.position, drag.position)
-	end
+	return true
 end

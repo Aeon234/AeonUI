@@ -206,12 +206,14 @@ function Features:Changed(setting)
 	end
 end
 
----Follows a profile switch, once the store has refilled the resolved tables: every started feature is turned on,
----turned off, or has all its settings applied, in registration order.
+---Follows a profile switch, once the store has refilled the resolved tables, and a display change: every started feature
+---is turned on, turned off, or has all its settings applied, in registration order. Edit mode follows them.
 function Features:Refresh()
 	local list = self.list
 
 	for index = 1, self.started do
 		Sync(list[index], true)
 	end
+
+	AUI.EditMode:Refresh()
 end

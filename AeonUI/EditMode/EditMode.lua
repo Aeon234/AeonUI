@@ -1,17 +1,21 @@
 local AUI = select(2, ...)
 
+local L = AUI.L
 local Schema = AUI.Schema
 local Store = AUI.Store
 
 ---AeonUI's own edit mode: a mover over every frame a running feature has registered one for. Nothing is created until it
 ---first opens.
 ---@class AUIEditMode
----@field root Frame? covers the screen and holds the movers; shown while edit mode is open
+---@field owner AUIEventOwner! listens for combat: for its start while edit mode is open, for its end while it is paused
+---@field root Frame? covers the screen and holds the movers; shown while edit mode is open and not paused
 ---@field movers table<AUISetting, AUIMover> every mover made, by the position setting it edits
 ---@field selected AUIMover?
 ---@field pending table<AUISetting, boolean> the settings whose value is previewed and not what the profile holds
 local EditMode = { movers = {}, pending = {} }
 AUI.EditMode = EditMode
+
+EditMode.owner = AUI.Events:Owner(EditMode)
 
 ---@return Frame
 local function CreateRoot()
@@ -25,11 +29,22 @@ local function CreateRoot()
 end
 
 ---Shows a mover for each one registered whose frame can be moved now, and hides the rest. A feature that is off has none
----registered.
+---registered. The selected mover stays selected while it shows, and a held one is let go where the settings have it.
 ---@param self AUIEditMode
 ---@param root Frame
 local function ShowMovers(self, root)
-	local movers = self.movers
+	local movers, pending = self.movers, self.pending
+
+	-- A profile switch has undone every preview.
+	for setting in pairs(pending) do
+		if Schema:Equal(Store:Get(setting), Store:Saved(setting)) then
+			pending[setting] = nil
+		end
+	end
+
+	if self.selected then
+		self.selected:CancelDrag()
+	end
 
 	for _, mover in pairs(movers) do
 		mover:Hide()
@@ -52,8 +67,13 @@ local function ShowMovers(self, root)
 			end
 		end
 	end
+
+	if self.selected and not self.selected:IsShown() then
+		self:Select(nil)
+	end
 end
 
+---Whether edit mode is on screen. It is not while it is paused for combat.
 ---@return boolean
 function EditMode:IsOpen()
 	return self.root ~= nil and self.root:IsShown()
@@ -67,11 +87,44 @@ function EditMode:Open()
 		return
 	end
 
-	local root = self.root or CreateRoot()
+	self.root = self.root or CreateRoot()
+	self:Resume()
+end
 
-	self.root = root
+---Brings edit mode on screen as it was left. Runs when it opens and when combat ends.
+function EditMode:Resume()
+	local owner, root = self.owner, self.root
+	---@cast root -nil
+
+	owner:Release()
+	owner:On("PLAYER_REGEN_DISABLED", self.Pause)
 	ShowMovers(self, root)
 	root:Show()
+end
+
+---Takes edit mode off the screen until combat ends. The frames stay where they are and unsaved moves are kept; a held
+---mover is dropped.
+function EditMode:Pause()
+	local owner, root = self.owner, self.root
+	---@cast root -nil
+
+	if self.selected then
+		self.selected:StopDrag()
+	end
+
+	root:Hide()
+	owner:Release()
+	owner:On("PLAYER_REGEN_ENABLED", self.Resume)
+	AUI:Print(L["Edit mode is paused until combat ends."])
+end
+
+---Follows the features after a profile switch or a display change. While edit mode is paused, the end of combat does it.
+function EditMode:Refresh()
+	local root = self.root
+
+	if root and root:IsShown() then
+		ShowMovers(self, root)
+	end
 end
 
 ---Closes edit mode and puts every frame back where the profile has it.
@@ -86,6 +139,7 @@ function EditMode:Close()
 
 	self:Revert()
 	self:Select(nil)
+	self.owner:Release()
 	self.root:Hide()
 end
 
