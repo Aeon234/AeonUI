@@ -55,6 +55,22 @@ local function Activate(self, name)
 	Features:Refresh()
 end
 
+---Returns the resolved table that holds a setting's value, and the value's key in it.
+---@param setting AUISetting a setting of a declared tree
+---@return table node
+---@return string key
+local function Locate(setting)
+	local path = setting.path
+	local last = #path
+	local node = AUI.db
+
+	for index = 1, last - 1 do
+		node = node[path[index]]
+	end
+
+	return node, path[last]
+end
+
 ---Declares a group of settings as a tree and stamps each setting with its path. The group's resolved table is
 ---`AUI.db[id]`, built at login, or at once when the store has loaded.
 ---@param id string
@@ -125,6 +141,15 @@ function Store:Load(saved, guid)
 	return root, setAside
 end
 
+---Returns a setting's resolved value. A table is the resolved one itself, for reading only.
+---@param setting AUISetting a setting of a declared tree
+---@return any
+function Store:Get(setting)
+	local node, key = Locate(setting)
+
+	return node[key]
+end
+
 ---Writes one setting: the resolved table, and the active profile's saved change, which is cleared when the value
 ---equals the default. The feature registry then makes the one call that applies it. A refused value changes
 ---nothing.
@@ -139,15 +164,9 @@ function Store:Set(setting, value)
 		return false, reason
 	end
 
-	local path = setting.path
-	local last = #path
-	local node = AUI.db
+	local node, key = Locate(setting)
 
-	for index = 1, last - 1 do
-		node = node[path[index]]
-	end
-
-	node[path[last]] = Schema:Copy(value)
+	node[key] = Schema:Copy(value)
 	Schema:Write(self.root.profiles[self.profile], setting, value)
 	Features:Changed(setting)
 

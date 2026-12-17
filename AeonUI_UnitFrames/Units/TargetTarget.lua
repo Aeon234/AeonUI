@@ -11,16 +11,18 @@ local NAME_SPACING = 6
 -- How often the frame is updated while it shows, in seconds. The client has no event for most of what changes on it.
 local REFRESH = 0.5
 
----Target of Target. The client's unit watch shows it while the target has a target. It is whole in combat and faded out
----of it.
----@class UFTargetTarget : UFFeature
----@field ticker FunctionContainer? updates the frame; set while it runs, which is while the frame shows and is on
-local TargetTarget = AUI.Features:New("targettarget", {
+local settings = {
 	enabled = { kind = "boolean", default = true, label = ENABLE },
 	position = { kind = "position", default = { "BOTTOMLEFT", "BOTTOM", 201, 432 }, layout = true, apply = "Place" },
 	width = { kind = "number", default = 120, min = 100, max = 800, step = 1, layout = true, apply = "Place" },
 	height = { kind = "number", default = 35, min = 10, max = 200, step = 1, layout = true, apply = "Place" },
-}) --[[@as UFTargetTarget]]
+}
+
+---Target of Target. The client's unit watch shows it while the target has a target. It is whole in combat and faded out
+---of it.
+---@class UFTargetTarget : UFFeature
+---@field ticker FunctionContainer? updates the frame; set while it runs, which is while the frame shows and is on
+local TargetTarget = AUI.Features:New("targettarget", settings) --[[@as UFTargetTarget]]
 UF.TargetTarget = TargetTarget
 
 -- One function for every ticker.
@@ -31,6 +33,7 @@ end
 function TargetTarget:Enable()
 	local owner = self.owner
 
+	Frames:Mover(self, settings, SHOW_TARGET_OF_TARGET_TEXT)
 	owner:On("PLAYER_TARGET_CHANGED", self.Refresh)
 	owner:OnUnit("UNIT_TARGET", self.Refresh, "target")
 	owner:On("PLAYER_REGEN_DISABLED", self.UpdateFade)

@@ -16,6 +16,8 @@ local addonName = ...
 ---@field Media AUIMedia
 ---@field Fonts AUIFonts
 ---@field Fade AUIFade
+---@field EditMode AUIEditMode
+---@field MoverMixin AUIMover
 ---@field db table<string, table> the resolved settings of every declared group, by group id
 ---@field Dev AUIDev? development self-tests, present only in an unpackaged copy
 local AUI = select(2, ...)
@@ -65,6 +67,10 @@ SlashCmdList.AEONUI = function(message)
 
 	if command:lower() == "dev" and AUI.Dev then
 		AUI.Dev:Command(rest)
+
+		return
+	elseif command:lower() == "edit" and AUI.Store.root then
+		AUI.EditMode:Toggle()
 
 		return
 	end

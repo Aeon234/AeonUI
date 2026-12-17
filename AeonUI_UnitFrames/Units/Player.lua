@@ -13,11 +13,7 @@ FADE_CURVE:SetType(Enum.LuaCurveType.Step)
 -- The cast bar's fill, #D6D6D6.
 local CAST_COLOR = { 214 / 255, 214 / 255, 214 / 255 }
 
----The Player Frame. It is whole in combat and with a target, which can be read. Whether health is full cannot be
----read, so otherwise each health update shows the frame and starts the hold again, and the curve keeps it whole while
----health is below full.
----@class UFPlayer : UFFeature
-local Player = AUI.Features:New("player", {
+local settings = {
 	enabled = { kind = "boolean", default = true, label = ENABLE },
 	position = { kind = "position", default = { "BOTTOMRIGHT", "BOTTOM", -200, 469 }, layout = true, apply = "Place" },
 	width = { kind = "number", default = 280, min = 100, max = 800, step = 1, layout = true, apply = "Place" },
@@ -28,7 +24,13 @@ local Player = AUI.Features:New("player", {
 		width = { kind = "number", default = 369, min = 100, max = 800, step = 1, layout = true, apply = "PlaceCastBar" },
 		height = { kind = "number", default = 17, min = 10, max = 200, step = 1, layout = true, apply = "PlaceCastBar" },
 	},
-}) --[[@as UFPlayer]]
+}
+
+---The Player Frame. It is whole in combat and with a target, which can be read. Whether health is full cannot be
+---read, so otherwise each health update shows the frame and starts the hold again, and the curve keeps it whole while
+---health is below full.
+---@class UFPlayer : UFFeature
+local Player = AUI.Features:New("player", settings) --[[@as UFPlayer]]
 UF.Player = Player
 
 ---Writes the engine's value as the frame's alpha: below full health the frame is whole whatever the value, and at
@@ -51,6 +53,8 @@ end
 function Player:Enable()
 	local owner = self.owner
 
+	Frames:Mover(self, settings, HUD_EDIT_MODE_PLAYER_FRAME_LABEL)
+	CastBar:Mover(self, settings.castbar, AUI.L["Player Cast Bar"])
 	owner:On("PLAYER_REGEN_DISABLED", self.UpdateFade)
 	owner:On("PLAYER_REGEN_ENABLED", self.UpdateFade)
 	owner:On("PLAYER_TARGET_CHANGED", self.UpdateFade)

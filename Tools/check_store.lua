@@ -118,6 +118,8 @@ Check("default color is a copy", db.text.color ~= S.text.color.default and Schem
 -- A checked write.
 Check("write accepted", Store:Set(S.width, 400), true)
 Check("resolved after write", db.width, 400)
+Check("get reads a top setting", Store:Get(S.width), 400)
+Check("get reads a nested setting", Store:Get(S.text.color), db.text.color)
 Check("saved after write", root.profiles.Default.test.width, 400)
 Check("the registry is told of the write", #AUI.Features.changed == 1 and AUI.Features.changed[1], S.width)
 

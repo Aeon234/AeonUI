@@ -147,6 +147,22 @@ function Frames:Toggle(feature, unit, name, on)
 	end
 end
 
+---Registers the mover of a feature's frame. A feature calls it each time it is turned on.
+---@param feature UFFeature
+---@param settings table the feature's declared settings
+---@param label string
+function Frames:Mover(feature, settings, label)
+	feature.owner:Mover({
+		GetFrame = function()
+			return feature.frame
+		end,
+		label = label,
+		position = settings.position,
+		width = settings.width,
+		height = settings.height,
+	})
+end
+
 ---Places a feature's frame from its settings and keeps its health bar clear of the border.
 ---@param frame UFUnitFrame
 ---@param feature UFFeature

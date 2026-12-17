@@ -432,6 +432,42 @@ Dev.commands.feature = function(rest)
 	AUI:Print("%s", Dev:FeatureLine(Feature))
 end
 
+---`edit` prints whether edit mode is open, then every mover on screen with its rectangle in physical pixels and whether
+---the frame it stands for has the same one.
+Dev.commands.edit = function()
+	local editMode = AUI.EditMode
+	local made, shown = 0, 0
+
+	for _, mover in pairs(editMode.movers) do
+		made = made + 1
+
+		if mover:IsShown() then
+			shown = shown + 1
+
+			local left, bottom, width, height = Dev:PixelRect(mover)
+			local frameLeft, frameBottom, frameWidth, frameHeight = Dev:PixelRect(mover.frame)
+			local same = left ~= nil
+				and frameLeft ~= nil
+				and math.abs(left - frameLeft) < 0.01
+				and math.abs(bottom - frameBottom) < 0.01
+				and math.abs(width - frameWidth) < 0.01
+				and math.abs(height - frameHeight) < 0.01
+
+			AUI:Print(
+				"edit: %s left %.3f, bottom %.3f, %.3f x %.3f pixels, %s",
+				mover.spec.label,
+				left or 0,
+				bottom,
+				width,
+				height,
+				same and "over its frame" or "NOT OVER ITS FRAME"
+			)
+		end
+	end
+
+	AUI:Print("edit: %s, movers made %d, shown %d", editMode:IsOpen() and "open" or "closed", made, shown)
+end
+
 ---`zero` prints a line per registered feature, then every global whose name starts with `AeonUI` and holds a
 ---frame, shown or hidden, and what the walk over the globals cost. A feature that is off has no events, nothing
 ---pending and no frame shown.

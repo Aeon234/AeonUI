@@ -6,10 +6,12 @@ local AUI = select(2, ...)
 local Events = {}
 AUI.Events = Events
 
----Holds every event registration made on behalf of one target. The frame is created on the first registration.
+---Holds every event registration and every mover made on behalf of one target. The frame is created on the first
+---event registration.
 ---@class AUIEventOwner
 ---@field target any passed as the first argument to every handler
 ---@field handlers table<string, AUIEventHandler> one handler per event
+---@field movers AUIMoverSpec[] what edit mode makes a mover for
 ---@field frame Frame?
 local Owner = {}
 local OwnerMeta = { __index = Owner }
@@ -18,7 +20,7 @@ local OwnerMeta = { __index = Owner }
 ---@param target any
 ---@return AUIEventOwner
 function Events:Owner(target)
-	return setmetatable({ target = target, handlers = {} }, OwnerMeta)
+	return setmetatable({ target = target, handlers = {}, movers = {} }, OwnerMeta)
 end
 
 ---Returns the owner's frame, created with its event script on first use.
@@ -92,13 +94,20 @@ function Owner:AfterCombat(method, value)
 	AUI.Combat:Queue(self, method, value)
 end
 
----Drops every registration this owner holds and every request it has waiting for combat to end. The frame is kept
----for the next registration.
+---Has edit mode offer a mover while this owner holds the registration. Creates no frame.
+---@param spec AUIMoverSpec
+function Owner:Mover(spec)
+	self.movers[#self.movers + 1] = spec
+end
+
+---Drops every registration this owner holds, its movers and every request it has waiting for combat to end. The frame is
+---kept for the next registration.
 function Owner:Release()
 	if self.frame then
 		self.frame:UnregisterAllEvents()
 	end
 
 	wipe(self.handlers)
+	wipe(self.movers)
 	AUI.Combat:Drop(self)
 end

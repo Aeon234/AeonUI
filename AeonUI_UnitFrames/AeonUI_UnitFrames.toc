@@ -8,6 +8,7 @@
 
 Libs\embeds.xml
 
+Locale\Locale.xml
 Core\Core.xml
 Units\Units.xml
 

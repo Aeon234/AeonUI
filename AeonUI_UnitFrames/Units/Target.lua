@@ -66,11 +66,7 @@ local CAST_FADE_IN = 0.2
 ---@field PostCastUpdate fun(bar: UFTargetCastBar, unit: string, spellID: number, duration: LuaDurationObject)
 ---@field PostCastInterruptible fun(bar: UFTargetCastBar, unit: string, spellID: number, notInterruptible: boolean)
 
----The Target Frame. The client's unit watch shows it while there is a target, always at full alpha.
----@class UFTarget : UFFeature
----@field level FontString! the hanging row's level tag, set together with `name`
----@field name FontString? the hanging row's name; nothing reads or anchors to it, since its text may be secret
-local Target = AUI.Features:New("target", {
+local settings = {
 	enabled = { kind = "boolean", default = true, label = ENABLE },
 	position = { kind = "position", default = { "BOTTOMLEFT", "BOTTOM", 201, 469 }, layout = true, apply = "Place" },
 	width = { kind = "number", default = 280, min = 100, max = 800, step = 1, layout = true, apply = "Place" },
@@ -81,7 +77,13 @@ local Target = AUI.Features:New("target", {
 		width = { kind = "number", default = 369, min = 100, max = 800, step = 1, layout = true, apply = "PlaceCastBar" },
 		height = { kind = "number", default = 26, min = 10, max = 200, step = 1, layout = true, apply = "PlaceCastBar" },
 	},
-}) --[[@as UFTarget]]
+}
+
+---The Target Frame. The client's unit watch shows it while there is a target, always at full alpha.
+---@class UFTarget : UFFeature
+---@field level FontString! the hanging row's level tag, set together with `name`
+---@field name FontString? the hanging row's name; nothing reads or anchors to it, since its text may be secret
+local Target = AUI.Features:New("target", settings) --[[@as UFTarget]]
 UF.Target = Target
 
 ---Colors the power bar by the unit's power type. oUF calls it with every update of the element, and an amount of power
@@ -327,6 +329,8 @@ end
 function Target:Enable()
 	local owner = self.owner
 
+	Frames:Mover(self, settings, HUD_EDIT_MODE_TARGET_FRAME_LABEL)
+	CastBar:Mover(self, settings.castbar, AUI.L["Target Cast Bar"])
 	owner:OnUnit("UNIT_NAME_UPDATE", self.UpdateRow, "target")
 	owner:OnUnit("UNIT_LEVEL", self.UpdateRow, "target")
 	owner:OnUnit("UNIT_CLASSIFICATION_CHANGED", self.UpdateRow, "target")

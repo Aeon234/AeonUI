@@ -1,0 +1,5 @@
+local L = AeonUI.L
+
+-- What edit mode calls the cast bars (Units)
+L["Player Cast Bar"] = "Player Cast Bar"
+L["Target Cast Bar"] = "Target Cast Bar"

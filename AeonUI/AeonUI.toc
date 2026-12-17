@@ -12,6 +12,7 @@ Locale\Locale.xml
 Core\Core.xml
 DB\DB.xml
 Media\Media.xml
+EditMode\EditMode.xml
 
 #@do-not-package@
 Dev\Dev.lua
