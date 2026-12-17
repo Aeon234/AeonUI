@@ -5,10 +5,11 @@ local Pixel = AUI.Pixel
 ---Places a frame from a stored position, with every edge on a whole physical pixel. The arithmetic takes the screen
 ---size as numbers and is plain Lua, so the offline check loads this file as it is.
 ---@class AUIPlacement
+---@field points table<string, number[]> where each point lies on a rectangle, as fractions of its width from the left
+---and of its height from the bottom
 local Placement = {}
 AUI.Placement = Placement
 
--- Where each point lies on a rectangle, as fractions of its width from the left and of its height from the bottom.
 local POINTS = {
 	TOPLEFT = { 0, 1 },
 	TOP = { 0.5, 1 },
@@ -20,6 +21,7 @@ local POINTS = {
 	BOTTOM = { 0.5, 0 },
 	BOTTOMRIGHT = { 1, 0 },
 }
+Placement.points = POINTS
 
 ---Returns the rectangle a position and a size describe, in whole physical pixels from the screen's bottom left
 ---corner. The four edges are rounded one by one, a half up, and the size is what lies between them, at least one

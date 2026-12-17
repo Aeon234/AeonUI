@@ -431,4 +431,45 @@ Check("and left alone at login", saved.chars[GUID], "Two")
 Check("a switch from it", P6.Store:Switch("Two"), true)
 Check("replaces it", saved.chars[GUID].profile, "Two")
 
+-- Previews: the resolved value changes and the registry is told; the profile keeps what it holds.
+local V = Fresh()
+local SV = V.Store:Declare("test", Tree())
+local previewed = V.Store:Load(nil, GUID)
+local changes = previewed.profiles.Default
+
+Check("nothing saved reads as the default", V.Store:Saved(SV.position), SV.position.default)
+Check("a preview is accepted", V.Store:Preview(SV.position, { "TOP", "TOP", 0, -5 }), true)
+Check("it is resolved", V.db.test.position[4], -5)
+Check("the registry is told", V.Features.changed[1], SV.position)
+Check("nothing is saved", next(changes), nil)
+Check("and the default still reads as saved", V.Store:Saved(SV.position), SV.position.default)
+
+local refused, why = V.Store:Preview(SV.width, 5000)
+
+Check("a preview out of bounds is refused", refused, false)
+Check("with a reason", type(why), "string")
+Check("and is not resolved", V.db.test.width, 369)
+Check("nor told", #V.Features.changed, 1)
+
+V.Store:Set(SV.enabled, false)
+V.Store:Preview(SV.enabled, true)
+Check("a saved false is read as false", V.Store:Saved(SV.enabled), false)
+Check("beside the previewed true", V.Store:Get(SV.enabled), true)
+Check("another write saves no preview", changes.test.position, nil)
+
+V.Store:Set(SV.width, 500)
+V.Store:Preview(SV.width, 600)
+V.Store:Preview(SV.width, V.Store:Saved(SV.width))
+Check("back to what is saved", V.db.test.width, 500)
+V.Store:Set(SV.position, V.Store:Get(SV.position))
+Check("a preview is saved from its resolved value", changes.test.position[4], -5)
+Check("as a copy", changes.test.position ~= V.db.test.position, true)
+changes.test.width = "wide"
+Check("a saved value the setting refuses reads as the default", V.Store:Saved(SV.width), 369)
+changes.test.text = "text"
+Check("so does one under something that is not a table", V.Store:Saved(SV.text.color), SV.text.color.default)
+V.Store:Preview(SV.position, { "LEFT", "LEFT", 7, 0 })
+V.Store:Create("Other")
+Check("a profile switch drops a preview", V.db.test.position[1], "CENTER")
+
 print(("check_store: %d checks passed"):format(checks))

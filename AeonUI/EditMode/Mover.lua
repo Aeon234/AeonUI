@@ -1,14 +1,37 @@
 local AUI = select(2, ...)
 
+local L = AUI.L
+local Geometry = AUI.Geometry
 local Pixel = AUI.Pixel
+local Placement = AUI.Placement
 local Store = AUI.Store
 
--- The brand blue, #00A3E3, and the fill's color: the blue over black, mostly opaque.
+-- The line's colors: the brand blue, #00A3E3, and white for a mover that is selected or under the cursor.
 local BLUE = { 0, 163 / 255, 227 / 255 }
-local FILL = { 0, 61 / 255, 85 / 255, 0.8 }
+local WHITE = { 1, 1, 1 }
 
--- The label's font size, in units.
+-- The fill: the blue over black, mostly opaque, and brighter under the cursor and when selected.
+local FILL = { 0, 61 / 255, 85 / 255, 0.8 }
+local FILL_HOVERED = { 0, 87 / 255, 121 / 255, 0.85 }
+local FILL_SELECTED = { 0, 110 / 255, 153 / 255, 0.89 }
+
+-- The font sizes of the label and the readout, and where their middles lie against the mover's, in units. A label alone
+-- is in the middle.
 local LABEL_SIZE = 17
+local LABEL_OFFSET = 9
+local READOUT_SIZE = 15
+local READOUT_OFFSET = -10
+
+-- The readout's color, #FFD100, how opaque the black behind it is and how far that reaches past its ends, in units.
+local GOLD = { 1, 209 / 255, 0 }
+local READOUT_ALPHA = 0.8
+local READOUT_SPACING = 6
+
+-- How many levels a selected mover lies above the others, so its texts are whole where they run over its edge.
+local SELECTED_LEVELS = 10
+
+-- How far the cursor goes with the button held before the mover follows, in layout pixels, so a click moves nothing.
+local DRAG_START = 3
 
 ---What a feature registers for each frame that edit mode can move.
 ---@class AUIMoverSpec
@@ -23,9 +46,34 @@ local LABEL_SIZE = 17
 ---@class AUIMover : Frame
 ---@field spec AUIMoverSpec
 ---@field frame Frame the frame it stands for
+---@field fill Texture
+---@field border AUIBorder
 ---@field label FontString
+---@field readout FontString the position as it is stored, on a selected mover
+---@field backing Texture behind the readout
+---@field level number its frame level while it is not selected
+---@field selected boolean
+---@field hovered boolean the cursor is over it
 local MoverMixin = {}
 AUI.MoverMixin = MoverMixin
+
+---The drag that runs. There is one cursor, so there is one table, filled when the button goes down on a mover.
+---@class AUIDrag
+---@field mover AUIMover? the mover held; nil while there is none
+---@field moved boolean! the cursor has gone far enough for the mover to follow
+---@field startX number! the cursor as the button went down
+---@field startY number!
+---@field x number! the cursor at the last frame
+---@field y number!
+---@field startLeft number! the rectangle as the button went down
+---@field startBottom number!
+---@field left number! the rectangle now
+---@field bottom number!
+---@field width number!
+---@field height number!
+---@field screenWidth number!
+---@field position table the position of the rectangle now, under the anchor the setting had
+local drag = { position = {} }
 
 ---@param length AUISetting|number
 ---@return number
@@ -37,22 +85,144 @@ local function Length(length)
 	return Store:Get(length)
 end
 
+---@return number x in layout pixels from the screen's bottom left corner
+---@return number y
+local function GetCursor()
+	local x, y = GetCursorPosition()
+	local scale = UIParent:GetEffectiveScale()
+
+	return x / scale, y / scale
+end
+
+---Keeps the mover and its frame under the cursor. Runs each frame while the button is held on a mover, and does nothing
+---more than compare while the cursor rests.
+---@param mover AUIMover
+local function Follow(mover)
+	-- The client may not report a button released outside the mover.
+	if not IsMouseButtonDown("LeftButton") then
+		mover:StopDrag()
+
+		return
+	end
+
+	local x, y = GetCursor()
+
+	if x == drag.x and y == drag.y then
+		return
+	end
+
+	drag.x, drag.y = x, y
+
+	local distanceX, distanceY = x - drag.startX, y - drag.startY
+
+	if not drag.moved then
+		if math.abs(distanceX) < DRAG_START and math.abs(distanceY) < DRAG_START then
+			return
+		end
+
+		drag.moved = true
+	end
+
+	local width, height, position = drag.width, drag.height, drag.position
+	local left, bottom = Geometry:Clamp(
+		drag.startLeft + Pixel:Round(distanceX),
+		drag.startBottom + Pixel:Round(distanceY),
+		width,
+		height,
+		drag.screenWidth
+	)
+
+	if left == drag.left and bottom == drag.bottom then
+		return
+	end
+
+	drag.left, drag.bottom = left, bottom
+	position[3], position[4] =
+		Geometry:Offsets(position[1], position[2], left, bottom, width, height, drag.screenWidth)
+	mover:PlaceAt(position, width, height)
+	Placement:Apply(mover.frame, position, width, height)
+end
+
+---@param mover AUIMover
+---@param button string
+local function OnMouseDown(mover, button)
+	if button == "LeftButton" then
+		AUI.EditMode:Select(mover)
+		mover:StartDrag()
+	end
+end
+
+---@param mover AUIMover
+---@param button string
+local function OnMouseUp(mover, button)
+	if button == "LeftButton" then
+		mover:StopDrag()
+	end
+end
+
+---@param mover AUIMover
+local function OnEnter(mover)
+	mover.hovered = true
+	mover:Paint()
+end
+
+---@param mover AUIMover
+local function OnLeave(mover)
+	mover.hovered = false
+	mover:Paint()
+end
+
 ---Creates the mover's parts. Runs once, after the mixin is applied.
 function MoverMixin:Init()
-	self:SetFrameStrata("DIALOG")
-
-	local fill = Pixel:Texture(self, "BACKGROUND")
+	local fill, backing = Pixel:Texture(self, "BACKGROUND"), Pixel:Texture(self, "OVERLAY")
+	local label, readout = self:CreateFontString(nil, "OVERLAY"), self:CreateFontString(nil, "OVERLAY")
 
 	fill:SetAllPoints(self)
-	fill:SetColorTexture(FILL[1], FILL[2], FILL[3], FILL[4])
-	AUI.Border:Create(self):Apply("LINE_1", BLUE)
 
-	local label = self:CreateFontString(nil, "OVERLAY")
-
+	-- The texts may run over the mover's edge, so they lie above the border's lines.
+	label:SetDrawLayer("OVERLAY", 2)
 	label:SetFontObject(AUI.Fonts:Get(LABEL_SIZE, "OUTLINE"))
-	label:SetPoint("CENTER")
 	label:SetTextColor(1, 1, 1)
-	self.label = label
+
+	readout:SetDrawLayer("OVERLAY", 2)
+	readout:SetFontObject(AUI.Fonts:Get(READOUT_SIZE))
+	readout:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+	readout:SetPoint("CENTER", self, "CENTER", 0, READOUT_OFFSET)
+
+	backing:SetDrawLayer("OVERLAY", 1)
+	backing:SetColorTexture(0, 0, 0, READOUT_ALPHA)
+	backing:SetPoint("TOPLEFT", readout, "TOPLEFT", -READOUT_SPACING, 0)
+	backing:SetPoint("BOTTOMRIGHT", readout, "BOTTOMRIGHT", READOUT_SPACING, 0)
+
+	self.fill, self.backing, self.label, self.readout = fill, backing, label, readout
+	self.border = AUI.Border:Create(self)
+	self.level = self:GetFrameLevel()
+	self.selected, self.hovered = false, false
+	self:SetFrameStrata("DIALOG")
+	self:EnableMouse(true)
+	self:SetScript("OnMouseDown", OnMouseDown)
+	self:SetScript("OnMouseUp", OnMouseUp)
+	self:SetScript("OnEnter", OnEnter)
+	self:SetScript("OnLeave", OnLeave)
+end
+
+---Draws the mover as selected, under the cursor or neither.
+function MoverMixin:Paint()
+	local selected, hovered = self.selected, self.hovered
+	local color = selected and FILL_SELECTED or hovered and FILL_HOVERED or FILL
+
+	self.fill:SetColorTexture(color[1], color[2], color[3], color[4])
+	self.border:Apply(selected and "LINE_2" or "LINE_1", (selected or hovered) and WHITE or BLUE)
+	self.label:SetPoint("CENTER", self, "CENTER", 0, selected and LABEL_OFFSET or 0)
+	self.readout:SetShown(selected)
+	self.backing:SetShown(selected)
+end
+
+---@param selected boolean
+function MoverMixin:SetSelected(selected)
+	self.selected = selected
+	self:SetFrameLevel(self.level + (selected and SELECTED_LEVELS or 0))
+	self:Paint()
 end
 
 ---Makes the mover stand for a frame, and shows it there.
@@ -61,13 +231,61 @@ end
 function MoverMixin:Attach(spec, frame)
 	self.spec, self.frame = spec, frame
 	self.label:SetText(spec.label)
+	-- A mover hidden under the cursor may not have been told that the cursor left.
+	self.hovered = false
+	self:Paint()
 	self:Place()
 	self:Show()
 end
 
----Places the mover over its frame, by the arithmetic that places the frame.
+---Places the mover over its frame, as the settings have it.
 function MoverMixin:Place()
 	local spec = self.spec
 
-	AUI.Placement:Apply(self, Store:Get(spec.position), Length(spec.width), Length(spec.height))
+	self:PlaceAt(Store:Get(spec.position), Length(spec.width), Length(spec.height))
+end
+
+---Places the mover by the arithmetic that places the frame, and writes the position on it.
+---@param position table
+---@param width number
+---@param height number
+function MoverMixin:PlaceAt(position, width, height)
+	Placement:Apply(self, position, width, height)
+	self.readout:SetFormattedText(L["%s to %s  %s, %s"], position[1], position[2], position[3], position[4])
+end
+
+---Starts the drag, as the button goes down.
+function MoverMixin:StartDrag()
+	local spec, position = self.spec, drag.position
+	local stored = Store:Get(spec.position)
+	local width, height = Length(spec.width), Length(spec.height)
+	local pixelWidth, pixelHeight = Pixel:Screen()
+	local screenWidth = pixelWidth * Pixel.layoutHeight / pixelHeight
+	local x, y = GetCursor()
+	-- On a screen of the layout's height a pixel is a layout pixel.
+	local left, bottom = Placement:Rect(stored, width, height, screenWidth, Pixel.layoutHeight)
+
+	for index = 1, 4 do
+		position[index] = stored[index]
+	end
+
+	drag.mover, drag.moved = self, false
+	drag.startX, drag.startY, drag.x, drag.y = x, y, x, y
+	drag.startLeft, drag.startBottom, drag.left, drag.bottom = left, bottom, left, bottom
+	drag.width, drag.height, drag.screenWidth = width, height, screenWidth
+	self:SetScript("OnUpdate", Follow)
+end
+
+---Ends the drag where the mover is, when it is this one that is held.
+function MoverMixin:StopDrag()
+	if drag.mover ~= self then
+		return
+	end
+
+	drag.mover = nil
+	self:SetScript("OnUpdate", nil)
+
+	if drag.moved then
+		AUI.EditMode:Change(self.spec.position, drag.position)
+	end
 end

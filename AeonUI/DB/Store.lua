@@ -150,6 +150,49 @@ function Store:Get(setting)
 	return node[key]
 end
 
+---Returns what the active profile holds for a setting, whatever the resolved value is: its saved change, when there is
+---one the setting accepts, or the default. A table is the profile's own or the declaration's, for reading only.
+---@param setting AUISetting a setting of a declared tree
+---@return any
+function Store:Saved(setting)
+	local value = self.root.profiles[self.profile]
+
+	for _, key in ipairs(setting.path) do
+		if type(value) ~= "table" then
+			return setting.default
+		end
+
+		value = value[key]
+	end
+
+	if value == nil or not Schema:Check(setting, value) then
+		return setting.default
+	end
+
+	return value
+end
+
+---Writes one setting's resolved value and has the feature registry make the one call that applies it. The profile keeps
+---what it holds, so the value is gone with a reload or a profile switch. A refused value changes nothing.
+---@param setting AUISetting a setting of a declared tree
+---@param value any
+---@return boolean ok
+---@return string? reason why the value was refused
+function Store:Preview(setting, value)
+	local ok, reason = Schema:Check(setting, value)
+
+	if not ok then
+		return false, reason
+	end
+
+	local node, key = Locate(setting)
+
+	node[key] = Schema:Copy(value)
+	Features:Changed(setting)
+
+	return true
+end
+
 ---Writes one setting: the resolved table, and the active profile's saved change, which is cleared when the value
 ---equals the default. The feature registry then makes the one call that applies it. A refused value changes
 ---nothing.

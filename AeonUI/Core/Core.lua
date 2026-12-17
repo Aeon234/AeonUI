@@ -17,6 +17,7 @@ local addonName = ...
 ---@field Fonts AUIFonts
 ---@field Fade AUIFade
 ---@field EditMode AUIEditMode
+---@field Geometry AUIGeometry
 ---@field MoverMixin AUIMover
 ---@field db table<string, table> the resolved settings of every declared group, by group id
 ---@field Dev AUIDev? development self-tests, present only in an unpackaged copy

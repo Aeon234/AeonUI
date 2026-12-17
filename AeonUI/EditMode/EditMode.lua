@@ -1,11 +1,16 @@
 local AUI = select(2, ...)
 
+local Schema = AUI.Schema
+local Store = AUI.Store
+
 ---AeonUI's own edit mode: a mover over every frame a running feature has registered one for. Nothing is created until it
 ---first opens.
 ---@class AUIEditMode
 ---@field root Frame? covers the screen and holds the movers; shown while edit mode is open
 ---@field movers table<AUISetting, AUIMover> every mover made, by the position setting it edits
-local EditMode = { movers = {} }
+---@field selected AUIMover?
+---@field pending table<AUISetting, boolean> the settings whose value is previewed and not what the profile holds
+local EditMode = { movers = {}, pending = {} }
 AUI.EditMode = EditMode
 
 ---@return Frame
@@ -69,10 +74,19 @@ function EditMode:Open()
 	root:Show()
 end
 
+---Closes edit mode and puts every frame back where the profile has it.
 function EditMode:Close()
-	if self.root then
-		self.root:Hide()
+	if not self:IsOpen() then
+		return
 	end
+
+	if self.selected then
+		self.selected:StopDrag()
+	end
+
+	self:Revert()
+	self:Select(nil)
+	self.root:Hide()
 end
 
 function EditMode:Toggle()
@@ -80,5 +94,50 @@ function EditMode:Toggle()
 		self:Close()
 	else
 		self:Open()
+	end
+end
+
+---@param mover AUIMover? nil to select none
+function EditMode:Select(mover)
+	local last = self.selected
+
+	if mover == last then
+		return
+	end
+
+	self.selected = mover
+
+	if last then
+		last:SetSelected(false)
+	end
+
+	if mover then
+		mover:SetSelected(true)
+	end
+end
+
+---Previews a value for a frame's position or size. It stays out of the profile.
+---@param setting AUISetting
+---@param value any
+function EditMode:Change(setting, value)
+	if Store:Preview(setting, value) then
+		self.pending[setting] = not Schema:Equal(value, Store:Saved(setting)) or nil
+	end
+end
+
+---Brings every previewed setting back to what the profile holds.
+function EditMode:Revert()
+	local pending = self.pending
+
+	for setting in pairs(pending) do
+		Store:Preview(setting, Store:Saved(setting))
+	end
+
+	wipe(pending)
+
+	for _, mover in pairs(self.movers) do
+		if mover:IsShown() then
+			mover:Place()
+		end
 	end
 end

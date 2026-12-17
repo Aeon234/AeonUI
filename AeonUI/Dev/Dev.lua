@@ -432,8 +432,8 @@ Dev.commands.feature = function(rest)
 	AUI:Print("%s", Dev:FeatureLine(Feature))
 end
 
----`edit` prints whether edit mode is open, then every mover on screen with its rectangle in physical pixels and whether
----the frame it stands for has the same one.
+---`edit` prints every mover on screen with its rectangle in physical pixels and whether the frame it stands for has the
+---same one, then whether edit mode is open, the selected mover and the settings that are previewed and not saved.
 Dev.commands.edit = function()
 	local editMode = AUI.EditMode
 	local made, shown = 0, 0
@@ -465,7 +465,19 @@ Dev.commands.edit = function()
 		end
 	end
 
+	local pending = {}
+
+	for setting in pairs(editMode.pending) do
+		pending[#pending + 1] = table.concat(setting.path, ".")
+	end
+
+	table.sort(pending)
 	AUI:Print("edit: %s, movers made %d, shown %d", editMode:IsOpen() and "open" or "closed", made, shown)
+	AUI:Print(
+		"edit: selected %s, unsaved %s",
+		editMode.selected and editMode.selected.spec.label or "none",
+		#pending > 0 and table.concat(pending, ", ") or "none"
+	)
 end
 
 ---`zero` prints a line per registered feature, then every global whose name starts with `AeonUI` and holds a

@@ -36,3 +36,6 @@ L["Must be a position."] = "Must be a position."
 -- Why a profile is refused (DB)
 L["A profile needs a name."] = "A profile needs a name."
 L["There is no profile named \"%s\"."] = "There is no profile named \"%s\"."
+
+-- A mover's position: the frame's point, the screen's point and the offsets (EditMode)
+L["%s to %s  %s, %s"] = "%s to %s  %s, %s"
