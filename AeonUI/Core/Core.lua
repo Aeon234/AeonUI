@@ -15,10 +15,12 @@ local addonName = ...
 ---@field Scale AUIScale
 ---@field Media AUIMedia
 ---@field Fonts AUIFonts
+---@field Controls AUIControls
 ---@field Fade AUIFade
 ---@field EditMode AUIEditMode
 ---@field Geometry AUIGeometry
 ---@field MoverMixin AUIMover
+---@field Toolbar AUIToolbar
 ---@field db table<string, table> the resolved settings of every declared group, by group id
 ---@field Dev AUIDev? development self-tests, present only in an unpackaged copy
 local AUI = select(2, ...)

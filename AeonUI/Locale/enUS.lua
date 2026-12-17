@@ -42,3 +42,7 @@ L["Edit mode is paused until combat ends."] = "Edit mode is paused until combat 
 
 -- A mover's position: the frame's point, the screen's point and the offsets (EditMode)
 L["%s to %s  %s, %s"] = "%s to %s  %s, %s"
+
+-- The toolbar's count of moved frames that are not saved, and its text when there is none (EditMode)
+L["%d unsaved"] = "%d unsaved"
+L["Saved"] = "Saved"

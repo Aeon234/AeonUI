@@ -3,6 +3,10 @@ local AUI = select(2, ...)
 local L = AUI.L
 local Schema = AUI.Schema
 local Store = AUI.Store
+local Toolbar = AUI.Toolbar
+
+-- The popup that asks what becomes of unsaved moves when edit mode is left.
+local UNSAVED_POPUP = "AEONUI_EDITMODE_UNSAVED"
 
 ---AeonUI's own edit mode: a mover over every frame a running feature has registered one for. Nothing is created until it
 ---first opens.
@@ -17,6 +21,64 @@ AUI.EditMode = EditMode
 
 EditMode.owner = AUI.Events:Owner(EditMode)
 
+---Shows on the toolbar how many movers have an unsaved position, width or height. The popup goes when there is none.
+---@param self AUIEditMode
+local function ShowUnsaved(self)
+	local pending = self.pending
+	local count = 0
+
+	for _, mover in pairs(self.movers) do
+		local spec = mover.spec
+
+		-- A width or a height that is a number is never a key.
+		if pending[spec.position] or pending[spec.width] or pending[spec.height] then
+			count = count + 1
+		end
+	end
+
+	Toolbar:SetUnsaved(count)
+
+	if count == 0 then
+		StaticPopup_Hide(UNSAVED_POPUP)
+	end
+end
+
+---Takes edit mode off the screen. Nothing is unsaved any more.
+---@param self AUIEditMode
+local function Leave(self)
+	local root = self.root
+	---@cast root -nil
+
+	self:Select(nil)
+	self.owner:Release()
+	root:Hide()
+end
+
+---Registers the popup. Escape on it is Cancel, which keeps edit mode open.
+local function RegisterPopup()
+	StaticPopupDialogs[UNSAVED_POPUP] = {
+		text = HUD_EDIT_MODE_UNSAVED_CHANGES_EXIT_DIALOG_TITLE,
+		button1 = HUD_EDIT_MODE_SAVE_AND_EXIT,
+		button2 = CANCEL,
+		button3 = HUD_EDIT_MODE_EXIT,
+		selectCallbackByIndex = true,
+		OnButton1 = function()
+			EditMode:Save()
+			Leave(EditMode)
+		end,
+		-- Without a function here the client leaves the popup open.
+		OnButton2 = nop,
+		OnButton3 = function()
+			EditMode:Revert()
+			Leave(EditMode)
+		end,
+		timeout = 0,
+		hideOnEscape = true,
+		whileDead = true,
+	}
+end
+
+---Creates the root with the toolbar on it. Runs once, when edit mode first opens.
 ---@return Frame
 local function CreateRoot()
 	local root = CreateFrame("Frame", "AeonUIEditMode", UIParent)
@@ -24,6 +86,8 @@ local function CreateRoot()
 	root:Hide()
 	root:SetFrameStrata("BACKGROUND")
 	root:SetAllPoints(UIParent)
+	Toolbar:Create(root)
+	RegisterPopup()
 
 	return root
 end
@@ -71,6 +135,8 @@ local function ShowMovers(self, root)
 	if self.selected and not self.selected:IsShown() then
 		self:Select(nil)
 	end
+
+	ShowUnsaved(self)
 end
 
 ---Whether edit mode is on screen. It is not while it is paused for combat.
@@ -112,6 +178,7 @@ function EditMode:Pause()
 		self.selected:StopDrag()
 	end
 
+	StaticPopup_Hide(UNSAVED_POPUP)
 	root:Hide()
 	owner:Release()
 	owner:On("PLAYER_REGEN_ENABLED", self.Resume)
@@ -127,7 +194,7 @@ function EditMode:Refresh()
 	end
 end
 
----Closes edit mode and puts every frame back where the profile has it.
+---Closes edit mode. With unsaved moves it asks first, and stays open until the answer is to leave.
 function EditMode:Close()
 	if not self:IsOpen() then
 		return
@@ -137,10 +204,11 @@ function EditMode:Close()
 		self.selected:StopDrag()
 	end
 
-	self:Revert()
-	self:Select(nil)
-	self.owner:Release()
-	self.root:Hide()
+	if next(self.pending) then
+		StaticPopup_Show(UNSAVED_POPUP)
+	else
+		Leave(self)
+	end
 end
 
 function EditMode:Toggle()
@@ -176,7 +244,20 @@ end
 function EditMode:Change(setting, value)
 	if Store:Preview(setting, value) then
 		self.pending[setting] = not Schema:Equal(value, Store:Saved(setting)) or nil
+		ShowUnsaved(self)
 	end
+end
+
+---Writes every previewed setting to the profile.
+function EditMode:Save()
+	local pending = self.pending
+
+	for setting in pairs(pending) do
+		Store:Set(setting, Store:Get(setting))
+	end
+
+	wipe(pending)
+	ShowUnsaved(self)
 end
 
 ---Brings every previewed setting back to what the profile holds.
@@ -194,4 +275,6 @@ function EditMode:Revert()
 			mover:Place()
 		end
 	end
+
+	ShowUnsaved(self)
 end
