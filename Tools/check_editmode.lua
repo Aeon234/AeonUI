@@ -90,4 +90,34 @@ Clamp("flush right and top", 2280, 1404, 280, 36, 2560, 2280, 1404)
 Clamp("a screen 3413.33 wide", 5000, 0, 280, 36, 2560 * 1440 / 1080, 3133, 0)
 Clamp("wider and taller than the screen", 10, 10, 3000, 1500, 2560, 0, 0)
 
+-- The grid's lines: from the middle outward, whole, none past the screen's end, and at 1440 tall `spacing` apart.
+for _, case in ipairs({
+	{ 2560, 32, 80, 1280 },
+	{ 1440, 32, 45, 720 },
+	{ 2560, 16, 160, 1280 },
+	{ 1440, 16, 90, 720 },
+	{ 2560, 128, 20, 1280 },
+	{ 1920, 16 * 1080 / 1440, 160, 960 },
+	{ 1080, 40 * 1080 / 1440, 36, 540 },
+	{ 1366, 24 * 768 / 1440, 107, 683 },
+}) do
+	local length, spacing, count, middle = unpack(case)
+	local lines = Geometry:GridLines(length, spacing)
+	local seen = {}
+
+	Check(("%d by %.2f: lines"):format(length, spacing), #lines, count)
+	Check(("%d by %.2f: the middle first"):format(length, spacing), lines[1], middle)
+
+	for _, place in ipairs(lines) do
+		assert(place == math.floor(place) and place >= 0 and place < length and not seen[place], "a line is out of place")
+		seen[place] = true
+	end
+
+	table.sort(lines)
+
+	for index = 2, #lines do
+		assert(math.abs(lines[index] - lines[index - 1] - spacing) <= 1, "two lines are too near or too far")
+	end
+end
+
 print(("check_editmode: %d checks passed"):format(checks))

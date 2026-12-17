@@ -6,8 +6,8 @@ local Pixel = AUI.Pixel
 local Placement = AUI.Placement
 local Store = AUI.Store
 
--- The line's colors: the brand blue, #00A3E3, and white for a mover that is selected or under the cursor.
-local BLUE = { 0, 163 / 255, 227 / 255 }
+-- The line's colors: the brand blue, and white for a mover that is selected or under the cursor.
+local BLUE = AUI.blue
 local WHITE = { 1, 1, 1 }
 
 -- The fill: the blue over black, mostly opaque, and brighter under the cursor and when selected.

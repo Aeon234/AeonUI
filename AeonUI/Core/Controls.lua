@@ -4,6 +4,9 @@ local AUI = select(2, ...)
 local BUTTON_WIDTH = 96
 local BUTTON_PADDING = 16
 
+-- How tall a slider is, in units. Its art is 19 tall and in the middle.
+local SLIDER_HEIGHT = 20
+
 -- How far a dialog's title lies under its top edge, and its close button inside its top right corner, in units.
 local TITLE_OFFSET = 16
 local CLOSE_OFFSET = 4
@@ -50,4 +53,27 @@ function Controls:Button(parent, text, onClick)
 	button:SetScript("OnClick", onClick)
 
 	return button
+end
+
+---Creates a slider for a number, with a button at each end and its value at the right, outside its bounds. It stands at
+---the lowest value until `SetValue`. The caller places it and sets its width.
+---@param parent Frame
+---@param setting AUISetting one with `min`, `max` and `step`
+---@param onChange fun(value: number) runs for every new value, also one given to `SetValue`
+---@return MinimalSliderWithSteppersTemplate
+function Controls:Slider(parent, setting, onChange)
+	local min, max, step = setting.min, setting.max, setting.step
+	---@cast min -nil
+	---@cast max -nil
+	---@cast step -nil
+	local slider = CreateFrame("Frame", nil, parent, "MinimalSliderWithSteppersTemplate")
+	local right = MinimalSliderWithSteppersMixin.Label.Right
+
+	slider:SetHeight(SLIDER_HEIGHT)
+	slider:Init(min, min, max, (max - min) / step, { [right] = CreateMinimalSliderFormatter(right) })
+	slider:RegisterCallback(MinimalSliderWithSteppersMixin.Event.OnValueChanged, function(_, value)
+		onChange(value)
+	end, slider)
+
+	return slider
 end

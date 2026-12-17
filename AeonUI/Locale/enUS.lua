@@ -46,3 +46,6 @@ L["%s to %s  %s, %s"] = "%s to %s  %s, %s"
 -- The toolbar's count of moved frames that are not saved, and its text when there is none (EditMode)
 L["%d unsaved"] = "%d unsaved"
 L["Saved"] = "Saved"
+
+-- The toolbar's controls (EditMode)
+L["Grid Size"] = "Grid Size"

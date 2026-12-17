@@ -1,6 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
 	<Script file="Geometry.lua" />
 	<Script file="Mover.lua" />
+	<Script file="Grid.lua" />
 	<Script file="Toolbar.lua" />
 	<Script file="EditMode.lua" />
 </Ui>

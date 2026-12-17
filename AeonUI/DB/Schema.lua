@@ -11,6 +11,8 @@ local L = AUI.L
 ---@field default any
 ---@field min number? the lowest number accepted
 ---@field max number? the highest number accepted
+---@field step number? from one number a slider offers to the next; not part of the check
+---@field label string? the name beside the setting's control
 ---@field values string[]? a choice's values, in display order
 ---@field maxLength integer? the longest string accepted
 ---@field apply string? the feature method that applies this setting; the feature's `Apply` when absent

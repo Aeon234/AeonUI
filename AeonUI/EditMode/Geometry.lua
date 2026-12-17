@@ -52,3 +52,25 @@ function Geometry:Clamp(left, bottom, width, height, screenWidth)
 	return math.max(0, math.min(left, math.floor(screenWidth - width))),
 		math.max(0, math.min(bottom, math.floor(Pixel.layoutHeight - height)))
 end
+
+---Returns where the grid's lines lie along one axis, each as the low edge of a line one physical pixel wide. They go
+---outward from the middle of the screen, which is the first one, and none lies past the screen's end.
+---@param length number the screen's size along the axis, in physical pixels
+---@param spacing number from one line to the next, in physical pixels
+---@return number[] lines whole
+function Geometry:GridLines(length, spacing)
+	local middle = length / 2
+	local lines = { Pixel:Round(middle) }
+
+	for index = 1, math.floor(middle / spacing) do
+		local high = Pixel:Round(middle + index * spacing)
+
+		lines[#lines + 1] = Pixel:Round(middle - index * spacing)
+
+		if high < length then
+			lines[#lines + 1] = high
+		end
+	end
+
+	return lines
+end

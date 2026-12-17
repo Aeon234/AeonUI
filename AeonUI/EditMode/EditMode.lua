@@ -1,6 +1,7 @@
 local AUI = select(2, ...)
 
 local L = AUI.L
+local Grid = AUI.Grid
 local Schema = AUI.Schema
 local Store = AUI.Store
 local Toolbar = AUI.Toolbar
@@ -16,6 +17,7 @@ local NUDGE_SHIFT = 10
 ---AeonUI's own edit mode: a mover over every frame a running feature has registered one for. Nothing is created until it
 ---first opens.
 ---@class AUIEditMode
+---@field settings table<string, AUISetting>! what the toolbar changes, written to the profile at once
 ---@field owner AUIEventOwner! listens for combat: for its start while edit mode is open, for its end while it is paused
 ---@field root Frame? covers the screen and holds the movers; shown while edit mode is open and not paused
 ---@field movers table<AUISetting, AUIMover> every mover made, by the position setting it edits
@@ -25,6 +27,11 @@ local EditMode = { movers = {}, pending = {} }
 AUI.EditMode = EditMode
 
 EditMode.owner = AUI.Events:Owner(EditMode)
+
+-- No feature owns the group, so a write to it calls nothing: the toolbar is the only writer and shows the change itself.
+EditMode.settings = Store:Declare("editmode", {
+	grid = { kind = "number", default = 32, min = 16, max = 128, step = 8, label = L["Grid Size"] },
+})
 
 ---Shows on the toolbar how many movers have an unsaved position, width or height. The popup goes when there is none.
 ---@param self AUIEditMode
@@ -113,7 +120,7 @@ local function OnKeyUp(root)
 	root:SetPropagateKeyboardInput(true)
 end
 
----Creates the root with the toolbar on it. Runs once, when edit mode first opens.
+---Creates the root with the grid and the toolbar on it. Runs once, when edit mode first opens.
 ---@return Frame
 local function CreateRoot()
 	local root = CreateFrame("Frame", "AeonUIEditMode", UIParent)
@@ -124,6 +131,7 @@ local function CreateRoot()
 	root:EnableKeyboard(true)
 	root:SetScript("OnKeyDown", OnKeyDown)
 	root:SetScript("OnKeyUp", OnKeyUp)
+	Grid:Create(root)
 	Toolbar:Create(root)
 	RegisterPopup()
 
@@ -177,6 +185,15 @@ local function ShowMovers(self, root)
 	ShowUnsaved(self)
 end
 
+---Brings everything on screen in line with the settings, the features and the display.
+---@param self AUIEditMode
+---@param root Frame
+local function Update(self, root)
+	ShowMovers(self, root)
+	Toolbar:SetGrid(Store:Get(self.settings.grid))
+	Grid:Draw()
+end
+
 ---Whether edit mode is on screen. It is not while it is paused for combat.
 ---@return boolean
 function EditMode:IsOpen()
@@ -202,7 +219,7 @@ function EditMode:Resume()
 
 	owner:Release()
 	owner:On("PLAYER_REGEN_DISABLED", self.Pause)
-	ShowMovers(self, root)
+	Update(self, root)
 	root:Show()
 end
 
@@ -228,7 +245,7 @@ function EditMode:Refresh()
 	local root = self.root
 
 	if root and root:IsShown() then
-		ShowMovers(self, root)
+		Update(self, root)
 	end
 end
 

@@ -4,6 +4,7 @@ local addonName = ...
 ---@class AUI
 ---@field version string
 ---@field brand string the addon name in blue and parchment, as an escape-coded string
+---@field blue number[] the brand blue, #00A3E3, as `{ r, g, b }`
 ---@field isRetail boolean
 ---@field isForever boolean
 ---@field L AUILocale
@@ -19,6 +20,7 @@ local addonName = ...
 ---@field Fade AUIFade
 ---@field EditMode AUIEditMode
 ---@field Geometry AUIGeometry
+---@field Grid AUIGrid
 ---@field MoverMixin AUIMover
 ---@field Toolbar AUIToolbar
 ---@field db table<string, table> the resolved settings of every declared group, by group id
@@ -37,6 +39,7 @@ if AUI.version:find("@", 1, true) then
 end
 
 AUI.brand = "|cff00a3e3Aeon|r|cfff2e6c8UI|r"
+AUI.blue = { 0, 163 / 255, 227 / 255 }
 
 -- WOW_PROJECT_CAMELOT is nil on Retail, where the project ID is a number, so the second test is false there.
 AUI.isRetail = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
