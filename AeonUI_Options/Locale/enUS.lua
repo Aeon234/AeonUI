@@ -5,3 +5,23 @@ L["The settings window closed for combat."] = "The settings window closed for co
 
 -- The top row's text, with the active profile's name (Window)
 L["Profile: %s"] = "Profile: %s"
+
+-- The page of the profiles and its first tab (Profiles)
+L["Profiles"] = "Profiles"
+L["Profile"] = "Profile"
+
+-- The Profile tab's sections and rows (Profiles)
+L["Current Profile"] = "Current Profile"
+L["Active Profile"] = "Active Profile"
+L["Reset Profile"] = "Reset Profile"
+L["Start From"] = "Start From"
+L["Copy and Delete"] = "Copy and Delete"
+L["Copy From"] = "Copy From"
+
+-- What a new profile starts from: the template, or a copy of the profile named (Profiles)
+L["Tank/DPS Template"] = "Tank/DPS Template"
+L["Copy of %s"] = "Copy of %s"
+
+-- What the page asks before it empties or overwrites a profile (Profiles)
+L["Reset the profile \"%s\" to its defaults?"] = "Reset the profile \"%s\" to its defaults?"
+L["Replace the profile \"%s\" with a copy of \"%s\"?"] = "Replace the profile \"%s\" with a copy of \"%s\"?"

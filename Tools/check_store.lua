@@ -510,4 +510,52 @@ W.Store:Watch(nil)
 W.Store:Switch("Default")
 Check("and none is told once it has ended", calls, 13)
 
+-- List: Default first, then by name, without regard to case; a key that is no name is left out.
+local P = Fresh()
+local SP = P.Store:Declare("test", Tree())
+local rootP = P.Store:Load({ version = 1, profiles = { Zeta = {}, alpha = {}, Beta = { test = { width = 400 } }, beta = {}, [7] = {} } }, GUID)
+
+Check("the list", table.concat(P.Store:List(), ","), "Default,alpha,Beta,beta,Zeta")
+Check("a profile made later is listed", P.Store:Create("Mid") and table.concat(P.Store:List(), ","), "Default,alpha,Beta,beta,Mid,Zeta")
+Check("the list is a new table each time", P.Store:List() ~= P.Store:List(), true)
+
+-- Reset: the active profile's changes go, in place; the tables are refilled; the registry and the listener follow.
+P.Store:Switch("Beta")
+
+local changesP, resolvedP, textP = rootP.profiles.Beta, P.db.test, P.db.test.text
+local resets = 0
+
+P.Store:Set(SP.text.name, "Named")
+P.Store:Preview(SP.anchor, "RIGHT")
+P.Store:Watch(function()
+	resets = resets + 1
+end)
+P.Features.passes = 0
+P.Store:Reset()
+Check("reset empties the changes", next(changesP), nil)
+Check("in the profile's own table", rootP.profiles.Beta, changesP)
+Check("a saved value is back at its default", P.db.test.width, 369)
+Check("a nested one too", P.db.test.text.name, "Test")
+Check("a previewed one too", P.db.test.anchor, "LEFT")
+Check("the resolved table is the same table", P.db.test, resolvedP)
+Check("and its subgroup", P.db.test.text, textP)
+Check("the registry follows once", P.Features.passes, 1)
+Check("the listener is told once", resets, 1)
+Check("the profile stays active", P.Store.profile, "Beta")
+Check("the character's entry stays", rootP.chars[GUID].profile, "Beta")
+Check("another profile keeps its changes", rootP.profiles.Mid ~= nil and next(rootP.profiles.alpha) == nil, true)
+P.Store:Set(SP.width, 410)
+Check("the profile takes writes after a reset", changesP.test.width, 410)
+
+-- Reset on a character with no entry writes none.
+local Q = Fresh()
+
+Q.Store:Declare("test", Tree())
+
+local rootQ = Q.Store:Load(nil, OTHER_GUID)
+
+Q.Store:Reset()
+Check("a reset writes no entry for the character", rootQ.chars[OTHER_GUID], nil)
+Check("and Default is still listed alone", table.concat(Q.Store:List(), ","), "Default")
+
 print(("check_store: %d checks passed"):format(checks))

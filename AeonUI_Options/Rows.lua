@@ -1,4 +1,5 @@
 ---@class AUIOptions
+---@field Rows AUIOptionsRows
 ---@field RowMixin AUIOptionsRow
 ---@field PageMixin AUIOptionsPage
 ---@field Sidebar AUIOptionsSidebar
@@ -34,8 +35,92 @@ local OFFSET_WIDTH = 48
 local GAP = 5
 local BOX_ART = 5
 
+-- How wide a choice's dropdown and a name's box are, how tall the box is and how many letters a name may have.
+local CHOICE_WIDTH = 200
+local NAME_WIDTH = 195
+local NAME_HEIGHT = 20
+local NAME_LETTERS = 30
+
 -- A grayed row's alpha.
 local OFF_ALPHA = 0.45
+
+---What every row of a page shares, and the controls of the rows that are no settings: those of the Profiles page.
+---@class AUIOptionsRows
+---@field spacing number what lies between two rows, in units
+local Rows = { spacing = 9 }
+Options.Rows = Rows
+
+---Gives a frame a row's height and its label at the left. The caller places the frame and gives it a width.
+---@param row Frame
+---@param text string
+---@return FontString
+function Rows:Label(row, text)
+	local label = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+
+	row:SetHeight(HEIGHT)
+	label:SetPoint("LEFT", LABEL_LEFT, 0)
+	label:SetPoint("RIGHT", row, "CENTER", RESET_LEFT - GAP, 0)
+	label:SetJustifyH("LEFT")
+	label:SetWordWrap(false)
+	label:SetText(text)
+
+	return label
+end
+
+---Creates a dropdown where a row's control starts. The caller calls its `GenerateMenu` after the list has changed, which
+---shows the value from the new list.
+---@param row Frame
+---@param choices string[] read each time the menu opens
+---@param getValue fun(): string? nil while none is chosen
+---@param onChange fun(value: string)
+---@return DropdownButton
+function Rows:Choice(row, choices, getValue, onChange)
+	local dropdown = Controls:Dropdown(row, choices, getValue, onChange)
+
+	dropdown:SetPoint("LEFT", row, "CENTER", CONTROL_LEFT, 0)
+	dropdown:SetWidth(CHOICE_WIDTH)
+
+	return dropdown
+end
+
+---Creates a button where a row's control starts, or right of the control the row already has.
+---@param row Frame
+---@param text string
+---@param onClick fun()
+---@param after Region? the row's other control
+---@return Button
+function Rows:Action(row, text, onClick, after)
+	local button = Controls:Button(row, text, onClick)
+
+	if after then
+		button:SetPoint("LEFT", after, "RIGHT", GAP, 0)
+	else
+		button:SetPoint("LEFT", row, "CENTER", CONTROL_LEFT, 0)
+	end
+
+	return button
+end
+
+---Creates a text box for a profile's name where a row's control starts. Enter and Escape give the keyboard back.
+---@param row Frame
+---@param onChange fun(name: string) runs for every change, also one made by `SetText`, with the text trimmed
+---@return EditBox
+function Rows:Name(row, onChange)
+	local box = CreateFrame("EditBox", nil, row, "InputBoxTemplate")
+
+	box:SetSize(NAME_WIDTH, NAME_HEIGHT)
+	box:SetPoint("LEFT", row, "CENTER", CONTROL_LEFT + BOX_ART, 0)
+	box:SetAutoFocus(false)
+	box:SetMaxLetters(NAME_LETTERS)
+	-- The template clears the focus on Escape.
+	box:SetScript("OnEnterPressed", box.ClearFocus)
+	box:SetScript("OnTextChanged", function()
+		onChange(strtrim(box:GetText()))
+	end)
+	box:HookScript("OnHide", box.ClearFocus)
+
+	return box
+end
 
 ---One row of a settings page: a setting's label, its control and a reset icon, which shows while the value differs from
 ---the default.
@@ -191,17 +276,10 @@ function RowMixin:Init(setting, write)
 		error(("AeonUI: there is no settings row for the kind %s."):format(setting.kind))
 	end
 
-	local label = self:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 	local reset = CreateFrame("Button", nil, self)
 
 	self.setting, self.write, self.reset = setting, write, reset
-	self:SetHeight(HEIGHT)
-
-	label:SetPoint("LEFT", LABEL_LEFT, 0)
-	label:SetPoint("RIGHT", self, "CENTER", RESET_LEFT - GAP, 0)
-	label:SetJustifyH("LEFT")
-	label:SetWordWrap(false)
-	label:SetText(setting.label)
+	Rows:Label(self, setting.label --[[@as string]])
 
 	reset:SetSize(RESET_SIZE, RESET_SIZE)
 	reset:SetPoint("LEFT", self, "CENTER", RESET_LEFT, 0)

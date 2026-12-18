@@ -38,6 +38,17 @@ local function ResolveAll(self)
 	end
 end
 
+---Resolves every declared group against the active profile, has the feature registry follow and tells the listener.
+---@param self AUIStore
+local function Refill(self)
+	ResolveAll(self)
+	Features:Refresh()
+
+	if self.watcher then
+		self.watcher(self.watched)
+	end
+end
+
 ---Makes an existing profile the character's active one, resolves every declared group against it and has the
 ---feature registry follow.
 ---@param self AUIStore
@@ -53,12 +64,7 @@ local function Activate(self, name)
 
 	entry.profile = name
 	self.profile = name
-	ResolveAll(self)
-	Features:Refresh()
-
-	if self.watcher then
-		self.watcher(self.watched)
-	end
+	Refill(self)
 end
 
 ---Returns the resolved table that holds a setting's value, and the value's key in it.
@@ -228,6 +234,44 @@ function Store:Set(setting, value)
 	Features:Changed(setting)
 
 	return true
+end
+
+---Returns the name of every profile: Default first, then the others by name, without regard to case.
+---@return string[]
+function Store:List()
+	local names = {}
+
+	-- A saved file may hold a key that is no name.
+	for name in pairs(self.root.profiles) do
+		if type(name) == "string" and name ~= DEFAULT then
+			names[#names + 1] = name
+		end
+	end
+
+	table.sort(names, function(left, right)
+		local lowerLeft, lowerRight = left:lower(), right:lower()
+
+		if lowerLeft ~= lowerRight then
+			return lowerLeft < lowerRight
+		end
+
+		return left < right
+	end)
+	table.insert(names, 1, DEFAULT)
+
+	return names
+end
+
+---Returns the active profile to the defaults: its saved changes are emptied in place, every declared group is resolved
+---again and the feature registry follows. The character's entry stays as it is.
+function Store:Reset()
+	local changes = self.root.profiles[self.profile]
+
+	for key in pairs(changes) do
+		changes[key] = nil
+	end
+
+	Refill(self)
 end
 
 ---Switches the character to an existing profile and resolves every declared group against it. Switching to the

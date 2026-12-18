@@ -128,10 +128,10 @@ function Controls:Slider(parent, setting, onChange, bare)
 end
 
 ---Creates a dropdown that lists texts and shows the chosen one. The caller places it and sets its width, and calls its
----`Update` after the value has changed in another way.
+---`Update` after the value has changed in another way, or its `GenerateMenu` after the list has.
 ---@param parent Frame
----@param choices string[]
----@param getValue fun(): string called at once, and each time the dropdown shows its value
+---@param choices string[] read each time the menu opens, so the caller may change the list
+---@param getValue fun(): string? called at once, and each time the dropdown shows its value; nil while none is chosen
 ---@param onChange fun(value: string)
 ---@return DropdownButton
 function Controls:Dropdown(parent, choices, getValue, onChange)

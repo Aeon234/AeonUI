@@ -176,8 +176,11 @@ function Window:Open(id, tab)
 		self.view = view
 		view:Show()
 		saved.page = page.id
-		-- A page without tabs leaves the tab last shown as it is, for the next page that has it.
-		saved.tab = view:SetTab(tab or saved.tab) or saved.tab
+		local shown = view:SetTab(tab or saved.tab)
+
+		-- Only a tab that was asked for is kept. A page without tabs, or without the kept one, leaves it as it is, for
+		-- the next page that has it.
+		saved.tab = tab and shown or saved.tab
 		Options.Sidebar:Select(page.id)
 	end
 

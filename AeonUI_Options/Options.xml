@@ -2,5 +2,6 @@
 	<Script file="Rows.lua" />
 	<Script file="Page.lua" />
 	<Script file="Sidebar.lua" />
+	<Script file="Profiles.lua" />
 	<Script file="Window.lua" />
 </Ui>

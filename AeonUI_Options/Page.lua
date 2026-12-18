@@ -19,11 +19,10 @@ local TAB_PADDING = 40
 -- The color of the line under the tabs, #FFBE82 at 28%.
 local TABS_LINE = { 1, 190 / 255, 130 / 255, 0.28 }
 
--- How far under the page's top edge the first row starts, without tabs and with them, what lies between two rows, and
--- what the rows keep free at the right, in units.
+-- How far under the page's top edge the first row starts, without tabs and with them, and what the rows keep free at
+-- the right, in units.
 local ROWS_TOP = 62
 local ROWS_TOP_TABBED = 94
-local ROW_SPACING = 9
 local ROWS_RIGHT = 20
 
 ---A tab of the client's Settings panel, with the fields and methods of its template that the page uses.
@@ -34,6 +33,10 @@ local ROWS_RIGHT = 20
 ---@field SetSelected fun(self: AUIOptionsTabButton, selected: boolean)
 ---@field OnSelected fun(self: AUIOptionsTabButton, selected: boolean) the template calls it when the selection changes
 
+---A tab of the window's own page, which is built by hand and has no rows of settings.
+---@class AUIOptionsOwnTab : AUIPageTab
+---@field build fun(body: Frame): fun() creates the tab's content in its frame and returns what reads it again
+
 ---The rows of one tab, or all of a page without tabs.
 ---@class AUIOptionsPagePart
 ---@field id string? the tab's id; nil on a page without tabs
@@ -41,6 +44,7 @@ local ROWS_RIGHT = 20
 ---@field body Frame holds the rows
 ---@field rows AUIOptionsRow[]
 ---@field button AUIOptionsTabButton? the tab's button
+---@field refresh fun()? reads the content of a tab that was built by hand
 
 ---One page of the settings window, built from a feature's declaration: a title, then tabs or a divider, then rows.
 ---@class AUIOptionsPage : Frame
@@ -116,8 +120,8 @@ local function CreatePart(self, settings, top, write)
 			row:SetPoint("TOPLEFT")
 			row:SetPoint("TOPRIGHT")
 		else
-			row:SetPoint("TOPLEFT", rows[index - 1], "BOTTOMLEFT", 0, -ROW_SPACING)
-			row:SetPoint("TOPRIGHT", rows[index - 1], "BOTTOMRIGHT", 0, -ROW_SPACING)
+			row:SetPoint("TOPLEFT", rows[index - 1], "BOTTOMLEFT", 0, -Options.Rows.spacing)
+			row:SetPoint("TOPRIGHT", rows[index - 1], "BOTTOMRIGHT", 0, -Options.Rows.spacing)
 		end
 
 		rows[index] = row
@@ -177,8 +181,13 @@ function PageMixin:Init(page)
 	for index, tab in ipairs(tabs) do
 		local part = CreatePart(self, tab.rows, ROWS_TOP_TABBED, Write)
 		local previous = self.parts[index - 1]
+		local build = (tab --[[@as AUIOptionsOwnTab]]).build
 
 		part.id, part.gate = tab.id, tab.gate
+
+		if build then
+			part.refresh = build(part.body)
+		end
 
 		if tab.gate then
 			self.gates[tab.gate] = true
@@ -216,7 +225,7 @@ function PageMixin:SetTab(id)
 end
 
 ---Reads the rows on screen again. A row is grayed while the page's gate or its tab's gate is off, unless it is that
----gate's own row.
+---gate's own row. A tab that was built by hand reads its own content.
 function PageMixin:Refresh()
 	local part = self.shown
 	local pageGate, tabGate = self.page.gate, part.gate
@@ -227,5 +236,9 @@ function PageMixin:Refresh()
 		local setting = row.setting
 
 		row:Refresh((pageOn or setting == pageGate) and (tabOn or setting == tabGate))
+	end
+
+	if part.refresh then
+		part.refresh()
 	end
 end
