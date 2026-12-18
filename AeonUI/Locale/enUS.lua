@@ -36,6 +36,10 @@ L["Must be a position."] = "Must be a position."
 -- Why a profile is refused (DB)
 L["A profile needs a name."] = "A profile needs a name."
 L["There is no profile named \"%s\"."] = "There is no profile named \"%s\"."
+L["There is already a profile named \"%s\"."] = "There is already a profile named \"%s\"."
+L["The active profile cannot be deleted."] = "The active profile cannot be deleted."
+L["The Default profile cannot be deleted."] = "The Default profile cannot be deleted."
+L["The Default profile cannot be renamed."] = "The Default profile cannot be renamed."
 
 -- The tooltip of the minimap button and of the addon compartment entry: each click, beside what it opens (Launcher)
 L["Left Click"] = "Left Click"

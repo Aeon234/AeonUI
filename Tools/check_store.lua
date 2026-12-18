@@ -558,4 +558,128 @@ Q.Store:Reset()
 Check("a reset writes no entry for the character", rootQ.chars[OTHER_GUID], nil)
 Check("and Default is still listed alone", table.concat(Q.Store:List(), ","), "Default")
 
+-- Delete: the active profile and Default are refused; another profile goes, and nothing is resolved again.
+local D = Fresh()
+local SD = D.Store:Declare("test", Tree())
+local rootD = D.Store:Load({
+	version = 1,
+	profiles = { Default = {}, One = { test = { width = 410 } }, Two = { test = { width = 420 } }, Three = {} },
+	chars = {
+		[GUID] = { profile = "One", specs = { "Two", "One", "Three" } },
+		[OTHER_GUID] = { profile = "Two", specs = { "Two", "Default" } },
+		broken = "text",
+	},
+}, GUID)
+local deletes = 0
+
+D.Store:Watch(function()
+	deletes = deletes + 1
+end)
+
+for _, case in ipairs({
+	{ "Default", "The Default profile cannot be deleted." },
+	{ "One", "The active profile cannot be deleted." },
+	{ "Nope", 'There is no profile named "Nope".' },
+	{ nil, 'There is no profile named "nil".' },
+}) do
+	local deleted, why = D.Store:Delete(case[1])
+
+	Check(("delete of %s is refused"):format(tostring(case[1])), deleted, false)
+	Check(("delete of %s has its reason"):format(tostring(case[1])), why, case[2])
+end
+
+Check("a refused delete removes nothing", table.concat(D.Store:List(), ","), "Default,One,Three,Two")
+D.Store:Preview(SD.width, 415)
+Check("delete", D.Store:Delete("Two"), true)
+Check("the profile is gone", rootD.profiles.Two, nil)
+Check("and no longer listed", table.concat(D.Store:List(), ","), "Default,One,Three")
+Check("the active profile stays", D.Store.profile, "One")
+Check("nothing is resolved again", D.db.test.width, 415)
+Check("the registry makes no pass", D.Features.passes, 0)
+Check("the listener is not told", deletes, 0)
+Check("this character's specialization gets the active profile", table.concat(rootD.chars[GUID].specs, ","), "One,One,Three")
+Check("another character keeps its entry", rootD.chars[OTHER_GUID].profile, "Two")
+Check("and its specializations", table.concat(rootD.chars[OTHER_GUID].specs, ","), "Two,Default")
+Check("an entry that is no table is left alone", rootD.chars.broken, "text")
+Check("a deleted profile cannot be switched to", D.Store:Switch("Two"), false)
+
+local D2 = Fresh()
+
+D2.Store:Load(rootD, OTHER_GUID)
+Check("a character whose profile was deleted is on Default", D2.Store.profile, "Default")
+
+-- Delete for a character with no entry, and for one whose specializations are no table.
+local D3 = Fresh()
+local rootD3 = D3.Store:Load({ version = 1, profiles = { Gone = {} } }, GUID)
+
+Check("delete without an entry", D3.Store:Delete("Gone"), true)
+Check("writes none", rootD3.chars[GUID], nil)
+rootD3.profiles.Gone = {}
+rootD3.chars[GUID] = { specs = "text" }
+Check("delete beside specializations that are no table", D3.Store:Delete("Gone"), true)
+
+-- Rename: the table moves to the new key, every entry that names it follows, and nothing is resolved again.
+local R = Fresh()
+local SR = R.Store:Declare("test", Tree())
+local rootR = R.Store:Load({
+	version = 1,
+	profiles = { Default = {}, One = { test = { width = 410 } }, Two = { test = { width = 420 } } },
+	chars = {
+		[GUID] = { profile = "One", specs = { "Two", "One" } },
+		[OTHER_GUID] = { profile = "One", specs = { "One", "Default" } },
+		broken = "text",
+		plain = { profile = "Two", specs = "text" },
+	},
+}, GUID)
+local changesR, resolvedR = rootR.profiles.One, R.db.test
+
+for _, case in ipairs({
+	{ "Default", "New", "The Default profile cannot be renamed." },
+	{ "Nope", "New", 'There is no profile named "Nope".' },
+	{ "One", "", "A profile needs a name." },
+	{ "One", "  ", "A profile needs a name." },
+	{ "One", nil, "A profile needs a name." },
+	{ "One", 5, "A profile needs a name." },
+	{ "One", "Two", 'There is already a profile named "Two".' },
+	{ "One", "One", 'There is already a profile named "One".' },
+	{ "One", "Default", 'There is already a profile named "Default".' },
+}) do
+	local renamed, why = R.Store:Rename(case[1], case[2])
+	local name = ("rename of %s to %s"):format(case[1], tostring(case[2]))
+
+	Check(name .. " is refused", renamed, false)
+	Check(name .. " has its reason", why, case[3])
+end
+
+Check("a refused rename changes no profile", table.concat(R.Store:List(), ","), "Default,One,Two")
+Check("nor an entry", rootR.chars[GUID].profile, "One")
+R.Store:Preview(SR.width, 415)
+Check("rename the active profile", R.Store:Rename("One", "Uno"), true)
+Check("the old name has no profile", rootR.profiles.One, nil)
+Check("the new name has the same table", rootR.profiles.Uno, changesR)
+Check("the active profile has the new name", R.Store.profile, "Uno")
+Check("the character's entry follows", rootR.chars[GUID].profile, "Uno")
+Check("its specializations follow", table.concat(rootR.chars[GUID].specs, ","), "Two,Uno")
+Check("another character's entry follows", rootR.chars[OTHER_GUID].profile, "Uno")
+Check("and its specializations", table.concat(rootR.chars[OTHER_GUID].specs, ","), "Uno,Default")
+Check("an entry that is no table is left alone by a rename", rootR.chars.broken, "text")
+Check("the resolved table is the same table", R.db.test, resolvedR)
+Check("with its values, a preview included", R.db.test.width, 415)
+Check("a rename asks for no pass", R.Features.passes, 0)
+R.Store:Set(SR.width, 430)
+Check("a write lands under the new name", rootR.profiles.Uno.test.width, 430)
+Check("rename another profile", R.Store:Rename("Two", "Dos"), true)
+Check("the active profile stays", R.Store.profile, "Uno")
+Check("an entry beside specializations that are no table follows", rootR.chars.plain.profile, "Dos")
+Check("a specialization that named it follows", rootR.chars[GUID].specs[1], "Dos")
+Check("the list has the new names", table.concat(R.Store:List(), ","), "Default,Dos,Uno")
+Check("the old name is free again", R.Store:Rename("Dos", "One"), true)
+
+local R2 = Fresh()
+
+R2.Store:Declare("test", Tree())
+R2.Store:Load(rootR, OTHER_GUID)
+Check("another character logs in on the renamed profile", R2.Store.profile, "Uno")
+Check("with its values", R2.db.test.width, 430)
+
 print(("check_store: %d checks passed"):format(checks))

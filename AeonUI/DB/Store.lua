@@ -10,7 +10,7 @@ local SECTIONS = { "profiles", "chars", "global" }
 ---@class AUISavedRoot
 ---@field version integer
 ---@field profiles table<string, table> what each profile changes against the defaults, by profile name
----@field chars table<string, table> by player GUID; `profile` names the character's active profile
+---@field chars table<string, table> by player GUID; `profile` names the active profile, `specs` each specialization's
 ---@field global table account scope
 ---@field bad any a saved root that was not a table of this version, kept as it was
 
@@ -81,6 +81,13 @@ local function Locate(setting)
 	end
 
 	return node, path[last]
+end
+
+---Whether a value can name a profile: text that is not empty and not spaces alone.
+---@param name any
+---@return boolean
+local function IsName(name)
+	return type(name) == "string" and name:find("%S") ~= nil
 end
 
 ---Declares a group of settings as a tree and stamps each setting with its path. The group's resolved table is
@@ -301,7 +308,7 @@ end
 function Store:Create(name, source)
 	local profiles = self.root.profiles
 
-	if type(name) ~= "string" or not name:find("%S") then
+	if not IsName(name) then
 		return false, L["A profile needs a name."]
 	end
 
@@ -318,6 +325,83 @@ function Store:Create(name, source)
 	-- The copy may have replaced the active profile, so the groups are resolved even when the name is unchanged.
 	profiles[name] = Schema:Copy(profiles[source])
 	Activate(self, name)
+
+	return true
+end
+
+---Removes a profile. The active profile stays as it is. A specialization of this character that named the profile
+---gets the active one; another character that used it is on Default at its next login.
+---@param name string
+---@return boolean ok
+---@return string? reason why the profile was not removed
+function Store:Delete(name)
+	local profiles = self.root.profiles
+
+	if name == DEFAULT then
+		return false, L["The Default profile cannot be deleted."]
+	elseif name == self.profile then
+		return false, L["The active profile cannot be deleted."]
+	elseif not profiles[name] then
+		return false, L["There is no profile named \"%s\"."]:format(tostring(name))
+	end
+
+	profiles[name] = nil
+
+	local entry = self.root.chars[self.guid]
+	local specs = type(entry) == "table" and entry.specs
+
+	if type(specs) == "table" then
+		for index, profile in pairs(specs) do
+			if profile == name then
+				specs[index] = self.profile
+			end
+		end
+	end
+
+	return true
+end
+
+---Gives a profile another name. Every character's entry that names it, for the character or for one of its
+---specializations, follows. Nothing is resolved again: the active profile keeps its values under its new name.
+---@param old string
+---@param new string
+---@return boolean ok
+---@return string? reason why the profile was not renamed
+function Store:Rename(old, new)
+	local profiles = self.root.profiles
+
+	if old == DEFAULT then
+		return false, L["The Default profile cannot be renamed."]
+	elseif not profiles[old] then
+		return false, L["There is no profile named \"%s\"."]:format(tostring(old))
+	elseif not IsName(new) then
+		return false, L["A profile needs a name."]
+	elseif profiles[new] then
+		return false, L["There is already a profile named \"%s\"."]:format(new)
+	end
+
+	profiles[new], profiles[old] = profiles[old], nil
+
+	-- A saved file may hold an entry that is no table.
+	for _, entry in pairs(self.root.chars) do
+		if type(entry) == "table" then
+			if entry.profile == old then
+				entry.profile = new
+			end
+
+			if type(entry.specs) == "table" then
+				for index, profile in pairs(entry.specs) do
+					if profile == old then
+						entry.specs[index] = new
+					end
+				end
+			end
+		end
+	end
+
+	if self.profile == old then
+		self.profile = new
+	end
 
 	return true
 end

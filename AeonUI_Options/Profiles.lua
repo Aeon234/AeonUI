@@ -5,8 +5,9 @@ local L = AUI.L
 local Rows = Options.Rows
 local Store = AUI.Store
 
--- The dialog that asks before a profile is emptied or overwritten.
+-- The dialog that asks before a profile is emptied, overwritten or removed, and the one that asks for a name.
 local CONFIRM = "AEONUI_PROFILE_CONFIRM"
+local NAME_DIALOG = "AEONUI_PROFILE_NAME"
 
 -- A section's header: its height, and where its text starts from its top left corner, in units.
 local HEADER_HEIGHT = 45
@@ -18,8 +19,65 @@ local HEADER_TOP = 16
 ---@field button string the text of the button that goes ahead
 ---@field onAccept fun() runs when that button is clicked
 
----Registers the dialog. Its text is the whole question, given as it is shown. Escape on it is Cancel.
-local function RegisterDialog()
+---The client's popup, with the methods of its mixin that the name dialog uses.
+---@class AUIOptionsPopup : Frame
+---@field GetButton1 fun(self: AUIOptionsPopup): Button
+---@field GetEditBox fun(self: AUIOptionsPopup): EditBox
+
+---What the name dialog is shown with.
+---@class AUIOptionsNameRequest
+---@field button string the text of the button that takes the name
+---@field name string what the box starts with
+---@field accepts fun(name: string): boolean whether the button takes the name in the box, trimmed
+---@field onAccept fun(name: string) runs with that name when the button is clicked
+
+---Enables the name dialog's first button while the request accepts the name in the box.
+---@param box EditBox the dialog's
+---@param request AUIOptionsNameRequest
+local function CheckName(box, request)
+	local dialog = box:GetParent() --[[@as AUIOptionsPopup]]
+
+	dialog:GetButton1():SetEnabled(request.accepts(strtrim(box:GetText())))
+end
+
+---Registers the two dialogs. The text of each is the whole question, given as it is shown. Escape on either is Cancel.
+local function RegisterDialogs()
+	StaticPopupDialogs[NAME_DIALOG] = {
+		text = "",
+		button1 = ACCEPT,
+		button2 = CANCEL,
+		hasEditBox = true,
+		maxLetters = Rows.nameLetters,
+		---@param dialog AUIOptionsPopup
+		---@param request AUIOptionsNameRequest
+		OnShow = function(dialog, request)
+			local box = dialog:GetEditBox()
+
+			dialog:GetButton1():SetText(request.button)
+			-- The box reports a text only when it changes, so the button is set here as well.
+			box:SetText(request.name)
+			box:HighlightText()
+			CheckName(box, request)
+		end,
+		---@param dialog AUIOptionsPopup
+		---@param request AUIOptionsNameRequest
+		OnAccept = function(dialog, request)
+			request.onAccept(strtrim(dialog:GetEditBox():GetText()))
+		end,
+		EditBoxOnTextChanged = CheckName,
+		---@param box EditBox
+		EditBoxOnEnterPressed = function(box)
+			local button = (box:GetParent() --[[@as AUIOptionsPopup]]):GetButton1()
+
+			if button:IsEnabled() then
+				button:Click()
+			end
+		end,
+		EditBoxOnEscapePressed = StaticPopup_StandardEditBoxOnEscapePressed,
+		timeout = 0,
+		hideOnEscape = true,
+		whileDead = true,
+	}
 	StaticPopupDialogs[CONFIRM] = {
 		text = "",
 		button1 = ACCEPT,
@@ -38,12 +96,36 @@ local function RegisterDialog()
 	}
 end
 
----Asks before an action that empties or overwrites a profile.
+---Asks before an action that empties, overwrites or removes a profile.
 ---@param text string the question
 ---@param button string the text of the button that goes ahead
 ---@param onAccept fun()
 local function Confirm(text, button, onAccept)
 	StaticPopup_Show(CONFIRM, text, nil, { button = button, onAccept = onAccept })
+end
+
+---Asks for a profile's name.
+---@param text string what is asked
+---@param request AUIOptionsNameRequest
+local function AskName(text, request)
+	StaticPopup_Show(NAME_DIALOG, text, nil, request)
+end
+
+---Hides either dialog. A question on screen names profiles as they were when it was asked.
+local function HideDialogs()
+	StaticPopup_Hide(CONFIRM)
+	StaticPopup_Hide(NAME_DIALOG)
+end
+
+---Prints why the store refused, and has the window read the profiles again after a change the store reports to no one.
+---@param ok boolean
+---@param reason string?
+local function Follow(ok, reason)
+	if ok then
+		Options.Window:Refresh()
+	else
+		AUI:Print("%s", reason)
+	end
 end
 
 ---Shows a dropdown's value from its list as it is now. A dropdown shows its value from the list it last built its menu
@@ -57,19 +139,20 @@ local function ShowChoice(dropdown)
 	end
 end
 
----Creates the Profile tab: the active profile and its reset, a new profile, and a copy over the active one.
+---Creates the Profile tab: the active profile with its reset and its new name, a new profile, a copy over the active
+---one, and the removal of another.
 ---@param body Frame the tab's frame
 ---@return fun() refresh reads the profiles again
 local function BuildProfile(body)
 	-- Where the next section or row starts under the tab's top edge, in units.
 	local top = 0
 
-	-- What the name box holds, trimmed, and what the two dropdowns that write nothing have chosen.
-	local name, startFrom, copyFrom = "", nil, nil
+	-- What the name box holds, trimmed, and what the three dropdowns that write nothing have chosen.
+	local name, startFrom, copyFrom, deleteName = "", nil, nil, nil
 
-	-- The dropdowns' lists: every profile, what a new one may start from, and every profile but the active one.
-	-- `sources` names the profile each "Copy of" text stands for.
-	local names, starts, sources, others = {}, {}, {}, {}
+	-- The dropdowns' lists: every profile, what a new one may start from, every profile but the active one, and of
+	-- those every one but Default. `sources` names the profile each "Copy of" text stands for.
+	local names, starts, sources, others, deletable = {}, {}, {}, {}, {}
 	local template = L["Tank/DPS Template"]
 
 	---@param text string
@@ -94,11 +177,9 @@ local function BuildProfile(body)
 		return row
 	end
 
-	RegisterDialog()
-	-- The dialog goes with the tab, and so with the window.
-	body:SetScript("OnHide", function()
-		StaticPopup_Hide(CONFIRM)
-	end)
+	RegisterDialogs()
+	-- The dialogs go with the tab, and so with the window.
+	body:SetScript("OnHide", HideDialogs)
 
 	AddHeader(L["Current Profile"])
 
@@ -112,6 +193,22 @@ local function BuildProfile(body)
 		Confirm(L["Reset the profile \"%s\" to its defaults?"]:format(Store.profile), RESET, function()
 			Store:Reset()
 		end)
+	end)
+
+	-- The active profile's entries follow in the store, so nothing is applied again.
+	local rename = Rows:Action(AddRow(L["Rename Profile"]), PET_RENAME, function()
+		local old = Store.profile
+
+		AskName(L["Enter a new name for the profile \"%s\"."]:format(old), {
+			button = PET_RENAME,
+			name = old,
+			accepts = function(new)
+				return new ~= "" and not Store.root.profiles[new]
+			end,
+			onAccept = function(new)
+				Follow(Store:Rename(old, new))
+			end,
+		})
 	end)
 
 	AddHeader(NEW_COMPACT_UNIT_FRAME_PROFILE)
@@ -171,13 +268,27 @@ local function BuildProfile(body)
 		end)
 	end, copy)
 
+	local deleteRow = AddRow(L["Delete Profile"])
+	local delete = Rows:Choice(deleteRow, deletable, function()
+		return deleteName
+	end, function(profile)
+		deleteName = profile
+	end)
+	local deleteButton = Rows:Action(deleteRow, DELETE, function()
+		local target = deleteName
+
+		Confirm(CONFIRM_COMPACT_UNIT_FRAME_PROFILE_DELETION:format(target), DELETE, function()
+			Follow(Store:Delete(target))
+		end)
+	end, delete)
+
 	return function()
-		-- A question on screen names profiles as they were.
-		StaticPopup_Hide(CONFIRM)
+		HideDialogs()
 		wipe(names)
 		wipe(starts)
 		wipe(sources)
 		wipe(others)
+		wipe(deletable)
 		starts[1] = template
 
 		for index, profile in ipairs(Store:List()) do
@@ -189,6 +300,11 @@ local function BuildProfile(body)
 
 			if profile ~= Store.profile then
 				others[#others + 1] = profile
+
+				-- Default is the first of the list.
+				if index > 1 then
+					deletable[#deletable + 1] = profile
+				end
 			end
 		end
 
@@ -201,11 +317,19 @@ local function BuildProfile(body)
 			copyFrom = others[1]
 		end
 
+		if not tContains(deletable, deleteName) then
+			deleteName = deletable[1]
+		end
+
 		ShowChoice(active)
 		ShowChoice(start)
 		ShowChoice(copy)
+		ShowChoice(delete)
+		rename:SetEnabled(Store.profile ~= names[1])
 		copy:SetEnabled(copyFrom ~= nil)
 		copyButton:SetEnabled(copyFrom ~= nil)
+		delete:SetEnabled(deleteName ~= nil)
+		deleteButton:SetEnabled(deleteName ~= nil)
 	end
 end
 

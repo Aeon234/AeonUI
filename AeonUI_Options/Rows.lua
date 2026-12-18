@@ -36,11 +36,10 @@ local OFFSET_WIDTH = 48
 local GAP = 5
 local BOX_ART = 5
 
--- How wide a choice's dropdown and a name's box are, how tall the box is and how many letters a name may have.
+-- How wide a choice's dropdown and a name's box are, and how tall the box is, in units.
 local CHOICE_WIDTH = 200
 local NAME_WIDTH = 195
 local NAME_HEIGHT = 20
-local NAME_LETTERS = 30
 
 -- A grayed row's alpha.
 local OFF_ALPHA = 0.45
@@ -48,7 +47,8 @@ local OFF_ALPHA = 0.45
 ---What every row of a page shares, and the controls of the rows that are no settings: those of the Profiles page.
 ---@class AUIOptionsRows
 ---@field spacing number what lies between two rows, in units
-local Rows = { spacing = 9 }
+---@field nameLetters integer how many letters a profile's name may have
+local Rows = { spacing = 9, nameLetters = 30 }
 Options.Rows = Rows
 
 ---Gives a frame a row's height and its label at the left. The caller places the frame and gives it a width.
@@ -112,7 +112,7 @@ function Rows:Name(row, onChange)
 	box:SetSize(NAME_WIDTH, NAME_HEIGHT)
 	box:SetPoint("LEFT", row, "CENTER", CONTROL_LEFT + BOX_ART, 0)
 	box:SetAutoFocus(false)
-	box:SetMaxLetters(NAME_LETTERS)
+	box:SetMaxLetters(self.nameLetters)
 	-- The template clears the focus on Escape.
 	box:SetScript("OnEnterPressed", box.ClearFocus)
 	box:SetScript("OnTextChanged", function()
