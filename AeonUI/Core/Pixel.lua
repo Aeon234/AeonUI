@@ -46,6 +46,14 @@ function Pixel:Whole(pixels, screenHeight)
 	return math.max(1, self:Round(pixels * screenHeight / self.layoutHeight))
 end
 
+---Returns the screen's width in layout pixels. Its height in them is `layoutHeight`.
+---@return number
+function Pixel:LayoutWidth()
+	local width, height = self:Screen()
+
+	return width * self.layoutHeight / height
+end
+
 ---Returns the screen's size in physical pixels. While the client reports no height, as it may during a change of
 ---display mode, the last size with one is returned.
 ---@return number width

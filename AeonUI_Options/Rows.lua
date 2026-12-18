@@ -9,6 +9,8 @@ local AUI, Options = AeonUI, select(2, ...)
 
 local L = AUI.L
 local Controls = AUI.Controls
+local Geometry = AUI.Geometry
+local Pixel = AUI.Pixel
 local Schema = AUI.Schema
 local Store = AUI.Store
 
@@ -111,6 +113,24 @@ BUILDERS.number = function(row)
 	end
 end
 
+---Returns the size of the frame a position setting places, in layout pixels, from the mover its feature has registered.
+---@param position AUISetting
+---@return number? width nil when no running feature has a mover for the setting
+---@return number? height
+local function FindSize(position)
+	for _, feature in ipairs(AUI.Features.list) do
+		for _, spec in ipairs(feature.owner.movers) do
+			if spec.position == position then
+				local width, height = spec.width, spec.height
+
+				-- A frame of fixed size names numbers.
+				return type(width) == "number" and width or Store:Get(width --[[@as AUISetting]]),
+					type(height) == "number" and height or Store:Get(height --[[@as AUISetting]])
+			end
+		end
+	end
+end
+
 BUILDERS.position = function(row)
 	local setting = row.setting
 
@@ -120,8 +140,16 @@ BUILDERS.position = function(row)
 
 	local point, relativePoint, x, y = Controls:Position(row, GetPosition, function(newPoint, newRelativePoint)
 		local position = GetPosition()
+		local newX, newY = position[3], position[4]
+		local width, height = FindSize(setting)
 
-		Write(row, { newPoint, newRelativePoint, position[3], position[4] })
+		-- The frame stays where it is and its offsets change, as in edit mode. Without a mover its size is not known,
+		-- and the offsets are kept.
+		if width and height then
+			newX, newY = Geometry:Reanchor(position, newPoint, newRelativePoint, width, height, Pixel:LayoutWidth())
+		end
+
+		Write(row, { newPoint, newRelativePoint, newX, newY })
 	end, function(newX, newY)
 		local position = GetPosition()
 

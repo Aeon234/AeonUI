@@ -77,6 +77,31 @@ end
 -- An anchor change keeps the rectangle.
 Offsets("a new anchor", "TOPLEFT", "BOTTOM", 830, 469, 280, 36, 2560, -450, 505)
 
+-- So does a position anchored anew: every pair of points to every other, at offsets that leave the frame on the screen.
+local moved = 0
+
+for point in pairs(Placement.points) do
+	for relativePoint in pairs(Placement.points) do
+		local position = { "BOTTOMRIGHT", "BOTTOM", -200, 469 }
+		local x, y = Geometry:Reanchor(position, point, relativePoint, 280, 36, 2560)
+		local left, bottom = Placement:Rect({ point, relativePoint, x, y }, 280, 36, 2560, 1440)
+
+		if left ~= 800 or bottom ~= 469 then
+			moved = moved + 1
+		end
+	end
+end
+
+Check("frames moved by a new anchor", moved, 0)
+
+local newX, newY = Geometry:Reanchor({ "BOTTOMRIGHT", "BOTTOM", -170, 469 }, "TOPLEFT", "BOTTOM", 280, 36, 2560)
+
+Check("the offsets under a new anchor: x", newX, -450)
+Check("the offsets under a new anchor: y", newY, 505)
+newX, newY = Geometry:Reanchor({ "BOTTOMLEFT", "BOTTOMLEFT", -50, 1430 }, "BOTTOMLEFT", "BOTTOMLEFT", 280, 36, 2560)
+Check("a frame off the screen is brought onto it: x", newX, 0)
+Check("a frame off the screen is brought onto it: y", newY, 1404)
+
 -- No offset is a negative zero, which would be written as -0.
 local zero = Geometry:Offsets("BOTTOM", "BOTTOM", 1096, 0, 369, 26, 2560)
 

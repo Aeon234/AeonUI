@@ -53,6 +53,25 @@ function Geometry:Offsets(point, relativePoint, left, bottom, width, height, scr
 		Offset(bottom, height, Pixel.layoutHeight, own[2], relative[2])
 end
 
+---Returns the offsets that leave a frame where a position has it when it is anchored by other points. A frame that
+---lies partly off the screen is brought onto it.
+---@param position table `{ point, relativePoint, x, y }`
+---@param point string the frame's own new point
+---@param relativePoint string the new point on the screen
+---@param width number
+---@param height number
+---@param screenWidth number
+---@return number x
+---@return number y
+function Geometry:Reanchor(position, point, relativePoint, width, height, screenWidth)
+	-- On a screen of the layout's height a pixel is a layout pixel.
+	local left, bottom = Placement:Rect(position, width, height, screenWidth, Pixel.layoutHeight)
+
+	left, bottom = self:Clamp(left, bottom, width, height, screenWidth)
+
+	return self:Offsets(point, relativePoint, left, bottom, width, height, screenWidth)
+end
+
 ---Moves a rectangle the least that brings it on the screen. One that is larger than the screen keeps its left or bottom
 ---edge on it.
 ---@param left number

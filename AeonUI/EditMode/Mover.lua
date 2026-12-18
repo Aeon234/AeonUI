@@ -112,8 +112,7 @@ end
 ---@return number bottom
 ---@return number screenWidth
 local function ToRect(position, width, height)
-	local pixelWidth, pixelHeight = Pixel:Screen()
-	local screenWidth = pixelWidth * Pixel.layoutHeight / pixelHeight
+	local screenWidth = Pixel:LayoutWidth()
 	-- On a screen of the layout's height a pixel is a layout pixel.
 	local left, bottom = Placement:Rect(position, width, height, screenWidth, Pixel.layoutHeight)
 
@@ -477,9 +476,11 @@ end
 ---@param point string the frame's own point
 ---@param relativePoint string the point on the screen
 function MoverMixin:SetAnchor(point, relativePoint)
-	local _, left, bottom, width, height, screenWidth = GetRect(self.spec)
+	local position, _, _, width, height, screenWidth = GetRect(self.spec)
+	local x, y = Geometry:Reanchor(position, point, relativePoint, width, height, screenWidth)
 
-	MoveTo(self, point, relativePoint, left, bottom, width, height, screenWidth)
+	AUI.EditMode:Change(self.spec.position, { point, relativePoint, x, y })
+	self:Place()
 end
 
 ---Moves the mover and its frame to a position, as near to it as the screen's edges allow.
