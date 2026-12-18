@@ -127,8 +127,8 @@ function CastBar:Place(feature)
 	end
 end
 
----Registers the mover of a feature's cast bar, which edit mode shows only while the bar is on. A feature calls it each
----time it is turned on.
+---Registers the mover of a feature's cast bar, which edit mode shows only while the bar is on. It names the feature's
+---settings page and its Cast Bar tab. A feature calls it each time it is turned on.
 ---@param feature UFFeature
 ---@param settings table the cast bar's declared settings
 ---@param label string
@@ -143,5 +143,7 @@ function CastBar:Mover(feature, settings, label)
 		position = settings.position,
 		width = settings.width,
 		height = settings.height,
+		page = feature.id,
+		tab = "castbar",
 	})
 end

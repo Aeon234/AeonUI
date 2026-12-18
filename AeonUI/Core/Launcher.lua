@@ -9,12 +9,21 @@ local Launcher = {}
 AUI.Launcher = Launcher
 
 ---Opens the settings window on a page, or on the page last shown. Without a page it closes a window that is open. In
----combat it says in chat that it cannot. The first call loads the window's addon, and says in chat why when that fails.
+---combat it says in chat that it cannot. An open edit mode is left first, which asks about unsaved moves, and the window
+---opens when it has left. The first call loads the window's addon, and says in chat why when that fails.
 ---@param page string? a page's id
 ---@param tab string? the id of one of that page's tabs
 function Launcher:Toggle(page, tab)
 	if InCombatLockdown() then
 		AUI:Print("%s", ERR_NOT_IN_COMBAT)
+
+		return
+	end
+
+	if AUI.EditMode:IsOpen() then
+		AUI.EditMode:Close(function()
+			self:Toggle(page, tab)
+		end)
 
 		return
 	end

@@ -24,6 +24,8 @@ local NUDGE_SHIFT = 10
 ---@field selected AUIMover?
 ---@field outline boolean movers are drawn as outlines; not stored, so it is off at login
 ---@field pending table<AUISetting, boolean> the settings whose value is previewed and not what the profile holds
+---@field onLeave fun()? what `Open` was given to call when edit mode has left
+---@field onClose fun()? what the last `Close` was given, which is called in its place
 local EditMode = { movers = {}, outline = false, pending = {} }
 AUI.EditMode = EditMode
 
@@ -57,15 +59,26 @@ local function ShowUnsaved(self)
 	end
 end
 
----Takes edit mode off the screen. Nothing is unsaved any more.
+---Takes edit mode off the screen, and test mode with it. Nothing is unsaved any more. Then calls what the `Close` that
+---led here was given, or else what `Open` was, and forgets both.
 ---@param self AUIEditMode
 local function Leave(self)
 	local root = self.root
 	---@cast root -nil
+	local onLeave = self.onClose or self.onLeave
 
+	self.onClose, self.onLeave = nil, nil
 	self:Select(nil)
 	self.owner:Release()
 	root:Hide()
+
+	if self.outline then
+		AUI.Test:Hide()
+	end
+
+	if onLeave then
+		onLeave()
+	end
 end
 
 ---Registers the popup. Escape on it is Cancel, which keeps edit mode open.
@@ -189,7 +202,8 @@ local function ShowMovers(self, root)
 	ShowUnsaved(self)
 end
 
----Brings everything on screen in line with the settings, the features and the display.
+---Brings everything on screen in line with the settings, the features and the display. With Outline on, every frame is
+---in test mode after it.
 ---@param self AUIEditMode
 ---@param root Frame
 local function Update(self, root)
@@ -197,6 +211,10 @@ local function Update(self, root)
 	Toolbar:SetGrid(Store:Get(self.settings.grid))
 	Toolbar:SetSnap(Store:Get(self.settings.snap))
 	Grid:Draw()
+
+	if self.outline then
+		AUI.Test:Show(nil, L["All Frames"])
+	end
 end
 
 ---Whether edit mode is on screen. It is not while it is paused for combat.
@@ -205,14 +223,22 @@ function EditMode:IsOpen()
 	return self.root ~= nil and self.root:IsShown()
 end
 
----Opens edit mode, or says in chat that it cannot be opened in combat.
-function EditMode:Open()
+---Opens edit mode, or says in chat that it cannot be opened in combat. A settings window that shows is hidden first.
+---@param onLeave fun()? called once when edit mode has left, by any of its ways out
+function EditMode:Open(onLeave)
 	if InCombatLockdown() then
 		AUI:Print("%s", ERR_NOT_IN_COMBAT)
 
 		return
 	end
 
+	local window = AUI.Options
+
+	if window and window:IsOpen() then
+		window:Close()
+	end
+
+	self.onLeave = onLeave
 	self.root = self.root or CreateRoot()
 	self:Resume()
 end
@@ -250,15 +276,24 @@ function EditMode:Refresh()
 	local root = self.root
 
 	if root and root:IsShown() then
+		-- A frame in test mode has not followed its settings.
+		if self.outline then
+			AUI.Test:Hide()
+		end
+
 		Update(self, root)
 	end
 end
 
 ---Closes edit mode. With unsaved moves it asks first, and stays open until the answer is to leave.
-function EditMode:Close()
+---@param onLeave fun()? called once when this call or its prompt has edit mode leave, in place of what `Open` was given
+function EditMode:Close(onLeave)
 	if not self:IsOpen() then
 		return
 	end
+
+	-- A prompt answered with Cancel leaves the function of its `Close` behind, which the next `Close` replaces.
+	self.onClose = onLeave
 
 	if self.selected then
 		self.selected:StopDrag()
@@ -300,10 +335,17 @@ function EditMode:Select(mover)
 	end
 end
 
----Draws every mover as an outline, so its frame is seen under it, or filled.
+---Draws every mover as an outline and puts every frame in test mode, so each is seen under its mover; or draws the
+---movers filled and ends test mode.
 ---@param outline boolean
 function EditMode:SetOutline(outline)
 	self.outline = outline
+
+	if outline then
+		AUI.Test:Show(nil, L["All Frames"])
+	else
+		AUI.Test:Hide()
+	end
 
 	-- A hidden mover is drawn when it shows again.
 	for _, mover in pairs(self.movers) do

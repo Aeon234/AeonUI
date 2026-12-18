@@ -51,6 +51,8 @@ local DRAG_START = 3
 ---@field position AUISetting
 ---@field width AUISetting|number a number for a frame of fixed size
 ---@field height AUISetting|number
+---@field page string? the id of the settings page the popup's Settings button opens; the page last shown when nil
+---@field tab string? the id of that page's tab
 
 ---The rectangle that stands for a feature's frame in edit mode. Its place and size come from the settings, never from
 ---the frame.

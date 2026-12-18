@@ -18,8 +18,8 @@ local DROPDOWN_WIDTH = 140
 -- The popup's frame level, over the toolbar's.
 local LEVEL = 120
 
----The window beside the selected mover: its anchor, offsets and size, and the way back to the default position. Nothing
----is created until a mover is first selected.
+---The window beside the selected mover: its anchor, offsets and size, the way back to the default position and the way
+---to the frame's settings page. Nothing is created until a mover is first selected.
 ---@class AUIPopup
 ---@field mover AUIMover! the selected one, or the last that was
 ---@field frame Frame? the rest is set with it
@@ -32,6 +32,7 @@ local LEVEL = 120
 ---@field height EditBox!
 ---@field sizeRows Region[]! the rows of width and height, which a frame of fixed size does not have
 ---@field reset Button!
+---@field settings Button! opens the settings window on the page of the mover's frame
 ---@field frameHeight number! as last laid out
 local Popup = {}
 AUI.Popup = Popup
@@ -114,6 +115,11 @@ local function Create(self)
 	self.reset = Controls:Button(frame, HUD_EDIT_MODE_RESET_POSITION, function()
 		self.mover:SetPosition(self.mover.spec.position.default)
 	end)
+	self.settings = Controls:Button(frame, SETTINGS, function()
+		local spec = self.mover.spec
+
+		AUI.Launcher:Toggle(spec.page, spec.tab)
+	end)
 	self.title, self.point, self.relativePoint = title, point, relativePoint
 	self.x, self.y, self.width, self.height = x, y, width, height
 
@@ -166,8 +172,9 @@ function Popup:Refresh()
 		region:SetShown(rows == 6)
 	end
 
-	self.frameHeight = TOP + (rows + 1) * ROW_HEIGHT + BOTTOM
+	self.frameHeight = TOP + (rows + 2) * ROW_HEIGHT + BOTTOM
 	self.reset:SetPoint("CENTER", frame, "TOP", 0, RowOffset(rows + 1))
+	self.settings:SetPoint("CENTER", frame, "TOP", 0, RowOffset(rows + 2))
 	frame:SetSize(WIDTH, self.frameHeight)
 end
 

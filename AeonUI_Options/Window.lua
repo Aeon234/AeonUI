@@ -16,9 +16,11 @@ local TITLE_HEIGHT = 22
 local INNER_INSET = 17
 local INNER_TOP = 64
 
--- Where the top row starts and how far under the window's top edge its middle lies, in units.
+-- Where the top row starts, how far under the window's top edge its middle lies and what it keeps free between the
+-- Edit Mode button and the profile's name, in units.
 local TOP_ROW_LEFT = 18
 local TOP_ROW_MIDDLE = 45
+local TOP_ROW_SPACING = 12
 
 -- Where the sidebar and the pages lie in the window, in units.
 local SIDEBAR_LEFT = 18
@@ -84,6 +86,12 @@ local function Create(self)
 	local inner = frame:CreateTexture(nil, "OVERLAY", nil, 2)
 	local host = CreateFrame("Frame", nil, frame)
 	local profile = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+	-- Edit mode hides the window as it opens.
+	local editMode = AUI.Controls:Button(frame, HUD_EDIT_MODE_MENU, function()
+		AUI.EditMode:Open(function()
+			self:Open()
+		end)
+	end)
 
 	frame:Hide()
 	frame:SetFrameStrata("HIGH")
@@ -123,7 +131,8 @@ local function Create(self)
 	inner:SetAtlas("Options_InnerFrame")
 	inner:SetPoint("TOPLEFT", INNER_INSET, -INNER_TOP)
 	inner:SetPoint("BOTTOMRIGHT", -INNER_INSET, INNER_INSET)
-	profile:SetPoint("LEFT", frame, "TOPLEFT", TOP_ROW_LEFT, -TOP_ROW_MIDDLE)
+	editMode:SetPoint("LEFT", frame, "TOPLEFT", TOP_ROW_LEFT, -TOP_ROW_MIDDLE)
+	profile:SetPoint("LEFT", editMode, "RIGHT", TOP_ROW_SPACING, 0)
 	host:SetPoint("TOPLEFT", PAGE_LEFT, -CONTENT_TOP)
 	host:SetPoint("BOTTOMRIGHT", -PAGE_RIGHT, PAGE_BOTTOM)
 	Options.Sidebar:Create(frame, SIDEBAR_LEFT, CONTENT_TOP, SIDEBAR_BOTTOM)

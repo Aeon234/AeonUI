@@ -65,3 +65,6 @@ L["Position"] = "Position"
 
 -- The tag at the bottom of the screen, with what is in test mode (Test)
 L["Test Mode: %s"] = "Test Mode: %s"
+
+-- What the tag names while Outline has every frame in test mode (EditMode)
+L["All Frames"] = "All Frames"
