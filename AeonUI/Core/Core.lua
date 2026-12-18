@@ -21,6 +21,7 @@ local addonName = ...
 ---@field Pages AUIPages
 ---@field Test AUITest
 ---@field Launcher AUILauncher
+---@field GameMenu AUIGameMenu
 ---@field Options AUIOptionsWindow? the settings window, set when `AeonUI_Options` has loaded
 ---@field EditMode AUIEditMode
 ---@field Geometry AUIGeometry

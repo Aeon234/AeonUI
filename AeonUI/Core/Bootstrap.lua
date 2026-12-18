@@ -26,6 +26,8 @@ function Bootstrap:OnLogin()
 
 	AUI.Scale:Start()
 	AUI.Features:Start()
+	AUI.Launcher:Start()
+	AUI.GameMenu:Start()
 end
 
 AUI.Events:Owner(Bootstrap):On("PLAYER_LOGIN", Bootstrap.OnLogin)

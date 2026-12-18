@@ -9,11 +9,11 @@ local PATH = [[Interface\AddOns\AeonUI\Media\]]
 ---@class AUIMedia
 ---@field font string Expressway, the font of AeonUI's text
 ---@field glow string the glow a border's shadow is drawn with, laid out for the client's nine-slice
----@field logo string
+---@field logo string the infinity symbol, 64 x 64, with the margin a minimap button trims
 local Media = {
 	font = PATH .. [[Fonts\Expressway.ttf]],
 	glow = PATH .. [[Textures\Glow]],
-	logo = PATH .. [[Textures\Logo.png]],
+	logo = PATH .. [[Textures\Logo]],
 }
 AUI.Media = Media
 

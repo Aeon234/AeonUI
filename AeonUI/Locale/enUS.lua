@@ -37,6 +37,10 @@ L["Must be a position."] = "Must be a position."
 L["A profile needs a name."] = "A profile needs a name."
 L["There is no profile named \"%s\"."] = "There is no profile named \"%s\"."
 
+-- The tooltip of the minimap button and of the addon compartment entry: each click, beside what it opens (Launcher)
+L["Left Click"] = "Left Click"
+L["Right Click"] = "Right Click"
+
 -- Chat messages (EditMode)
 L["Edit mode is paused until combat ends."] = "Edit mode is paused until combat ends."
 

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="AeonUI/Media/Textures/Logo.png" width="160" alt="AeonUI logo">
+<img src="Tools/Art/Logo.png" width="160" alt="AeonUI logo">
 
 # AeonUI
 
@@ -76,7 +76,7 @@ AeonUI is a modular World of Warcraft UI suite: unit frames, group frames, cast 
 
 ## Roadmap
 
-- [ ] Base: core services, profile store, media, borders and shadows (in progress)
+- [ ] Base: core services, profile store, media, borders and shadows
 - [ ] Unit-frame core: player, target, target of target, their cast bars, fading
 - [ ] Edit mode
 - [ ] Settings window and profiles
