@@ -436,3 +436,20 @@ function Store:Rename(old, new)
 
 	return true
 end
+
+---Stores saved changes as a profile, which replaces a profile that has the name, the active one included, and switches
+---to it. The store keeps the table it is given.
+---@param name string
+---@param changes table a profile's saved changes, as `Schema:Clean` leaves them
+---@return boolean ok
+---@return string? reason why the profile was refused
+function Store:Import(name, changes)
+	if not IsName(name) then
+		return false, L["A profile needs a name."]
+	end
+
+	self.root.profiles[name] = changes
+	Activate(self, name)
+
+	return true
+end

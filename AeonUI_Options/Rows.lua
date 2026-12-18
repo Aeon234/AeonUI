@@ -36,6 +36,9 @@ local OFFSET_WIDTH = 48
 local GAP = 5
 local BOX_ART = 5
 
+-- What a text area's box keeps free at the right for the scroll bar, in units.
+local TEXT_SCROLL_BAR = 18
+
 -- How wide a choice's dropdown and a name's box are, and how tall the box is, in units.
 local CHOICE_WIDTH = 200
 local NAME_WIDTH = 195
@@ -127,6 +130,31 @@ function Rows:Name(row, onChange)
 	box:SetScript("OnEnterPressed", box.ClearFocus)
 	box:SetScript("OnTextChanged", function()
 		onChange(strtrim(box:GetText()))
+	end)
+	box:HookScript("OnHide", box.ClearFocus)
+
+	return box
+end
+
+---The client's text area: a scroll frame around a box of many lines.
+---@class AUIOptionsTextArea : ScrollFrame
+---@field EditBox EditBox
+---@field CharCount FontString the template's count of the letters left
+
+---Creates a text area that fills a frame from where a row's label starts to its right edge. The caller gives the frame
+---its height. Escape gives the keyboard back.
+---@param row Frame
+---@return EditBox box holds the text
+function Rows:Text(row)
+	local area = CreateFrame("ScrollFrame", nil, row, "InputScrollFrameTemplate") --[[@as AUIOptionsTextArea]]
+	local box = area.EditBox
+
+	area:SetPoint("TOPLEFT", LABEL_LEFT, 0)
+	area:SetPoint("BOTTOMRIGHT")
+	area.CharCount:Hide()
+	-- The template gives the box its width as it loads, before the area has one.
+	area:SetScript("OnSizeChanged", function(_, width)
+		box:SetWidth(width - TEXT_SCROLL_BAR)
 	end)
 	box:HookScript("OnHide", box.ClearFocus)
 

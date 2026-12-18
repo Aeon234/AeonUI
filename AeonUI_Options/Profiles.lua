@@ -2,13 +2,18 @@
 local AUI, Options = AeonUI, select(2, ...)
 
 local L = AUI.L
+local Codec = AUI.Codec
 local Rows = Options.Rows
+local Schema = AUI.Schema
 local Specs = AUI.Specs
 local Store = AUI.Store
 
 -- The dialog that asks before a profile is emptied, overwritten or removed, and the one that asks for a name.
 local CONFIRM = "AEONUI_PROFILE_CONFIRM"
 local NAME_DIALOG = "AEONUI_PROFILE_NAME"
+
+-- How tall the text area of a profile string is, in units.
+local TEXT_HEIGHT = 92
 
 -- A section's header: its height, and where its text starts from its top left corner, in units.
 local HEADER_HEIGHT = 45
@@ -144,7 +149,7 @@ end
 ---functions that fill the tab from its top edge down.
 ---@param body Frame the tab's frame
 ---@return fun(text: string) addHeader adds a section's header
----@return fun(text: string): Frame addRow adds a row with its label and returns it
+---@return fun(text: string, height: number?): Frame addRow adds a row with its label, of a row's height or the one given
 local function StartTab(body)
 	-- Where the next section or row starts under the tab's top edge, in units.
 	local top = 0
@@ -161,10 +166,15 @@ local function StartTab(body)
 		header:SetPoint("TOPLEFT", HEADER_LEFT, -top - HEADER_TOP)
 		header:SetText(text)
 		top = top + HEADER_HEIGHT + Rows.spacing
-	end, function(text)
+	end, function(text, height)
 		local row = CreateFrame("Frame", nil, body)
 
 		Rows:Label(row, text)
+
+		if height then
+			row:SetHeight(height)
+		end
+
 		row:SetPoint("TOPLEFT", 0, -top)
 		row:SetPoint("TOPRIGHT", 0, -top)
 		top = top + row:GetHeight() + Rows.spacing
@@ -371,7 +381,7 @@ end
 ---Creates the rows of the specializations: the checkbox that switches their profiles on for this character, and a
 ---dropdown for each specialization of its class.
 ---@param specs AUISpecs
----@param addRow fun(text: string): Frame
+---@param addRow fun(text: string, height: number?): Frame
 ---@return fun() refresh reads the profiles and the assignments again
 local function BuildSpecs(specs, addRow)
 	local names, rows, dropdowns = {}, {}, {}
@@ -448,6 +458,79 @@ local function BuildTemplates(body)
 	end
 end
 
+---Creates the Import and Export tab: the text area for a profile string, and the two buttons.
+---@param body Frame the tab's frame
+---@return fun() refresh a question on screen goes when the profiles change
+local function BuildImport(body)
+	local _, AddRow = StartTab(body)
+	local box = Rows:Text(AddRow("", TEXT_HEIGHT))
+	local buttons = AddRow("")
+
+	---Stores what a string held as a profile and switches to it. The character's current specialization is assigned it
+	---while its specialization picks the profile.
+	---@param name string
+	---@param changes table
+	---@param dropped integer how many values the settings refused
+	local function Import(name, changes, dropped)
+		local ok, reason = Store:Import(name, changes)
+
+		if not ok then
+			AUI:Print("%s", reason)
+
+			return
+		end
+
+		if Specs then
+			Specs:Keep()
+		end
+
+		if dropped > 0 then
+			AUI:Print(L["Imported the profile \"%s\". Values left out because a setting refused them: %d."], name, dropped)
+		else
+			AUI:Print(L["Imported the profile \"%s\"."], name)
+		end
+	end
+
+	local export = Rows:Action(buttons, L["Export"], function()
+		box:SetText(Codec:Encode(Store.root.profiles[Store.profile]))
+		box:HighlightText()
+		box:SetFocus()
+	end)
+
+	Rows:Action(buttons, HUD_EDIT_MODE_IMPORT_LAYOUT, function()
+		local changes, reason = Codec:Decode(strtrim(box:GetText()))
+
+		if not changes then
+			AUI:Print("%s", reason)
+
+			return
+		end
+
+		local dropped = Schema:Clean(Store.trees, changes)
+
+		AskName(L["Enter a name for the imported profile."], {
+			button = HUD_EDIT_MODE_IMPORT_LAYOUT,
+			name = "",
+			accepts = function(name)
+				return name ~= ""
+			end,
+			onAccept = function(name)
+				if not Store.root.profiles[name] then
+					Import(name, changes, dropped)
+
+					return
+				end
+
+				Confirm(L["Replace the profile \"%s\" with the imported one?"]:format(name), ACCEPT, function()
+					Import(name, changes, dropped)
+				end)
+			end,
+		})
+	end, export)
+
+	return HideDialogs
+end
+
 -- The window's own page. It is in no group: the sidebar pins its entry under the list. Its tabs are built by hand.
 Options.Profiles = {
 	id = "profiles",
@@ -456,5 +539,6 @@ Options.Profiles = {
 	tabs = {
 		{ id = "profile", label = L["Profile"], rows = {}, build = BuildProfile },
 		{ id = "templates", label = L["Templates and Specializations"], rows = {}, build = BuildTemplates },
+		{ id = "import", label = L["Import and Export"], rows = {}, build = BuildImport },
 	},
 } --[[@as AUIPage]]

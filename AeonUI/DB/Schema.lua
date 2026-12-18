@@ -255,6 +255,44 @@ function Schema:Resolve(tree, saved, resolved)
 	return resolved
 end
 
+---Removes from saved changes every value that its declared setting refuses, and everything but a table where a group
+---or a subgroup is declared. What no tree declares is left as it is: it is checked when its group is resolved.
+---@param tree table a stamped tree or subgroup
+---@param saved table the saved changes for this tree
+---@return integer dropped how many values were removed
+local function CleanNode(tree, saved)
+	local dropped = 0
+
+	for key, node in pairs(tree) do
+		local value = saved[key]
+
+		if value == nil then
+			-- Nothing is saved for this setting or subgroup.
+		elseif type(node.kind) == "string" then
+			if not Schema:Check(node, value) then
+				saved[key] = nil
+				dropped = dropped + 1
+			end
+		elseif type(value) == "table" then
+			dropped = dropped + CleanNode(node, value)
+		else
+			saved[key] = nil
+			dropped = dropped + 1
+		end
+	end
+
+	return dropped
+end
+
+---Removes from a profile's saved changes, in place, every value that a declared setting refuses, as an import needs
+---before the profile is stored. A group no addon has declared is kept as it is.
+---@param trees table<string, table> the declared groups, by id
+---@param changes table a profile's saved changes
+---@return integer dropped how many values were removed
+function Schema:Clean(trees, changes)
+	return CleanNode(trees, changes)
+end
+
 ---Removes the entry at `path` under `node`, then each table on the way that this leaves empty.
 ---@param node table
 ---@param path string[]

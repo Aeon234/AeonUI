@@ -756,4 +756,93 @@ rootT.profiles.Laid.frame = "text"
 Check("a declared group saved as text does not stop it", pcall(T.Store.ApplyTemplate, T.Store), true)
 Check("and is left as it is", rootT.profiles.Laid.frame, "text")
 
+-- Clean: what an import holds, before it is stored. Every value a declared setting refuses goes, and is counted.
+local C = Fresh()
+local SC = C.Store:Declare("test", Tree())
+
+C.Store:Declare("frame", LayoutTree())
+
+local rootC = C.Store:Load(nil, GUID)
+local good = {
+	test = { width = 400, enabled = false, text = { name = "Named", color = { 1, 0, 0 } }, position = { "TOP", "TOP", 0, -5 } },
+	frame = { bar = { name = "Bar two" } },
+	other = { size = 3, deep = { 1, 2 } },
+}
+local goodCopy = C.Schema:Copy(good)
+
+Check("a clean profile loses nothing", C.Schema:Clean(C.Store.trees, good), 0)
+Check("and is unchanged", C.Schema:Equal(good, goodCopy), true)
+Check("an empty profile loses nothing", C.Schema:Clean(C.Store.trees, {}), 0)
+
+local dirty = {
+	test = {
+		width = 5000,
+		enabled = "yes",
+		anchor = "TOP",
+		text = { name = "123456789", color = { 1, 0, 0 } },
+		position = { "TOP", "TOP", 0 },
+		gone = "kept",
+	},
+	frame = { enabled = true, width = "wide", bar = "text", strip = { height = 9, extra = { 1 } } },
+	other = "kept too",
+	[5] = "a key that is no name",
+}
+
+Check("each refused value is counted", C.Schema:Clean(C.Store.trees, dirty), 7)
+Check("a number out of bounds goes", dirty.test.width, nil)
+Check("a boolean that is text goes", dirty.test.enabled, nil)
+Check("a choice that is not offered goes", dirty.test.anchor, nil)
+Check("a text that is too long goes", dirty.test.text.name, nil)
+Check("its sibling stays", dirty.test.text.color[1], 1)
+Check("a position that is short goes", dirty.test.position, nil)
+Check("a key the group does not declare stays", dirty.test.gone, "kept")
+Check("a good value stays", dirty.frame.enabled, true)
+Check("a number that is text goes", dirty.frame.width, nil)
+Check("a subgroup that is no table goes", dirty.frame.bar, nil)
+Check("a good value in a subgroup stays", dirty.frame.strip.height, 9)
+Check("with a key the subgroup does not declare", dirty.frame.strip.extra[1], 1)
+Check("a group no addon has declared is kept as it is", dirty.other, "kept too")
+Check("so is a key that is no name", dirty[5], "a key that is no name")
+Check("a second pass finds nothing", C.Schema:Clean(C.Store.trees, dirty), 0)
+Check("a declared group that is no table goes", C.Schema:Clean(C.Store.trees, { test = 5, frame = false }), 2)
+
+-- Import: the changes become the profile, which is switched to.
+local imports = 0
+
+C.Store:Watch(function()
+	imports = imports + 1
+end)
+
+for index, name in ipairs({ "", "  ", 5 }) do
+	Check(("import under refused name %d"):format(index), C.Store:Import(name, {}), false)
+end
+
+Check("a nil name is refused", C.Store:Import(nil, {}), false)
+Check("with a reason", select(2, C.Store:Import("", {})), "A profile needs a name.")
+Check("a refused import stores nothing", table.concat(C.Store:List(), ","), "Default")
+Check("import", C.Store:Import("In", good), true)
+Check("the profile holds the changes", rootC.profiles.In, good)
+Check("and is active", C.Store.profile, "In")
+Check("the entry names it", rootC.chars[GUID].profile, "In")
+Check("its values resolve", C.db.test.width, 400)
+Check("nested ones too", C.db.test.text.name, "Named")
+Check("the registry follows once", C.Features.passes, 1)
+Check("the listener is told once", imports, 1)
+Check("an undeclared group comes along", rootC.profiles.In.other.size, 3)
+C.Store:Set(SC.width, 410)
+Check("an import over the active profile's name", C.Store:Import("In", { test = { width = 420 } }), true)
+Check("replaces it", rootC.profiles.In.test.enabled, nil)
+Check("and applies it", C.db.test.width == 420 and C.db.test.enabled, true)
+Check("with a pass", C.Features.passes, 2)
+Check("an import over another profile's name", C.Store:Import("Default", dirty), true)
+Check("replaces that one and switches to it", C.Store.profile == "Default" and rootC.profiles.Default, dirty)
+Check("a value the cleaning kept resolves", C.db.frame.strip.height, 9)
+Check("the profile before is kept", rootC.profiles.In.test.width, 420)
+
+-- An import that was not cleaned resolves as damaged saved data does.
+C.Store:Import("Raw", { test = { width = "wide", text = 5 }, frame = "text" })
+Check("a refused value resolves to the default", C.db.test.width, 369)
+Check("a subgroup that is no table resolves to defaults", C.db.test.text.name, "Test")
+Check("a group that is no table resolves to defaults", C.db.frame.width, 280)
+
 print(("check_store: %d checks passed"):format(checks))

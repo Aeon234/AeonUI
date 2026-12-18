@@ -41,6 +41,12 @@ L["The active profile cannot be deleted."] = "The active profile cannot be delet
 L["The Default profile cannot be deleted."] = "The Default profile cannot be deleted."
 L["The Default profile cannot be renamed."] = "The Default profile cannot be renamed."
 
+-- Why a profile string cannot be read (DB)
+L["This is not an AeonUI profile string."] = "This is not an AeonUI profile string."
+L["This profile string was made by a newer version of AeonUI."] =
+	"This profile string was made by a newer version of AeonUI."
+L["This profile string is damaged."] = "This profile string is damaged."
+
 -- The tooltip of the minimap button and of the addon compartment entry: each click, beside what it opens (Launcher)
 L["Left Click"] = "Left Click"
 L["Right Click"] = "Right Click"
