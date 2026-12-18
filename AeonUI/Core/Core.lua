@@ -18,6 +18,7 @@ local addonName = ...
 ---@field Fonts AUIFonts
 ---@field Controls AUIControls
 ---@field Fade AUIFade
+---@field Pages AUIPages
 ---@field Launcher AUILauncher
 ---@field Options AUIOptionsWindow? the settings window, set when `AeonUI_Options` has loaded
 ---@field EditMode AUIEditMode

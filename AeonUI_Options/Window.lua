@@ -1,10 +1,8 @@
----@class AUIOptions
----@field Window AUIOptionsWindow
-
 ---@type AUI, AUIOptions
 local AUI, Options = AeonUI, select(2, ...)
 
 local L = AUI.L
+local Store = AUI.Store
 
 -- The window's size, in units, and its place: centered across, its middle 200 layout pixels above the screen's.
 local WIDTH = 920
@@ -14,21 +12,78 @@ local POSITION = { "CENTER", "CENTER", 0, 200 }
 -- How tall the strip over the title is that drags the window, in units.
 local TITLE_HEIGHT = 22
 
+-- What the inner frame's art keeps free of the window's edges: at the sides and the bottom, and at the top. In units.
+local INNER_INSET = 17
+local INNER_TOP = 64
+
+-- Where the top row starts and how far under the window's top edge its middle lies, in units.
+local TOP_ROW_LEFT = 18
+local TOP_ROW_MIDDLE = 45
+
+-- Where the sidebar and the pages lie in the window, in units.
+local SIDEBAR_LEFT = 18
+local SIDEBAR_BOTTOM = 21
+local CONTENT_TOP = 76
+local PAGE_LEFT = 233
+local PAGE_RIGHT = 22
+local PAGE_BOTTOM = 22
+
+---What the window keeps across sessions, in the saved root's account scope.
+---@class AUIOptionsSaved
+---@field page string? the id of the page last shown
+---@field tab string? the id of the tab last shown
+
 ---The settings window. Nothing of it exists until it first opens.
 ---@class AUIOptionsWindow
 ---@field owner AUIEventOwner! listens for the start of combat while the window shows
----@field frame Frame? created by the first `Open`
-local Window = {}
+---@field frame Frame? created by the first `Open`, as are the three below
+---@field host Frame! holds the pages
+---@field profile FontString! the active profile's name, in the top row
+---@field views table<string, AUIOptionsPage> the pages built so far, by page id
+---@field view AUIOptionsPage? the page on screen
+local Window = { views = {} }
 Options.Window = Window
 AUI.Options = Window
 
 Window.owner = AUI.Events:Owner(Window)
+
+---Returns the table the window keeps across sessions, made when the saved data has none.
+---@return AUIOptionsSaved
+local function GetSaved()
+	local global = Store.root.global
+	local saved = global.options
+
+	if type(saved) ~= "table" then
+		saved = {}
+		global.options = saved
+	end
+
+	return saved
+end
+
+---Returns the declared page of an id, or the first one declared when there is none of that id.
+---@param id any what was asked for or saved
+---@return AUIPage? page nil when no page is declared
+local function FindPage(id)
+	local list = AUI.Pages.list
+
+	for _, page in ipairs(list) do
+		if page.id == id then
+			return page
+		end
+	end
+
+	return list[1]
+end
 
 ---Creates the window, hidden, at its default place. Runs once, when the window first opens.
 ---@param self AUIOptionsWindow
 ---@return Frame
 local function Create(self)
 	local frame = CreateFrame("Frame", "AeonUIOptions", UIParent, "SettingsFrameTemplate")
+	local inner = frame:CreateTexture(nil, "OVERLAY", nil, 2)
+	local host = CreateFrame("Frame", nil, frame)
+	local profile = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
 
 	frame:Hide()
 	frame:SetFrameStrata("HIGH")
@@ -44,12 +99,25 @@ local function Create(self)
 	end)
 	frame:SetScript("OnShow", function()
 		self.owner:On("PLAYER_REGEN_DISABLED", self.OnCombat)
+		Store:Watch(self.Refresh, self)
+		profile:SetFormattedText(L["Profile: %s"], Store.profile)
 	end)
 	-- Escape hides the frame itself, so what closing does is done here.
 	frame:SetScript("OnHide", function()
 		self.owner:Release()
+		Store:Watch(nil)
 	end)
 	tinsert(UISpecialFrames, "AeonUIOptions")
+
+	-- The client's own window has a row of buttons under this art. This one has none, and the art reaches down instead.
+	inner:SetAtlas("Options_InnerFrame")
+	inner:SetPoint("TOPLEFT", INNER_INSET, -INNER_TOP)
+	inner:SetPoint("BOTTOMRIGHT", -INNER_INSET, INNER_INSET)
+	profile:SetPoint("LEFT", frame, "TOPLEFT", TOP_ROW_LEFT, -TOP_ROW_MIDDLE)
+	host:SetPoint("TOPLEFT", PAGE_LEFT, -CONTENT_TOP)
+	host:SetPoint("BOTTOMRIGHT", -PAGE_RIGHT, PAGE_BOTTOM)
+	Options.Sidebar:Create(frame, SIDEBAR_LEFT, CONTENT_TOP, SIDEBAR_BOTTOM)
+	self.host, self.profile = host, profile
 
 	return frame
 end
@@ -60,11 +128,40 @@ function Window:IsOpen()
 	return self.frame ~= nil and self.frame:IsShown()
 end
 
----Shows the window. The first call creates it.
-function Window:Open()
+---Shows the window on a page and a tab, each the one last shown when none is named or there is none of that id. The
+---first call creates the window, and a page is built the first time it is shown.
+---@param id string? a page's id
+---@param tab string? the id of one of that page's tabs
+function Window:Open(id, tab)
 	local frame = self.frame or Create(self)
+	local saved = GetSaved()
+	local page = FindPage(id or saved.page)
 
 	self.frame = frame
+
+	-- No page is declared while no addon with one is loaded.
+	if page then
+		local view = self.views[page.id]
+
+		if not view then
+			view = Mixin(CreateFrame("Frame", nil, self.host), Options.PageMixin) --[[@as AUIOptionsPage]]
+			view:SetAllPoints()
+			view:Init(page)
+			self.views[page.id] = view
+		end
+
+		if self.view and self.view ~= view then
+			self.view:Hide()
+		end
+
+		self.view = view
+		view:Show()
+		saved.page = page.id
+		-- A page without tabs leaves the tab last shown as it is, for the next page that has it.
+		saved.tab = view:SetTab(tab or saved.tab) or saved.tab
+		Options.Sidebar:Select(page.id)
+	end
+
 	frame:Show()
 end
 
@@ -74,6 +171,16 @@ function Window:Close()
 	---@cast frame -nil
 
 	frame:Hide()
+end
+
+---Shows the active profile's name and reads the open page's rows again. The store calls it while the window shows, after
+---a change that was not one row's write.
+function Window:Refresh()
+	self.profile:SetFormattedText(L["Profile: %s"], Store.profile)
+
+	if self.view then
+		self.view:Refresh()
+	end
 end
 
 ---Closes the window as combat starts. It does not come back.

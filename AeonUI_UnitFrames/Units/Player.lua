@@ -1,5 +1,6 @@
 local AUI, UF = AeonUI, select(2, ...)
 
+local L = AUI.L
 local Fade = AUI.Fade
 local CastBar = UF.CastBar
 local FadeRule = UF.FadeRule
@@ -13,16 +14,65 @@ FADE_CURVE:SetType(Enum.LuaCurveType.Step)
 -- The cast bar's fill, #D6D6D6.
 local CAST_COLOR = { 214 / 255, 214 / 255, 214 / 255 }
 
+---@type table
 local settings = {
 	enabled = { kind = "boolean", default = true, label = ENABLE },
-	position = { kind = "position", default = { "BOTTOMRIGHT", "BOTTOM", -200, 469 }, layout = true, apply = "Place" },
-	width = { kind = "number", default = 280, min = 100, max = 800, step = 1, layout = true, apply = "Place" },
-	height = { kind = "number", default = 36, min = 10, max = 200, step = 1, layout = true, apply = "Place" },
+	position = {
+		kind = "position",
+		default = { "BOTTOMRIGHT", "BOTTOM", -200, 469 },
+		label = L["Position"],
+		layout = true,
+		apply = "Place",
+	},
+	width = {
+		kind = "number",
+		default = 280,
+		min = 100,
+		max = 800,
+		step = 1,
+		label = L["Width"],
+		layout = true,
+		apply = "Place",
+	},
+	height = {
+		kind = "number",
+		default = 36,
+		min = 10,
+		max = 200,
+		step = 1,
+		label = L["Height"],
+		layout = true,
+		apply = "Place",
+	},
 	castbar = {
 		enabled = { kind = "boolean", default = true, label = ENABLE, apply = "ToggleCastBar" },
-		position = { kind = "position", default = { "BOTTOM", "BOTTOM", 0, 413 }, layout = true, apply = "PlaceCastBar" },
-		width = { kind = "number", default = 369, min = 100, max = 800, step = 1, layout = true, apply = "PlaceCastBar" },
-		height = { kind = "number", default = 17, min = 10, max = 200, step = 1, layout = true, apply = "PlaceCastBar" },
+		position = {
+			kind = "position",
+			default = { "BOTTOM", "BOTTOM", 0, 413 },
+			label = L["Position"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
+		width = {
+			kind = "number",
+			default = 369,
+			min = 100,
+			max = 800,
+			step = 1,
+			label = L["Width"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
+		height = {
+			kind = "number",
+			default = 17,
+			min = 10,
+			max = 200,
+			step = 1,
+			label = L["Height"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
 	},
 }
 
@@ -32,6 +82,32 @@ local settings = {
 ---@class UFPlayer : UFFeature
 local Player = AUI.Features:New("player", settings) --[[@as UFPlayer]]
 UF.Player = Player
+
+AUI.Pages:Add({
+	id = "player",
+	group = UNITFRAME_LABEL,
+	label = PLAYER,
+	glyph = "UI-HUD-UnitFrame-Player-Group-LeaderIcon",
+	gate = settings.enabled,
+	tabs = {
+		{
+			id = "frame",
+			label = L["Frame"],
+			rows = { settings.enabled, settings.position, settings.width, settings.height },
+		},
+		{
+			id = "castbar",
+			label = HUD_EDIT_MODE_CAST_BAR_LABEL,
+			gate = settings.castbar.enabled,
+			rows = {
+				settings.castbar.enabled,
+				settings.castbar.position,
+				settings.castbar.width,
+				settings.castbar.height,
+			},
+		},
+	},
+})
 
 ---Writes the engine's value as the frame's alpha: below full health the frame is whole whatever the value, and at
 ---full health it has the value. A step curve gives a point's own value at the point and keeps it up to the next.
@@ -54,7 +130,7 @@ function Player:Enable()
 	local owner = self.owner
 
 	Frames:Mover(self, settings, HUD_EDIT_MODE_PLAYER_FRAME_LABEL)
-	CastBar:Mover(self, settings.castbar, AUI.L["Player Cast Bar"])
+	CastBar:Mover(self, settings.castbar, L["Player Cast Bar"])
 	owner:On("PLAYER_REGEN_DISABLED", self.UpdateFade)
 	owner:On("PLAYER_REGEN_ENABLED", self.UpdateFade)
 	owner:On("PLAYER_TARGET_CHANGED", self.UpdateFade)

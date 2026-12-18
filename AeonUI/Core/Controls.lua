@@ -108,8 +108,9 @@ end
 ---@param parent Frame
 ---@param setting AUISetting one with `min`, `max` and `step`
 ---@param onChange fun(value: number) runs for every new value, also one given to `SetValue`
+---@param bare boolean? without the value at the right, for a slider with a number box beside it
 ---@return MinimalSliderWithSteppersTemplate
-function Controls:Slider(parent, setting, onChange)
+function Controls:Slider(parent, setting, onChange, bare)
 	local min, max, step = setting.min, setting.max, setting.step
 	---@cast min -nil
 	---@cast max -nil
@@ -118,7 +119,7 @@ function Controls:Slider(parent, setting, onChange)
 	local right = MinimalSliderWithSteppersMixin.Label.Right
 
 	slider:SetHeight(SLIDER_HEIGHT)
-	slider:Init(min, min, max, (max - min) / step, { [right] = CreateMinimalSliderFormatter(right) })
+	slider:Init(min, min, max, (max - min) / step, bare and {} or { [right] = CreateMinimalSliderFormatter(right) })
 	slider:RegisterCallback(MinimalSliderWithSteppersMixin.Event.OnValueChanged, function(_, value)
 		onChange(value)
 	end, slider)

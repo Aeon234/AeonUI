@@ -8,9 +8,11 @@ local OPTIONS = "AeonUI_Options"
 local Launcher = {}
 AUI.Launcher = Launcher
 
----Opens the settings window, or closes one that is open. In combat it says in chat that it cannot. The first call loads
----the window's addon, and says in chat why when that fails.
-function Launcher:Toggle()
+---Opens the settings window on a page, or on the page last shown. Without a page it closes a window that is open. In
+---combat it says in chat that it cannot. The first call loads the window's addon, and says in chat why when that fails.
+---@param page string? a page's id
+---@param tab string? the id of one of that page's tabs
+function Launcher:Toggle(page, tab)
 	if InCombatLockdown() then
 		AUI:Print("%s", ERR_NOT_IN_COMBAT)
 
@@ -31,9 +33,9 @@ function Launcher:Toggle()
 	local window = AUI.Options
 	---@cast window -nil
 
-	if window:IsOpen() then
+	if not page and window:IsOpen() then
 		window:Close()
 	else
-		window:Open()
+		window:Open(page, tab)
 	end
 end

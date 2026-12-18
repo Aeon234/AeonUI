@@ -1,5 +1,6 @@
 local AUI, UF = AeonUI, select(2, ...)
 
+local L = AUI.L
 local Fade = AUI.Fade
 local CastBar = UF.CastBar
 local Frames = UF.Frames
@@ -66,16 +67,65 @@ local CAST_FADE_IN = 0.2
 ---@field PostCastUpdate fun(bar: UFTargetCastBar, unit: string, spellID: number, duration: LuaDurationObject)
 ---@field PostCastInterruptible fun(bar: UFTargetCastBar, unit: string, spellID: number, notInterruptible: boolean)
 
+---@type table
 local settings = {
 	enabled = { kind = "boolean", default = true, label = ENABLE },
-	position = { kind = "position", default = { "BOTTOMLEFT", "BOTTOM", 201, 469 }, layout = true, apply = "Place" },
-	width = { kind = "number", default = 280, min = 100, max = 800, step = 1, layout = true, apply = "Place" },
-	height = { kind = "number", default = 36, min = 10, max = 200, step = 1, layout = true, apply = "Place" },
+	position = {
+		kind = "position",
+		default = { "BOTTOMLEFT", "BOTTOM", 201, 469 },
+		label = L["Position"],
+		layout = true,
+		apply = "Place",
+	},
+	width = {
+		kind = "number",
+		default = 280,
+		min = 100,
+		max = 800,
+		step = 1,
+		label = L["Width"],
+		layout = true,
+		apply = "Place",
+	},
+	height = {
+		kind = "number",
+		default = 36,
+		min = 10,
+		max = 200,
+		step = 1,
+		label = L["Height"],
+		layout = true,
+		apply = "Place",
+	},
 	castbar = {
 		enabled = { kind = "boolean", default = true, label = ENABLE, apply = "ToggleCastBar" },
-		position = { kind = "position", default = { "BOTTOM", "BOTTOM", 0, 545 }, layout = true, apply = "PlaceCastBar" },
-		width = { kind = "number", default = 369, min = 100, max = 800, step = 1, layout = true, apply = "PlaceCastBar" },
-		height = { kind = "number", default = 26, min = 10, max = 200, step = 1, layout = true, apply = "PlaceCastBar" },
+		position = {
+			kind = "position",
+			default = { "BOTTOM", "BOTTOM", 0, 545 },
+			label = L["Position"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
+		width = {
+			kind = "number",
+			default = 369,
+			min = 100,
+			max = 800,
+			step = 1,
+			label = L["Width"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
+		height = {
+			kind = "number",
+			default = 26,
+			min = 10,
+			max = 200,
+			step = 1,
+			label = L["Height"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
 	},
 }
 
@@ -85,6 +135,32 @@ local settings = {
 ---@field name FontString? the hanging row's name; nothing reads or anchors to it, since its text may be secret
 local Target = AUI.Features:New("target", settings) --[[@as UFTarget]]
 UF.Target = Target
+
+AUI.Pages:Add({
+	id = "target",
+	group = UNITFRAME_LABEL,
+	label = TARGET,
+	glyph = "Adventures-Target-Indicator",
+	gate = settings.enabled,
+	tabs = {
+		{
+			id = "frame",
+			label = L["Frame"],
+			rows = { settings.enabled, settings.position, settings.width, settings.height },
+		},
+		{
+			id = "castbar",
+			label = HUD_EDIT_MODE_CAST_BAR_LABEL,
+			gate = settings.castbar.enabled,
+			rows = {
+				settings.castbar.enabled,
+				settings.castbar.position,
+				settings.castbar.width,
+				settings.castbar.height,
+			},
+		},
+	},
+})
 
 ---Colors the power bar by the unit's power type. oUF calls it with every update of the element, and an amount of power
 ---changes no color.
@@ -330,7 +406,7 @@ function Target:Enable()
 	local owner = self.owner
 
 	Frames:Mover(self, settings, HUD_EDIT_MODE_TARGET_FRAME_LABEL)
-	CastBar:Mover(self, settings.castbar, AUI.L["Target Cast Bar"])
+	CastBar:Mover(self, settings.castbar, L["Target Cast Bar"])
 	owner:OnUnit("UNIT_NAME_UPDATE", self.UpdateRow, "target")
 	owner:OnUnit("UNIT_LEVEL", self.UpdateRow, "target")
 	owner:OnUnit("UNIT_CLASSIFICATION_CHANGED", self.UpdateRow, "target")

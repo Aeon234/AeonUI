@@ -20,6 +20,8 @@ local SECTIONS = { "profiles", "chars", "global" }
 ---@field profile string the active profile's name
 ---@field root AUISavedRoot! the saved root, set by `Load`
 ---@field guid string! the player's GUID, set by `Load`
+---@field watcher fun(target: any)? the listener `Watch` was given
+---@field watched any? what the listener is called with
 local Store = { trees = {}, profile = DEFAULT }
 AUI.Store = Store
 
@@ -53,6 +55,10 @@ local function Activate(self, name)
 	self.profile = name
 	ResolveAll(self)
 	Features:Refresh()
+
+	if self.watcher then
+		self.watcher(self.watched)
+	end
 end
 
 ---Returns the resolved table that holds a setting's value, and the value's key in it.
@@ -139,6 +145,14 @@ function Store:Load(saved, guid)
 	ResolveAll(self)
 
 	return root, setAside
+end
+
+---Has `method(target)` called after every change that refills the resolved tables, once the feature registry has
+---followed it. There is one listener: a call replaces the last, and one without a method ends it.
+---@param method fun(target: any)?
+---@param target any?
+function Store:Watch(method, target)
+	self.watcher, self.watched = method, target
 end
 
 ---Returns a setting's resolved value. A table is the resolved one itself, for reading only.

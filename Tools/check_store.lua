@@ -472,4 +472,42 @@ V.Store:Preview(SV.position, { "LEFT", "LEFT", 7, 0 })
 V.Store:Create("Other")
 Check("a profile switch drops a preview", V.db.test.position[1], "CENTER")
 
+-- Watch: one listener, told after the feature registry, for every change that refills the resolved tables.
+local W = Fresh()
+local SW = W.Store:Declare("test", Tree())
+local calls, seenTarget, seenPasses, seenWidth = 0, nil, nil, nil
+local target = {}
+
+W.Store:Load(nil, GUID)
+W.Store:Watch(function(given)
+	calls = calls + 1
+	seenTarget, seenPasses, seenWidth = given, W.Features.passes, W.db.test.width
+end, target)
+W.Store:Set(SW.width, 500)
+Check("a write is not reported", calls, 0)
+W.Store:Preview(SW.width, 510)
+Check("nor is a preview", calls, 0)
+W.Store:Switch("Default")
+Check("nor a switch to the active profile", calls, 0)
+W.Store:Switch("Missing")
+Check("nor a refused switch", calls, 0)
+W.Store:Create("Second")
+Check("a new profile is reported", calls, 1)
+Check("with the target", seenTarget, target)
+Check("after the feature registry's pass", seenPasses, 1)
+Check("and after the tables were refilled", seenWidth, 369)
+W.Store:Switch("Default")
+Check("a switch is reported", calls, 2)
+Check("with the profile's values", seenWidth, 500)
+W.Store:Create("Default", "Second")
+Check("a copy over the active profile is reported", calls, 3)
+W.Store:Watch(function()
+	calls = calls + 10
+end)
+W.Store:Switch("Second")
+Check("a second listener replaces the first", calls, 13)
+W.Store:Watch(nil)
+W.Store:Switch("Default")
+Check("and none is told once it has ended", calls, 13)
+
 print(("check_store: %d checks passed"):format(checks))

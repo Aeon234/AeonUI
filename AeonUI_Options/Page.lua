@@ -1,0 +1,205 @@
+---@type AUI, AUIOptions
+local AUI, Options = AeonUI, select(2, ...)
+
+local Store = AUI.Store
+
+-- Where the title lies, from the page's top left corner, and how far under the page's top edge the divider is, in units.
+local TITLE_LEFT = 7
+local TITLE_TOP = 22
+local DIVIDER_TOP = 50
+
+-- The tab row: where its first tab starts, how far under the page's top edge its line is, how tall a tab's button is,
+-- what lies between two tabs and what a tab keeps free beside its text, both sides together. In units.
+local TABS_LEFT = 7
+local TABS_BOTTOM = 82
+local TAB_HEIGHT = 30
+local TAB_GAP = 5
+local TAB_PADDING = 40
+
+-- The color of the line under the tabs, #FFBE82 at 28%.
+local TABS_LINE = { 1, 190 / 255, 130 / 255, 0.28 }
+
+-- How far under the page's top edge the first row starts, without tabs and with them, what lies between two rows, and
+-- what the rows keep free at the right, in units.
+local ROWS_TOP = 62
+local ROWS_TOP_TABBED = 94
+local ROW_SPACING = 9
+local ROWS_RIGHT = 20
+
+---A tab of the client's Settings panel, with the fields and methods of its template that the page uses.
+---@class AUIOptionsTabButton : Button
+---@field Text FontString
+---@field over boolean? the template's: the cursor is on the tab
+---@field IsSelected fun(self: AUIOptionsTabButton): boolean
+---@field SetSelected fun(self: AUIOptionsTabButton, selected: boolean)
+---@field OnSelected fun(self: AUIOptionsTabButton, selected: boolean) the template calls it when the selection changes
+
+---The rows of one tab, or all of a page without tabs.
+---@class AUIOptionsPagePart
+---@field id string? the tab's id; nil on a page without tabs
+---@field gate AUISetting? the tab's
+---@field body Frame holds the rows
+---@field rows AUIOptionsRow[]
+---@field button AUIOptionsTabButton? the tab's button
+
+---One page of the settings window, built from a feature's declaration: a title, then tabs or a divider, then rows.
+---@class AUIOptionsPage : Frame
+---@field page AUIPage
+---@field parts AUIOptionsPagePart[]
+---@field shown AUIOptionsPagePart! the part on screen, set by `SetTab`
+local PageMixin = {}
+Options.PageMixin = PageMixin
+
+---Gives a tab's text the size of the window's other text. The template draws it smaller.
+---@param button AUIOptionsTabButton
+local function PaintTab(button)
+	button.Text:SetFontObject((button:IsSelected() or button.over) and "GameFontHighlight" or "GameFontNormal")
+end
+
+---@param button AUIOptionsTabButton
+---@param selected boolean
+local function OnTabSelected(button, selected)
+	MinimalTabMixin.OnSelected(button, selected)
+	PaintTab(button)
+end
+
+---Creates a tab's button, right of the one before it.
+---@param self AUIOptionsPage
+---@param tab AUIPageTab
+---@param previous AUIOptionsTabButton?
+---@return AUIOptionsTabButton
+local function CreateTab(self, tab, previous)
+	local button = CreateFrame("Button", nil, self, "MinimalTabTemplate") --[[@as AUIOptionsTabButton]]
+
+	button.OnSelected = OnTabSelected
+	button:HookScript("OnEnter", PaintTab)
+	button:HookScript("OnLeave", PaintTab)
+	-- The template's own click would deselect the tab that is selected.
+	button:SetScript("OnClick", function()
+		Options.Window:Open(self.page.id, tab.id)
+	end)
+	-- The template takes its text and its width from a key the client sets before the frame loads.
+	button.Text:SetText(tab.label)
+	PaintTab(button)
+	button:SetSize(button.Text:GetStringWidth() + TAB_PADDING, TAB_HEIGHT)
+
+	if previous then
+		button:SetPoint("BOTTOMLEFT", previous, "BOTTOMRIGHT", TAB_GAP, 0)
+	else
+		button:SetPoint("BOTTOMLEFT", self, "TOPLEFT", TABS_LEFT, -TABS_BOTTOM)
+	end
+
+	return button
+end
+
+---Creates the rows of a tab, or of a page without tabs, hidden.
+---@param self AUIOptionsPage
+---@param settings AUISetting[]
+---@param top number how far under the page's top edge the first row starts
+---@return AUIOptionsPagePart
+local function CreatePart(self, settings, top)
+	local body = CreateFrame("Frame", nil, self)
+	local rows = {}
+
+	local function Refresh()
+		self:Refresh()
+	end
+
+	body:Hide()
+	body:SetPoint("TOPLEFT", 0, -top)
+	body:SetPoint("BOTTOMRIGHT", -ROWS_RIGHT, 0)
+
+	for index, setting in ipairs(settings) do
+		local row = Mixin(CreateFrame("Frame", nil, body), Options.RowMixin) --[[@as AUIOptionsRow]]
+
+		row:Init(setting, Refresh)
+
+		if index == 1 then
+			row:SetPoint("TOPLEFT")
+			row:SetPoint("TOPRIGHT")
+		else
+			row:SetPoint("TOPLEFT", rows[index - 1], "BOTTOMLEFT", 0, -ROW_SPACING)
+			row:SetPoint("TOPRIGHT", rows[index - 1], "BOTTOMRIGHT", 0, -ROW_SPACING)
+		end
+
+		rows[index] = row
+	end
+
+	return { body = body, rows = rows }
+end
+
+---Creates the page's parts. The caller places the page; `SetTab` then shows a tab.
+---@param page AUIPage
+function PageMixin:Init(page)
+	local title = self:CreateFontString(nil, "ARTWORK", "GameFontHighlightHuge")
+	local line = self:CreateTexture(nil, "ARTWORK")
+	local tabs = page.tabs
+
+	self.page, self.parts = page, {}
+	title:SetPoint("TOPLEFT", TITLE_LEFT, -TITLE_TOP)
+	title:SetText(page.label)
+
+	if not tabs then
+		line:SetAtlas("Options_HorizontalDivider", true)
+		line:SetPoint("TOP", 0, -DIVIDER_TOP)
+		-- A page with tabs has a list of them; one without has rows.
+		self.parts[1] = CreatePart(self, page.rows --[[@as AUISetting[] ]], ROWS_TOP)
+
+		return
+	end
+
+	line:SetColorTexture(unpack(TABS_LINE))
+	line:SetHeight(1)
+	line:SetPoint("TOPLEFT", TABS_LEFT, -TABS_BOTTOM)
+	line:SetPoint("TOPRIGHT", 0, -TABS_BOTTOM)
+
+	for index, tab in ipairs(tabs) do
+		local part = CreatePart(self, tab.rows, ROWS_TOP_TABBED)
+		local previous = self.parts[index - 1]
+
+		part.id, part.gate = tab.id, tab.gate
+		part.button = CreateTab(self, tab, previous and previous.button)
+		self.parts[index] = part
+	end
+end
+
+---Shows a tab and reads its rows. A page that has no tab of that id shows its first, and a page without tabs its rows.
+---@param id string?
+---@return string? id the id of the tab on screen; nil on a page without tabs
+function PageMixin:SetTab(id)
+	local chosen = self.parts[1]
+
+	for _, part in ipairs(self.parts) do
+		if part.id == id then
+			chosen = part
+		end
+	end
+
+	for _, part in ipairs(self.parts) do
+		part.body:SetShown(part == chosen)
+
+		if part.button then
+			part.button:SetSelected(part == chosen)
+		end
+	end
+
+	self.shown = chosen
+	self:Refresh()
+
+	return chosen.id
+end
+
+---Reads the rows on screen again. A row is grayed while the page's gate or its tab's gate is off, unless it is that
+---gate's own row.
+function PageMixin:Refresh()
+	local part = self.shown
+	local pageGate, tabGate = self.page.gate, part.gate
+	local pageOn = not pageGate or Store:Get(pageGate) == true
+	local tabOn = not tabGate or Store:Get(tabGate) == true
+
+	for _, row in ipairs(part.rows) do
+		local setting = row.setting
+
+		row:Refresh((pageOn or setting == pageGate) and (tabOn or setting == tabGate))
+	end
+end

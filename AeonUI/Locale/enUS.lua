@@ -59,3 +59,6 @@ L["X"] = "X"
 L["Y"] = "Y"
 L["Width"] = "Width"
 L["Height"] = "Height"
+
+-- A frame's position as one setting (settings pages)
+L["Position"] = "Position"

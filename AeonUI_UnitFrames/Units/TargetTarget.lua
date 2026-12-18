@@ -1,5 +1,6 @@
 local AUI, UF = AeonUI, select(2, ...)
 
+local L = AUI.L
 local FadeRule = UF.FadeRule
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
@@ -11,11 +12,36 @@ local NAME_SPACING = 6
 -- How often the frame is updated while it shows, in seconds. The client has no event for most of what changes on it.
 local REFRESH = 0.5
 
+---@type table
 local settings = {
 	enabled = { kind = "boolean", default = true, label = ENABLE },
-	position = { kind = "position", default = { "BOTTOMLEFT", "BOTTOM", 201, 432 }, layout = true, apply = "Place" },
-	width = { kind = "number", default = 120, min = 100, max = 800, step = 1, layout = true, apply = "Place" },
-	height = { kind = "number", default = 35, min = 10, max = 200, step = 1, layout = true, apply = "Place" },
+	position = {
+		kind = "position",
+		default = { "BOTTOMLEFT", "BOTTOM", 201, 432 },
+		label = L["Position"],
+		layout = true,
+		apply = "Place",
+	},
+	width = {
+		kind = "number",
+		default = 120,
+		min = 100,
+		max = 800,
+		step = 1,
+		label = L["Width"],
+		layout = true,
+		apply = "Place",
+	},
+	height = {
+		kind = "number",
+		default = 35,
+		min = 10,
+		max = 200,
+		step = 1,
+		label = L["Height"],
+		layout = true,
+		apply = "Place",
+	},
 }
 
 ---Target of Target. The client's unit watch shows it while the target has a target. It is whole in combat and faded out
@@ -24,6 +50,15 @@ local settings = {
 ---@field ticker FunctionContainer? updates the frame; set while it runs, which is while the frame shows and is on
 local TargetTarget = AUI.Features:New("targettarget", settings) --[[@as UFTargetTarget]]
 UF.TargetTarget = TargetTarget
+
+AUI.Pages:Add({
+	id = "targettarget",
+	group = UNITFRAME_LABEL,
+	label = SHOW_TARGET_OF_TARGET_TEXT,
+	glyph = "UI-HUD-UnitFrame-Target-HighLevelTarget_Icon",
+	gate = settings.enabled,
+	rows = { settings.enabled, settings.position, settings.width, settings.height },
+})
 
 -- One function for every ticker.
 local function Tick()
