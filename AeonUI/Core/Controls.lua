@@ -48,6 +48,32 @@ function Controls:Dialog(name, parent, title, onClose)
 	return dialog, text
 end
 
+---Creates the strip along a frame's top edge that moves the frame while it is dragged. The frame is movable, and the
+---client saves no place for it.
+---@param frame Frame
+---@param height number how tall the strip is, in units
+function Controls:Handle(frame, height)
+	local handle = CreateFrame("Frame", nil, frame)
+
+	local function Stop()
+		frame:StopMovingOrSizing()
+	end
+
+	handle:SetPoint("TOPLEFT")
+	handle:SetPoint("TOPRIGHT")
+	handle:SetHeight(height)
+	handle:EnableMouse(true)
+	handle:RegisterForDrag("LeftButton")
+	handle:SetScript("OnDragStart", function()
+		frame:StartMoving()
+		-- The client would otherwise save the place and restore it at the next login.
+		frame:SetUserPlaced(false)
+	end)
+	handle:SetScript("OnDragStop", Stop)
+	-- A frame may be hidden while it is dragged.
+	handle:SetScript("OnHide", Stop)
+end
+
 ---Creates a panel button that is wide enough for its text.
 ---@param parent Frame
 ---@param text string

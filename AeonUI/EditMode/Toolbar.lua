@@ -40,30 +40,6 @@ local GRAY = 154 / 255
 local Toolbar = {}
 AUI.Toolbar = Toolbar
 
----Creates the strip over the title that moves the toolbar while it is dragged.
----@param frame Frame
-local function CreateHandle(frame)
-	local handle = CreateFrame("Frame", nil, frame)
-
-	local function Stop()
-		frame:StopMovingOrSizing()
-	end
-
-	handle:SetPoint("TOPLEFT")
-	handle:SetPoint("TOPRIGHT")
-	handle:SetHeight(TITLE_HEIGHT)
-	handle:EnableMouse(true)
-	handle:RegisterForDrag("LeftButton")
-	handle:SetScript("OnDragStart", function()
-		frame:StartMoving()
-		-- The client would otherwise save the place and restore it at the next login.
-		frame:SetUserPlaced(false)
-	end)
-	handle:SetScript("OnDragStop", Stop)
-	-- Combat hides a toolbar that is being dragged.
-	handle:SetScript("OnHide", Stop)
-end
-
 ---Creates a checkbox with a text at its right. A click on the text counts as one on the box. The caller places the box.
 ---@param frame Frame
 ---@param text string
@@ -113,7 +89,7 @@ function Toolbar:Create(root)
 	frame:SetPoint("TOP", 0, -TOP_OFFSET)
 	frame:SetMovable(true)
 	frame:SetClampedToScreen(true)
-	CreateHandle(frame)
+	Controls:Handle(frame, TITLE_HEIGHT)
 
 	save:SetPoint("BOTTOMRIGHT", -SIDE, BOTTOM)
 	revert:SetPoint("RIGHT", save, "LEFT", -SPACING, 0)

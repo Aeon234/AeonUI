@@ -15,6 +15,7 @@ externals:
 move-folders:
   AeonUI/AeonUI: AeonUI
   AeonUI/AeonUI_UnitFrames: AeonUI_UnitFrames
+  AeonUI/AeonUI_Options: AeonUI_Options
 
 ignore:
   - .pkgmeta

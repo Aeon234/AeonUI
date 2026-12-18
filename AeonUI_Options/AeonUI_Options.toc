@@ -1,0 +1,11 @@
+## Interface: 120107, 16001
+## Title: |cff00a3e3Aeon|r|cfff2e6c8UI|r Options
+## Notes: The settings window of |cff00a3e3Aeon|r|cfff2e6c8UI|r.
+## Author: Aeon
+## Version: @project-version@
+
+## LoadOnDemand: 1
+## Dependencies: AeonUI
+
+Locale\Locale.xml
+Options.xml

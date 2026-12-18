@@ -18,6 +18,8 @@ local addonName = ...
 ---@field Fonts AUIFonts
 ---@field Controls AUIControls
 ---@field Fade AUIFade
+---@field Launcher AUILauncher
+---@field Options AUIOptionsWindow? the settings window, set when `AeonUI_Options` has loaded
 ---@field EditMode AUIEditMode
 ---@field Geometry AUIGeometry
 ---@field Grid AUIGrid
@@ -79,6 +81,10 @@ SlashCmdList.AEONUI = function(message)
 		return
 	elseif command:lower() == "edit" and AUI.Store.root then
 		AUI.EditMode:Toggle()
+
+		return
+	elseif command == "" and AUI.Store.root then
+		AUI.Launcher:Toggle()
 
 		return
 	end
