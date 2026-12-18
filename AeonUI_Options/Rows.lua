@@ -3,6 +3,7 @@
 ---@field RowMixin AUIOptionsRow
 ---@field PageMixin AUIOptionsPage
 ---@field Sidebar AUIOptionsSidebar
+---@field Profiles AUIPage the window's own page; it names no group and is not in the base's list
 ---@field Window AUIOptionsWindow
 
 ---@type AUI, AUIOptions

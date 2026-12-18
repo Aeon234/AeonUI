@@ -209,13 +209,12 @@ local function BuildProfile(body)
 	end
 end
 
--- The window's own page, first in the sidebar and in a group of its own. Its tabs are built by hand.
-table.insert(AUI.Pages.list, 1, {
+-- The window's own page. It is in no group: the sidebar pins its entry under the list. Its tabs are built by hand.
+Options.Profiles = {
 	id = "profiles",
-	group = GENERAL,
 	label = L["Profiles"],
 	glyph = "socialqueuing-icon-group",
 	tabs = {
 		{ id = "profile", label = L["Profile"], rows = {}, build = BuildProfile },
 	},
-})
+} --[[@as AUIPage]]

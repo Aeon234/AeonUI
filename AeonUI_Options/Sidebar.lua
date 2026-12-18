@@ -35,11 +35,12 @@ local GROUP_GAP = 8
 ---@field entries AUIOptionsEntry[]
 ---@field folded boolean not stored, so a group is open after a login
 
----The settings window's list of pages, by group. It is built once, from the pages declared by then.
+---The settings window's list of pages, by group, with the entry of the window's own page pinned under it. It is built
+---once, from the pages declared by then.
 ---@class AUIOptionsSidebar
 ---@field frame Frame! set by `Create`
 ---@field groups AUIOptionsGroup[] in the order the groups first appear among the pages
----@field entries table<string, AUIOptionsEntry> by page id
+---@field entries table<string, AUIOptionsEntry> by page id, the pinned one included
 local Sidebar = { groups = {}, entries = {} }
 Options.Sidebar = Sidebar
 
@@ -119,20 +120,18 @@ local function CreateGroup(self, name)
 	return group
 end
 
----Creates a page's entry under its group's last.
----@param group AUIOptionsGroup
+---Creates a page's entry. The caller places it.
+---@param parent Frame clips the entry's highlight, which is wider than the entry
 ---@param page AUIPage
 ---@return AUIOptionsEntry
-local function CreateEntry(group, page)
-	local entry = CreateFrame("Button", nil, group.frame) --[[@as AUIOptionsEntry]]
+local function CreateEntry(parent, page)
+	local entry = CreateFrame("Button", nil, parent) --[[@as AUIOptionsEntry]]
 	local glyph = entry:CreateTexture(nil, "ARTWORK")
-	local index = #group.entries + 1
 
 	entry.back = entry:CreateTexture(nil, "BACKGROUND")
 	entry.label = entry:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 
 	entry:SetSize(ENTRY_WIDTH, ENTRY_HEIGHT)
-	entry:SetPoint("TOPLEFT", BLEED, -HEADER_HEIGHT - index * (ENTRY_GAP + ENTRY_HEIGHT) + ENTRY_HEIGHT)
 	entry:SetScript("OnEnter", OnEntryEnter)
 	entry:SetScript("OnLeave", OnEntryLeave)
 	entry:SetScript("OnClick", function()
@@ -145,19 +144,21 @@ local function CreateEntry(group, page)
 	glyph:SetPoint("LEFT", GLYPH_LEFT, 0)
 	entry.label:SetPoint("LEFT", ENTRY_TEXT, 1)
 	entry.label:SetText(page.label)
-	group.entries[index] = entry
 
 	return entry
 end
 
----Creates the sidebar with a group for each one the pages name and an entry for each page. Runs once, when the window
----is created.
+---Creates the sidebar with a group for each one the pages name and an entry for each page, and the entry of the window's
+---own page at its bottom edge. Runs once, when the window is created.
 ---@param window Frame
 ---@param left number where the sidebar lies in the window, in units
 ---@param top number
 ---@param bottom number
 function Sidebar:Create(window, left, top, bottom)
 	local frame = CreateFrame("Frame", nil, window)
+	local foot = CreateFrame("Frame", nil, frame)
+	local own = Options.Profiles
+	local pinned = CreateEntry(foot, own)
 	local byName = {}
 
 	self.frame = frame
@@ -174,8 +175,20 @@ function Sidebar:Create(window, left, top, bottom)
 			self.groups[#self.groups + 1] = group
 		end
 
-		self.entries[page.id] = CreateEntry(group, page)
+		local index = #group.entries + 1
+		local entry = CreateEntry(group.frame, page)
+
+		entry:SetPoint("TOPLEFT", BLEED, -HEADER_HEIGHT - index * (ENTRY_GAP + ENTRY_HEIGHT) + ENTRY_HEIGHT)
+		group.entries[index] = entry
+		self.entries[page.id] = entry
 	end
+
+	-- Under the list and apart from it, so that it shows whatever the list holds.
+	foot:SetClipsChildren(true)
+	foot:SetPoint("BOTTOMLEFT", -BLEED, 0)
+	foot:SetSize(BLEED + WIDTH, ENTRY_GAP + ENTRY_HEIGHT)
+	pinned:SetPoint("BOTTOMLEFT", BLEED, 0)
+	self.entries[own.id] = pinned
 
 	Layout(self)
 end

@@ -63,11 +63,16 @@ local function GetSaved()
 	return saved
 end
 
----Returns the declared page of an id, or the first one declared when there is none of that id.
+---Returns the page of an id: the window's own, or a declared one. When there is none of that id it is the first one
+---declared, or the window's own while no addon with a page is loaded.
 ---@param id any what was asked for or saved
----@return AUIPage? page nil when no page is declared
+---@return AUIPage
 local function FindPage(id)
-	local list = AUI.Pages.list
+	local own, list = Options.Profiles, AUI.Pages.list
+
+	if own.id == id then
+		return own
+	end
 
 	for _, page in ipairs(list) do
 		if page.id == id then
@@ -75,7 +80,7 @@ local function FindPage(id)
 		end
 	end
 
-	return list[1]
+	return list[1] or own
 end
 
 ---Creates the window, hidden, at its default place. Runs once, when the window first opens.
@@ -155,34 +160,31 @@ function Window:Open(id, tab)
 	local frame = self.frame or Create(self)
 	local saved = GetSaved()
 	local page = FindPage(id or saved.page)
+	local view = self.views[page.id]
 
 	self.frame = frame
 
-	-- No page is declared while no addon with one is loaded.
-	if page then
-		local view = self.views[page.id]
-
-		if not view then
-			view = Mixin(CreateFrame("Frame", nil, self.host), Options.PageMixin) --[[@as AUIOptionsPage]]
-			view:SetAllPoints()
-			view:Init(page)
-			self.views[page.id] = view
-		end
-
-		if self.view and self.view ~= view then
-			self.view:Hide()
-		end
-
-		self.view = view
-		view:Show()
-		saved.page = page.id
-		local shown = view:SetTab(tab or saved.tab)
-
-		-- Only a tab that was asked for is kept. A page without tabs, or without the kept one, leaves it as it is, for
-		-- the next page that has it.
-		saved.tab = tab and shown or saved.tab
-		Options.Sidebar:Select(page.id)
+	if not view then
+		view = Mixin(CreateFrame("Frame", nil, self.host), Options.PageMixin) --[[@as AUIOptionsPage]]
+		view:SetAllPoints()
+		view:Init(page)
+		self.views[page.id] = view
 	end
+
+	if self.view and self.view ~= view then
+		self.view:Hide()
+	end
+
+	self.view = view
+	view:Show()
+	saved.page = page.id
+
+	local shown = view:SetTab(tab or saved.tab)
+
+	-- Only a tab that was asked for is kept. A page without tabs, or without the kept one, leaves it as it is, for the
+	-- next page that has it.
+	saved.tab = tab and shown or saved.tab
+	Options.Sidebar:Select(page.id)
 
 	-- A window that shows starts test mode itself.
 	if frame:IsShown() then
