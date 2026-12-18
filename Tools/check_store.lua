@@ -682,4 +682,78 @@ R2.Store:Load(rootR, OTHER_GUID)
 Check("another character logs in on the renamed profile", R2.Store.profile, "Uno")
 Check("with its values", R2.db.test.width, 430)
 
+-- ApplyTemplate: every layout setting of a declared group loses its saved change; the rest of the profile stays.
+local function LayoutTree()
+	return {
+		enabled = { kind = "boolean", default = true, layout = true },
+		width = { kind = "number", default = 280, layout = true },
+		alpha = { kind = "number", default = 1 },
+		bar = {
+			enabled = { kind = "boolean", default = true, layout = true },
+			position = { kind = "position", default = { "CENTER", "CENTER", 0, 0 }, layout = true },
+			name = { kind = "string", default = "Bar" },
+		},
+		strip = { height = { kind = "number", default = 5, layout = true } },
+	}
+end
+
+local T = Fresh()
+local ST = T.Store:Declare("frame", LayoutTree())
+local SO = T.Store:Declare("test", Tree())
+local rootT = T.Store:Load({
+	version = 1,
+	profiles = {
+		Default = { frame = { width = 300 } },
+		Laid = {
+			frame = {
+				enabled = false,
+				width = 320,
+				alpha = 0.5,
+				bar = { enabled = false, position = { "TOP", "TOP", 0, -10 }, name = "Named" },
+				strip = { height = 9 },
+			},
+			test = { width = 500 },
+			other = { size = 3 },
+			broken = "text",
+		},
+	},
+	chars = { [GUID] = { profile = "Laid" } },
+}, GUID)
+local changesT, resolvedT, barT = rootT.profiles.Laid, T.db.frame, T.db.frame.bar
+local applied = 0
+
+T.Store:Watch(function()
+	applied = applied + 1
+end)
+T.Store:Preview(ST.alpha, 0.7)
+T.Store:ApplyTemplate()
+Check("a layout setting loses its change", changesT.frame.width, nil)
+Check("a layout boolean too", changesT.frame.enabled, nil)
+Check("and one in a subgroup", changesT.frame.bar.enabled, nil)
+Check("and a position", changesT.frame.bar.position, nil)
+Check("a subgroup that leaves empty is pruned", changesT.frame.strip, nil)
+Check("a setting that is no layout keeps its change", changesT.frame.alpha, 0.5)
+Check("in a subgroup too", changesT.frame.bar.name, "Named")
+Check("a group with no layout setting is untouched", changesT.test.width, 500)
+Check("an undeclared group is left alone", changesT.other.size, 3)
+Check("so is a group that is no table", changesT.broken, "text")
+Check("the profile's table is the same", rootT.profiles.Laid, changesT)
+Check("the resolved width is the default", T.db.frame.width, 280)
+Check("the resolved boolean is the default", T.db.frame.enabled, true)
+Check("the resolved position is the default", T.db.frame.bar.position[1], "CENTER")
+Check("a saved value that is no layout resolves, and its preview is dropped", T.db.frame.alpha, 0.5)
+Check("the resolved table is the same table", T.db.frame == resolvedT and T.db.frame.bar == barT, true)
+Check("the registry follows once", T.Features.passes, 1)
+Check("the listener is told once", applied, 1)
+Check("the profile stays active", T.Store.profile, "Laid")
+Check("another profile keeps its changes", rootT.profiles.Default.frame.width, 300)
+T.Store:Set(SO.width, 369)
+T.Store:Set(ST.alpha, 1)
+T.Store:Set(ST.bar.name, "Bar")
+T.Store:ApplyTemplate()
+Check("a template over a profile with nothing to clear", next(changesT.other) ~= nil and changesT.frame == nil, true)
+rootT.profiles.Laid.frame = "text"
+Check("a declared group saved as text does not stop it", pcall(T.Store.ApplyTemplate, T.Store), true)
+Check("and is left as it is", rootT.profiles.Laid.frame, "text")
+
 print(("check_store: %d checks passed"):format(checks))

@@ -19,7 +19,7 @@ local TEST_HEALTH = 65
 
 ---@type table
 local settings = {
-	enabled = { kind = "boolean", default = true, label = ENABLE },
+	enabled = { kind = "boolean", default = true, label = ENABLE, layout = true },
 	position = {
 		kind = "position",
 		default = { "BOTTOMLEFT", "BOTTOM", 201, 432 },

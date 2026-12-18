@@ -54,15 +54,7 @@ end
 ---@param self AUIStore
 ---@param name string
 local function Activate(self, name)
-	local chars = self.root.chars
-	local entry = chars[self.guid]
-
-	if type(entry) ~= "table" then
-		entry = {}
-		chars[self.guid] = entry
-	end
-
-	entry.profile = name
+	self:Entry().profile = name
 	self.profile = name
 	Refill(self)
 end
@@ -158,6 +150,20 @@ function Store:Load(saved, guid)
 	ResolveAll(self)
 
 	return root, setAside
+end
+
+---Returns the character's entry in the saved root, made when it has none or one that is no table.
+---@return table
+function Store:Entry()
+	local chars = self.root.chars
+	local entry = chars[self.guid]
+
+	if type(entry) ~= "table" then
+		entry = {}
+		chars[self.guid] = entry
+	end
+
+	return entry
 end
 
 ---Has `method(target)` called after every change that refills the resolved tables, once the feature registry has
@@ -276,6 +282,31 @@ function Store:Reset()
 
 	for key in pairs(changes) do
 		changes[key] = nil
+	end
+
+	Refill(self)
+end
+
+---Clears a profile's saved change of every setting under `node` that a layout template writes.
+---@param changes table a profile's saved changes
+---@param node table a declared group or subgroup
+local function ClearLayout(changes, node)
+	for _, child in pairs(node) do
+		if type(child.kind) ~= "string" then
+			ClearLayout(changes, child)
+		elseif child.layout then
+			Schema:Write(changes, child, child.default)
+		end
+	end
+end
+
+---Applies the Tank/DPS layout template to the active profile. Its values are the defaults, so every layout setting of a
+---declared group loses its saved change. Every declared group is then resolved again and the feature registry follows.
+function Store:ApplyTemplate()
+	local changes = self.root.profiles[self.profile]
+
+	for _, tree in pairs(self.trees) do
+		ClearLayout(changes, tree)
 	end
 
 	Refill(self)

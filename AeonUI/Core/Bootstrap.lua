@@ -24,6 +24,11 @@ function Bootstrap:OnLogin()
 		AUI:Print(L["Saved settings could not be used and were set aside. AeonUI is using default settings."])
 	end
 
+	-- The character's specialization may name another profile, which the features then start on.
+	if AUI.Specs then
+		AUI.Specs:Start()
+	end
+
 	AUI.Scale:Start()
 	AUI.Features:Start()
 	AUI.Launcher:Start()

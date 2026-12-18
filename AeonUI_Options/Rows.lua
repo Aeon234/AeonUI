@@ -41,14 +41,12 @@ local CHOICE_WIDTH = 200
 local NAME_WIDTH = 195
 local NAME_HEIGHT = 20
 
--- A grayed row's alpha.
-local OFF_ALPHA = 0.45
-
 ---What every row of a page shares, and the controls of the rows that are no settings: those of the Profiles page.
 ---@class AUIOptionsRows
 ---@field spacing number what lies between two rows, in units
 ---@field nameLetters integer how many letters a profile's name may have
-local Rows = { spacing = 9, nameLetters = 30 }
+---@field offAlpha number a grayed row's alpha
+local Rows = { spacing = 9, nameLetters = 30, offAlpha = 0.45 }
 Options.Rows = Rows
 
 ---Gives a frame a row's height and its label at the left. The caller places the frame and gives it a width.
@@ -66,6 +64,18 @@ function Rows:Label(row, text)
 	label:SetText(text)
 
 	return label
+end
+
+---Creates a checkbox where a row's control starts.
+---@param row Frame
+---@param onChange fun(checked: boolean) runs for a click, not for `SetChecked`
+---@return CheckButton
+function Rows:Check(row, onChange)
+	local checkbox = Controls:Checkbox(row, onChange)
+
+	checkbox:SetPoint("LEFT", row, "CENTER", CONTROL_LEFT, 0)
+
+	return checkbox
 end
 
 ---Creates a dropdown where a row's control starts. The caller calls its `GenerateMenu` after the list has changed, which
@@ -305,7 +315,7 @@ function RowMixin:Refresh(enabled)
 	self.display(value)
 	self.reset:SetShown(not Schema:Equal(value, setting.default))
 	self.reset:SetEnabled(enabled)
-	self:SetAlpha(enabled and 1 or OFF_ALPHA)
+	self:SetAlpha(enabled and 1 or Rows.offAlpha)
 
 	for _, control in ipairs(self.controls) do
 		control:SetEnabled(enabled)

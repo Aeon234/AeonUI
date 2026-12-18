@@ -6,9 +6,10 @@ L["The settings window closed for combat."] = "The settings window closed for co
 -- The top row's text, with the active profile's name (Window)
 L["Profile: %s"] = "Profile: %s"
 
--- The page of the profiles and its first tab (Profiles)
+-- The page of the profiles and its tabs (Profiles)
 L["Profiles"] = "Profiles"
 L["Profile"] = "Profile"
+L["Templates and Specializations"] = "Templates and Specializations"
 
 -- The Profile tab's sections and rows (Profiles)
 L["Current Profile"] = "Current Profile"
@@ -20,6 +21,15 @@ L["Copy and Delete"] = "Copy and Delete"
 L["Copy From"] = "Copy From"
 L["Delete Profile"] = "Delete Profile"
 
+-- The Templates and Specializations tab's first section, its row and the row's button (Profiles)
+L["Layout Templates"] = "Layout Templates"
+L["Apply Template"] = "Apply Template"
+L["Tank/DPS"] = "Tank/DPS"
+
+-- The tooltip of the Active Profile row while it is grayed (Profiles)
+L["The profile follows your specialization while that is enabled."] =
+	"The profile follows your specialization while that is enabled."
+
 -- What a new profile starts from: the template, or a copy of the profile named (Profiles)
 L["Tank/DPS Template"] = "Tank/DPS Template"
 L["Copy of %s"] = "Copy of %s"
@@ -27,6 +37,8 @@ L["Copy of %s"] = "Copy of %s"
 -- What the page asks before it empties or overwrites a profile (Profiles)
 L["Reset the profile \"%s\" to its defaults?"] = "Reset the profile \"%s\" to its defaults?"
 L["Replace the profile \"%s\" with a copy of \"%s\"?"] = "Replace the profile \"%s\" with a copy of \"%s\"?"
+L["Apply the Tank/DPS template to the profile \"%s\"? It replaces positions, sizes and what is shown."] =
+	"Apply the Tank/DPS template to the profile \"%s\"? It replaces positions, sizes and what is shown."
 
 -- What the page asks with a text box, with the profile's name as it is (Profiles)
 L["Enter a new name for the profile \"%s\"."] = "Enter a new name for the profile \"%s\"."

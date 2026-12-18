@@ -78,7 +78,7 @@ local TEST_TIME = "1.5"
 
 ---@type table
 local settings = {
-	enabled = { kind = "boolean", default = true, label = ENABLE },
+	enabled = { kind = "boolean", default = true, label = ENABLE, layout = true },
 	position = {
 		kind = "position",
 		default = { "BOTTOMLEFT", "BOTTOM", 201, 469 },
@@ -107,7 +107,7 @@ local settings = {
 		apply = "Place",
 	},
 	castbar = {
-		enabled = { kind = "boolean", default = true, label = ENABLE, apply = "ToggleCastBar" },
+		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true, apply = "ToggleCastBar" },
 		position = {
 			kind = "position",
 			default = { "BOTTOM", "BOTTOM", 0, 545 },

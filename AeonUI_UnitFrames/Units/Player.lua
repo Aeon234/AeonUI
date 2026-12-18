@@ -22,7 +22,7 @@ local TEST_CAST = 50
 
 ---@type table
 local settings = {
-	enabled = { kind = "boolean", default = true, label = ENABLE },
+	enabled = { kind = "boolean", default = true, label = ENABLE, layout = true },
 	position = {
 		kind = "position",
 		default = { "BOTTOMRIGHT", "BOTTOM", -200, 469 },
@@ -51,7 +51,7 @@ local settings = {
 		apply = "Place",
 	},
 	castbar = {
-		enabled = { kind = "boolean", default = true, label = ENABLE, apply = "ToggleCastBar" },
+		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true, apply = "ToggleCastBar" },
 		position = {
 			kind = "position",
 			default = { "BOTTOM", "BOTTOM", 0, 413 },

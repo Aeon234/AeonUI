@@ -3,6 +3,7 @@ local AUI, Options = AeonUI, select(2, ...)
 
 local L = AUI.L
 local Rows = Options.Rows
+local Specs = AUI.Specs
 local Store = AUI.Store
 
 -- The dialog that asks before a profile is emptied, overwritten or removed, and the one that asks for a name.
@@ -139,34 +140,28 @@ local function ShowChoice(dropdown)
 	end
 end
 
----Creates the Profile tab: the active profile with its reset and its new name, a new profile, a copy over the active
----one, and the removal of another.
+---Prepares a tab of the page: the two dialogs exist, and go with the tab and so with the window. Returns the two
+---functions that fill the tab from its top edge down.
 ---@param body Frame the tab's frame
----@return fun() refresh reads the profiles again
-local function BuildProfile(body)
+---@return fun(text: string) addHeader adds a section's header
+---@return fun(text: string): Frame addRow adds a row with its label and returns it
+local function StartTab(body)
 	-- Where the next section or row starts under the tab's top edge, in units.
 	local top = 0
 
-	-- What the name box holds, trimmed, and what the three dropdowns that write nothing have chosen.
-	local name, startFrom, copyFrom, deleteName = "", nil, nil, nil
+	if not StaticPopupDialogs[CONFIRM] then
+		RegisterDialogs()
+	end
 
-	-- The dropdowns' lists: every profile, what a new one may start from, every profile but the active one, and of
-	-- those every one but Default. `sources` names the profile each "Copy of" text stands for.
-	local names, starts, sources, others, deletable = {}, {}, {}, {}, {}
-	local template = L["Tank/DPS Template"]
+	body:SetScript("OnHide", HideDialogs)
 
-	---@param text string
-	local function AddHeader(text)
+	return function(text)
 		local header = body:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
 
 		header:SetPoint("TOPLEFT", HEADER_LEFT, -top - HEADER_TOP)
 		header:SetText(text)
 		top = top + HEADER_HEIGHT + Rows.spacing
-	end
-
-	---@param text string the row's label
-	---@return Frame
-	local function AddRow(text)
+	end, function(text)
 		local row = CreateFrame("Frame", nil, body)
 
 		Rows:Label(row, text)
@@ -176,18 +171,49 @@ local function BuildProfile(body)
 
 		return row
 	end
+end
 
-	RegisterDialogs()
-	-- The dialogs go with the tab, and so with the window.
-	body:SetScript("OnHide", HideDialogs)
+---Shows the tooltip of the Active Profile dropdown while the character's specialization picks the profile.
+---@param dropdown DropdownButton
+local function ShowActiveTip(dropdown)
+	if Specs and Specs:IsOn() then
+		GameTooltip:SetOwner(dropdown, "ANCHOR_RIGHT")
+		GameTooltip_SetTitle(GameTooltip, L["Active Profile"])
+		GameTooltip_AddNormalLine(GameTooltip, L["The profile follows your specialization while that is enabled."], true)
+		GameTooltip:Show()
+	end
+end
+
+---Creates the Profile tab: the active profile with its reset and its new name, a new profile, a copy over the active
+---one, and the removal of another.
+---@param body Frame the tab's frame
+---@return fun() refresh reads the profiles again
+local function BuildProfile(body)
+	local AddHeader, AddRow = StartTab(body)
+
+	-- What the name box holds, trimmed, and what the three dropdowns that write nothing have chosen.
+	local name, startFrom, copyFrom, deleteName = "", nil, nil, nil
+
+	-- The dropdowns' lists: every profile, what a new one may start from, every profile but the active one, and of
+	-- those every one but Default. `sources` names the profile each "Copy of" text stands for.
+	local names, starts, sources, others, deletable = {}, {}, {}, {}, {}
+	local template = L["Tank/DPS Template"]
 
 	AddHeader(L["Current Profile"])
 
-	local active = Rows:Choice(AddRow(L["Active Profile"]), names, function()
+	local activeRow = AddRow(L["Active Profile"])
+	local active = Rows:Choice(activeRow, names, function()
 		return Store.profile
 	end, function(profile)
 		Store:Switch(profile)
 	end)
+
+	-- The row is grayed while the character's specialization picks the profile, and says so under the cursor.
+	if Specs then
+		active:SetMotionScriptsWhileDisabled(true)
+		active:HookScript("OnEnter", ShowActiveTip)
+		active:HookScript("OnLeave", GameTooltip_Hide)
+	end
 
 	Rows:Action(AddRow(L["Reset Profile"]), RESET, function()
 		Confirm(L["Reset the profile \"%s\" to its defaults?"]:format(Store.profile), RESET, function()
@@ -221,7 +247,8 @@ local function BuildProfile(body)
 		startFrom = text
 	end)
 
-	---Makes the profile, or the copy, and empties the name box. The store switches to it.
+	---Makes the profile, or the copy, and empties the name box. The store switches to it, and the character's current
+	---specialization is assigned it while its specialization picks the profile.
 	---@param target string
 	---@param source string? the profile to copy; none for the template, which is the defaults
 	local function Create(target, source)
@@ -229,6 +256,10 @@ local function BuildProfile(body)
 
 		if ok then
 			nameBox:SetText("")
+
+			if Specs then
+				Specs:Keep()
+			end
 		else
 			AUI:Print("%s", reason)
 		end
@@ -321,15 +352,99 @@ local function BuildProfile(body)
 			deleteName = deletable[1]
 		end
 
+		local picked = Specs ~= nil and Specs:IsOn()
+
 		ShowChoice(active)
 		ShowChoice(start)
 		ShowChoice(copy)
 		ShowChoice(delete)
+		active:SetEnabled(not picked)
+		activeRow:SetAlpha(picked and Rows.offAlpha or 1)
 		rename:SetEnabled(Store.profile ~= names[1])
 		copy:SetEnabled(copyFrom ~= nil)
 		copyButton:SetEnabled(copyFrom ~= nil)
 		delete:SetEnabled(deleteName ~= nil)
 		deleteButton:SetEnabled(deleteName ~= nil)
+	end
+end
+
+---Creates the rows of the specializations: the checkbox that switches their profiles on for this character, and a
+---dropdown for each specialization of its class.
+---@param specs AUISpecs
+---@param addRow fun(text: string): Frame
+---@return fun() refresh reads the profiles and the assignments again
+local function BuildSpecs(specs, addRow)
+	local names, rows, dropdowns = {}, {}, {}
+	local enable
+
+	local function Refresh()
+		local on = specs:IsOn()
+
+		wipe(names)
+
+		for index, profile in ipairs(Store:List()) do
+			names[index] = profile
+		end
+
+		enable:SetChecked(on)
+
+		for index, dropdown in ipairs(dropdowns) do
+			ShowChoice(dropdown)
+			dropdown:SetEnabled(on)
+			rows[index]:SetAlpha(on and 1 or Rows.offAlpha)
+		end
+	end
+
+	enable = Rows:Check(addRow(ENABLE), function(checked)
+		specs:SetOn(checked)
+		Refresh()
+	end)
+
+	for index = 1, specs:Count() do
+		local row = addRow(specs:GetName(index))
+
+		-- While they are switched off, each shows what it would get: the active profile. A change of the current
+		-- specialization's switches the profile, and the store then has the window read itself again.
+		rows[index] = row
+		dropdowns[index] = Rows:Choice(row, names, function()
+			return specs:Get(index) or Store.profile
+		end, function(profile)
+			specs:Set(index, profile)
+		end)
+	end
+
+	return Refresh
+end
+
+---Creates the Templates and Specializations tab: the layout template, and on Retail a profile for each specialization.
+---@param body Frame the tab's frame
+---@return fun() refresh reads the profiles again
+local function BuildTemplates(body)
+	local AddHeader, AddRow = StartTab(body)
+	local refreshSpecs
+
+	AddHeader(L["Layout Templates"])
+	Rows:Action(AddRow(L["Apply Template"]), L["Tank/DPS"], function()
+		local question =
+			L["Apply the Tank/DPS template to the profile \"%s\"? It replaces positions, sizes and what is shown."]
+
+		Confirm(question:format(Store.profile), ACCEPT, function()
+			Store:ApplyTemplate()
+		end)
+	end)
+
+	-- Forever has no specializations, and the file that keeps their profiles does not load there.
+	if Specs then
+		AddHeader(PROFESSIONS_SPECIALIZATIONS_TAB_NAME)
+		refreshSpecs = BuildSpecs(Specs, AddRow)
+	end
+
+	return function()
+		HideDialogs()
+
+		if refreshSpecs then
+			refreshSpecs()
+		end
 	end
 end
 
@@ -340,5 +455,6 @@ Options.Profiles = {
 	glyph = "socialqueuing-icon-group",
 	tabs = {
 		{ id = "profile", label = L["Profile"], rows = {}, build = BuildProfile },
+		{ id = "templates", label = L["Templates and Specializations"], rows = {}, build = BuildTemplates },
 	},
 } --[[@as AUIPage]]

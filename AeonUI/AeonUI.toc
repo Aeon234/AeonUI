@@ -11,6 +11,7 @@ Libs\embeds.xml
 Locale\Locale.xml
 Core\Core.xml
 DB\DB.xml
+DB\Specs.lua [AllowLoadGameType standard][ExcludeLoadGameType forever, camelot]
 Media\Media.xml
 EditMode\EditMode.xml
 

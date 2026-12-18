@@ -13,6 +13,7 @@ local addonName = ...
 ---@field Features AUIFeatures
 ---@field Schema AUISchema
 ---@field Store AUIStore
+---@field Specs AUISpecs? a profile per specialization; nil where its file does not load, which is on Forever
 ---@field Scale AUIScale
 ---@field Media AUIMedia
 ---@field Fonts AUIFonts

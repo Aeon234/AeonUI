@@ -13,6 +13,7 @@ local L = AUI.L
 ---@field max number? the highest number accepted
 ---@field step number? from one number a slider offers to the next; not part of the check
 ---@field label string? the name beside the setting's control
+---@field layout boolean? a layout template writes this setting: a position, a size or what is shown
 ---@field values string[]? a choice's values, in display order
 ---@field maxLength integer? the longest string accepted
 ---@field apply string? the feature method that applies this setting; the feature's `Apply` when absent
