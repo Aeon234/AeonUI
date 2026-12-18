@@ -14,6 +14,7 @@ local AUI = select(2, ...)
 ---@field label string
 ---@field glyph string the atlas drawn beside the label in the sidebar
 ---@field gate AUISetting? a boolean setting; while it is off, every other row of the page is grayed
+---@field test string[]? the ids of the features the page puts in test mode while it is open
 ---@field tabs AUIPageTab[]?
 ---@field rows AUISetting[]? one row each, from the top
 

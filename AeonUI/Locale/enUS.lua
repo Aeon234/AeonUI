@@ -62,3 +62,6 @@ L["Height"] = "Height"
 
 -- A frame's position as one setting (settings pages)
 L["Position"] = "Position"
+
+-- The tag at the bottom of the screen, with what is in test mode (Test)
+L["Test Mode: %s"] = "Test Mode: %s"

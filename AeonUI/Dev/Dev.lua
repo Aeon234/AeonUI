@@ -488,6 +488,24 @@ Dev.commands.edit = function()
 	)
 end
 
+---`test` prints the features in test mode, whether the tag shows and what the test mode service's owner holds.
+Dev.commands.test = function()
+	local test = AUI.Test
+	local ids = {}
+
+	for owner in pairs(test.active) do
+		ids[#ids + 1] = owner.target.id
+	end
+
+	table.sort(ids)
+	AUI:Print(
+		"test mode: %s; tag %s; owner %s",
+		#ids > 0 and table.concat(ids, ", ") or "none",
+		test.tag and test.tag:IsShown() and "shown" or "hidden",
+		(OwnerState(test.owner))
+	)
+end
+
 ---`zero` prints a line per registered feature, then every global whose name starts with `AeonUI` and holds a
 ---frame, shown or hidden, and what the walk over the globals cost. A feature that is off has no events, nothing
 ---pending and no frame shown.

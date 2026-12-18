@@ -97,15 +97,25 @@ local function Create(self)
 	frame.ClosePanelButton:SetScript("OnClick", function()
 		frame:Hide()
 	end)
+	-- Both scripts also run when the whole interface is hidden and shown again, which may be in a fight that started
+	-- meanwhile.
 	frame:SetScript("OnShow", function()
+		if InCombatLockdown() then
+			self:OnCombat()
+
+			return
+		end
+
 		self.owner:On("PLAYER_REGEN_DISABLED", self.OnCombat)
 		Store:Watch(self.Refresh, self)
 		profile:SetFormattedText(L["Profile: %s"], Store.profile)
+		self:ShowTest()
 	end)
 	-- Escape hides the frame itself, so what closing does is done here.
 	frame:SetScript("OnHide", function()
 		self.owner:Release()
 		Store:Watch(nil)
+		AUI.Test:Hide()
 	end)
 	tinsert(UISpecialFrames, "AeonUIOptions")
 
@@ -162,7 +172,12 @@ function Window:Open(id, tab)
 		Options.Sidebar:Select(page.id)
 	end
 
-	frame:Show()
+	-- A window that shows starts test mode itself.
+	if frame:IsShown() then
+		self:ShowTest()
+	else
+		frame:Show()
+	end
 end
 
 ---Hides the window. It has been opened before.
@@ -173,14 +188,29 @@ function Window:Close()
 	frame:Hide()
 end
 
----Shows the active profile's name and reads the open page's rows again. The store calls it while the window shows, after
----a change that was not one row's write.
+---Puts the open page's features in test mode and ends it for every other one. A page that names none ends it for all.
+function Window:ShowTest()
+	local page = self.view and self.view.page
+
+	if page and page.test then
+		AUI.Test:Show(page.test, page.label)
+	else
+		AUI.Test:Hide()
+	end
+end
+
+---Shows the active profile's name, reads the open page's rows again and starts test mode afresh, since a frame in test
+---mode has not followed its settings. The store calls it while the window shows, after a change that was not one row's
+---write.
 function Window:Refresh()
 	self.profile:SetFormattedText(L["Profile: %s"], Store.profile)
 
 	if self.view then
 		self.view:Refresh()
 	end
+
+	AUI.Test:Hide()
+	self:ShowTest()
 end
 
 ---Closes the window as combat starts. It does not come back.

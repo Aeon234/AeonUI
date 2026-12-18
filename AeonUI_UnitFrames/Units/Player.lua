@@ -1,3 +1,4 @@
+---@type AUI, UF
 local AUI, UF = AeonUI, select(2, ...)
 
 local L = AUI.L
@@ -6,6 +7,7 @@ local CastBar = UF.CastBar
 local FadeRule = UF.FadeRule
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
+local Test = UF.Test
 
 -- The frame's alpha by the share of health left. `WriteAlpha` sets its points.
 local FADE_CURVE = C_CurveUtil.CreateCurve()
@@ -13,6 +15,10 @@ FADE_CURVE:SetType(Enum.LuaCurveType.Step)
 
 -- The cast bar's fill, #D6D6D6.
 local CAST_COLOR = { 214 / 255, 214 / 255, 214 / 255 }
+
+-- Test mode's content: health and the cast, each out of 100.
+local TEST_HEALTH = 65
+local TEST_CAST = 50
 
 ---@type table
 local settings = {
@@ -89,6 +95,7 @@ AUI.Pages:Add({
 	label = PLAYER,
 	glyph = "UI-HUD-UnitFrame-Player-Group-LeaderIcon",
 	gate = settings.enabled,
+	test = { "player" },
 	tabs = {
 		{
 			id = "frame",
@@ -131,6 +138,7 @@ function Player:Enable()
 
 	Frames:Mover(self, settings, HUD_EDIT_MODE_PLAYER_FRAME_LABEL)
 	CastBar:Mover(self, settings.castbar, L["Player Cast Bar"])
+	owner:Test(self.SetTest)
 	owner:On("PLAYER_REGEN_DISABLED", self.UpdateFade)
 	owner:On("PLAYER_REGEN_ENABLED", self.UpdateFade)
 	owner:On("PLAYER_TARGET_CHANGED", self.UpdateFade)
@@ -215,4 +223,27 @@ end
 
 function Player:ToggleCastBarNow()
 	CastBar:Toggle(self, "AeonUIPlayerCastBar", CAST_COLOR)
+end
+
+---Shows the frame with sample content, or gives it back to the game.
+---@param on boolean
+function Player:SetTest(on)
+	Test:Set(self, on)
+end
+
+---Writes test mode's content: part health with its text, and half a cast while the cast bar is on.
+function Player:FillTest()
+	local frame = self.frame
+	---@cast frame -nil
+	local health, cast = frame.Health, frame.Castbar
+
+	Test:FillBar(health, TEST_HEALTH)
+	health.text:SetFormattedText("%d | %d%%", TEST_HEALTH, TEST_HEALTH)
+	-- The low-health edge shows from 40% down.
+	health.edge--[[@as Frame]]:SetAlpha(0)
+
+	if cast then
+		Test:FillBar(cast, TEST_CAST)
+		cast.root:Show()
+	end
 end

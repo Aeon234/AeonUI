@@ -5,9 +5,11 @@
 ---@field TwoInk UFTwoInk
 ---@field HealthBar UFHealthBarFactory
 ---@field CastBar UFCastBarFactory
+---@field Test UFTest
 ---@field Player UFPlayer
 ---@field Target UFTarget
 ---@field TargetTarget UFTargetTarget
+---@field WriteName fun(self: UF, text: FontString|UFTwoInkText, unit: string)
 local AUI, UF = AeonUI, select(2, ...)
 
 ---A unit frame: the secure button oUF spawns, with the fields and methods of oUF's that AeonUI uses.

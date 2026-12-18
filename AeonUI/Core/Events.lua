@@ -6,12 +6,13 @@ local AUI = select(2, ...)
 local Events = {}
 AUI.Events = Events
 
----Holds every event registration and every mover made on behalf of one target. The frame is created on the first
----event registration.
+---Holds every event registration, every mover and the part in test mode made on behalf of one target. The frame is
+---created on the first event registration.
 ---@class AUIEventOwner
 ---@field target any passed as the first argument to every handler
 ---@field handlers table<string, AUIEventHandler> one handler per event
 ---@field movers AUIMoverSpec[] what edit mode makes a mover for
+---@field test AUITestMethod? how the target enters and leaves test mode; nil for one that has none
 ---@field frame Frame?
 local Owner = {}
 local OwnerMeta = { __index = Owner }
@@ -100,9 +101,20 @@ function Owner:Mover(spec)
 	self.movers[#self.movers + 1] = spec
 end
 
----Drops every registration this owner holds, its movers and every request it has waiting for combat to end. The frame is
----kept for the next registration.
+---Has test mode include the target while this owner holds the registration: `method(target, on)` starts and ends it.
+---@param method AUITestMethod
+function Owner:Test(method)
+	self.test = method
+end
+
+---Drops every registration this owner holds, its movers, its part in test mode, which ends for its target, and every
+---request it has waiting for combat to end. The frame is kept for the next registration.
 function Owner:Release()
+	if self.test then
+		AUI.Test:Drop(self)
+		self.test = nil
+	end
+
 	if self.frame then
 		self.frame:UnregisterAllEvents()
 	end

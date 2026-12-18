@@ -1,3 +1,4 @@
+---@type AUI, UF
 local AUI, UF = AeonUI, select(2, ...)
 
 local L = AUI.L
@@ -6,6 +7,7 @@ local CastBar = UF.CastBar
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
 local Pixel = AUI.Pixel
+local Test = UF.Test
 local TwoInk = UF.TwoInk
 
 -- The power strip's height and the part of it the line on top takes, in layout pixels.
@@ -44,6 +46,13 @@ local HATCH_ALPHA = 0.25
 
 -- How long a cast that cannot be interrupted takes to appear, in seconds.
 local CAST_FADE_IN = 0.2
+
+-- Test mode's content: health, power and the cast, each out of 100, the level and the cast's time.
+local TEST_HEALTH = 65
+local TEST_POWER = 40
+local TEST_CAST = 50
+local TEST_LEVEL = "60"
+local TEST_TIME = "1.5"
 
 ---A frame's power strip: the bar, which oUF's Power element fills, with its backing, the line above it and the power
 ---percent as its own regions. oUF shows the bar with every update, so for a unit without power its alpha is zero,
@@ -142,6 +151,7 @@ AUI.Pages:Add({
 	label = TARGET,
 	glyph = "Adventures-Target-Indicator",
 	gate = settings.enabled,
+	test = { "target", "targettarget" },
 	tabs = {
 		{
 			id = "frame",
@@ -407,6 +417,7 @@ function Target:Enable()
 
 	Frames:Mover(self, settings, HUD_EDIT_MODE_TARGET_FRAME_LABEL)
 	CastBar:Mover(self, settings.castbar, L["Target Cast Bar"])
+	owner:Test(self.SetTest)
 	owner:OnUnit("UNIT_NAME_UPDATE", self.UpdateRow, "target")
 	owner:OnUnit("UNIT_LEVEL", self.UpdateRow, "target")
 	owner:OnUnit("UNIT_CLASSIFICATION_CHANGED", self.UpdateRow, "target")
@@ -507,10 +518,10 @@ function Target:BuildCastBar(bar)
 end
 
 ---Writes the hanging row. An event may come before the frame is made or with no target: the row is then written with
----the frame's update as it shows.
+---the frame's update as it shows. In test mode the row keeps its sample content.
 function Target:UpdateRow()
 	-- The client's unit watch shows the frame on the same two tests.
-	if self.name and (UnitExists("target") or UnitIsVisible("target")) then
+	if self.name and not self.testing and (UnitExists("target") or UnitIsVisible("target")) then
 		UF:WriteName(self.name, "target")
 		WriteLevel(self.level, "target")
 	end
@@ -554,4 +565,48 @@ end
 
 function Target:ToggleCastBarNow()
 	CastBar:Toggle(self, "AeonUITargetCastBar", CAST_COLOR)
+end
+
+---Shows the frame with sample content, or gives it back to the game.
+---@param on boolean
+function Target:SetTest(on)
+	Test:Set(self, on)
+end
+
+---Writes test mode's content: part health with its text, part power, a level and a name, and half a cast while the cast
+---bar is on. The colors are a hostile unit's and mana's.
+function Target:FillTest()
+	local frame, name = self.frame, self.name
+	---@cast frame -nil
+	---@cast name -nil
+	local health, power, cast = frame.Health, frame.Power, frame.Castbar --[[@as UFTargetCastBar?]]
+	---@cast power -nil
+	local r, g, b = frame.colors.reaction[2]:GetRGB()
+
+	Test:FillBar(health, TEST_HEALTH)
+	health:SetStatusBarColor(r, g, b)
+	health.text:SetFillColor(r, g, b)
+	health.text:SetFormattedText("%d | %d%%", TEST_HEALTH, TEST_HEALTH)
+
+	Test:FillBar(power, TEST_POWER)
+	power:SetStatusBarColor(frame.colors.power.MANA:GetRGB())
+	power.percent:SetFormattedText("%d%%", TEST_POWER)
+	power:SetAlpha(1)
+	-- The next unit's first update then sets the strip's alpha, whatever the last unit had.
+	power.hasPower = nil
+
+	name:SetText(TARGET)
+	self.level:SetText(TEST_LEVEL)
+	self.level:SetTextColor(1, 0.82, 0)
+
+	if cast then
+		Test:FillBar(cast, TEST_CAST)
+		cast.name:SetFormattedText(CAST_FORMAT, TARGET, STAT_CATEGORY_SPELL)
+		cast.time:SetText(TEST_TIME)
+		cast.hatch:SetAlpha(0)
+		-- The last cast's may be secret, and decides the root's alpha.
+		cast.notInterruptible = false
+		Fade:Drop(cast.root)
+		cast.root:Show()
+	end
 end

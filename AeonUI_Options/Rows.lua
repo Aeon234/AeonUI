@@ -39,20 +39,18 @@ local OFF_ALPHA = 0.45
 ---the default.
 ---@class AUIOptionsRow : Frame
 ---@field setting AUISetting
----@field onWrite fun() runs after each write the row has made
+---@field write fun(setting: AUISetting, value: any) writes a value the row's control gave
 ---@field display fun(value: any) shows a value in the control
 ---@field controls table[] the parts of the control that take input; each has `SetEnabled`
 ---@field reset Button
 local RowMixin = {}
 Options.RowMixin = RowMixin
 
----Writes a value the row's control gave, and has the page read its rows again. A value the store refuses changes
----nothing, and the row then shows the old one.
+---Has the page write a value the row's control gave.
 ---@param row AUIOptionsRow
 ---@param value any
 local function Write(row, value)
-	Store:Set(row.setting, value)
-	row.onWrite()
+	row.write(row.setting, value)
 end
 
 ---@param row AUIOptionsRow
@@ -157,8 +155,8 @@ end
 
 ---Creates the row's parts for a setting. The caller places the row and gives it a width.
 ---@param setting AUISetting one of a declared tree, of a kind that has a row
----@param onWrite fun() runs after each write the row has made
-function RowMixin:Init(setting, onWrite)
+---@param write fun(setting: AUISetting, value: any) writes a value and has the row shown again
+function RowMixin:Init(setting, write)
 	local build = BUILDERS[setting.kind]
 
 	if not build then
@@ -168,7 +166,7 @@ function RowMixin:Init(setting, onWrite)
 	local label = self:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 	local reset = CreateFrame("Button", nil, self)
 
-	self.setting, self.onWrite, self.reset = setting, onWrite, reset
+	self.setting, self.write, self.reset = setting, write, reset
 	self:SetHeight(HEIGHT)
 
 	label:SetPoint("LEFT", LABEL_LEFT, 0)

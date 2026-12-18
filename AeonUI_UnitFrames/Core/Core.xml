@@ -6,4 +6,5 @@
 	<Script file="TwoInk.lua" />
 	<Script file="HealthBar.lua" />
 	<Script file="CastBar.lua" />
+	<Script file="Test.lua" />
 </Ui>

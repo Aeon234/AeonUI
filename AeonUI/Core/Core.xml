@@ -9,6 +9,7 @@
 	<Script file="Fonts.lua" />
 	<Script file="Controls.lua" />
 	<Script file="Pages.lua" />
+	<Script file="Test.lua" />
 	<Script file="Fade.lua" />
 	<Script file="Scale.lua" />
 	<Script file="Launcher.lua" />

@@ -1,9 +1,11 @@
+---@type AUI, UF
 local AUI, UF = AeonUI, select(2, ...)
 
 local L = AUI.L
 local FadeRule = UF.FadeRule
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
+local Test = UF.Test
 
 -- The name's font size, and how far it stays from each end of the bar, in units.
 local NAME_SIZE = 20
@@ -11,6 +13,9 @@ local NAME_SPACING = 6
 
 -- How often the frame is updated while it shows, in seconds. The client has no event for most of what changes on it.
 local REFRESH = 0.5
+
+-- Test mode's content: health out of 100.
+local TEST_HEALTH = 65
 
 ---@type table
 local settings = {
@@ -57,6 +62,7 @@ AUI.Pages:Add({
 	label = SHOW_TARGET_OF_TARGET_TEXT,
 	glyph = "UI-HUD-UnitFrame-Target-HighLevelTarget_Icon",
 	gate = settings.enabled,
+	test = { "targettarget", "target" },
 	rows = { settings.enabled, settings.position, settings.width, settings.height },
 })
 
@@ -69,6 +75,7 @@ function TargetTarget:Enable()
 	local owner = self.owner
 
 	Frames:Mover(self, settings, SHOW_TARGET_OF_TARGET_TEXT)
+	owner:Test(self.SetTest)
 	owner:On("PLAYER_TARGET_CHANGED", self.Refresh)
 	owner:OnUnit("UNIT_TARGET", self.Refresh, "target")
 	owner:On("PLAYER_REGEN_DISABLED", self.UpdateFade)
@@ -111,6 +118,11 @@ function TargetTarget:Build(frame)
 	frame.PreUpdate = HealthBar.ClearColor
 	-- Also when the frame shows. oUF sets `OnShow` after this method, so a hook on it made here would be lost.
 	frame.PostUpdate = function()
+		-- oUF updates a frame as it shows, also one shown for test mode.
+		if self.testing then
+			return
+		end
+
 		UF:WriteName(name, "targettarget")
 		self:StartTicker(frame)
 		self:UpdateFade()
@@ -120,11 +132,11 @@ function TargetTarget:Build(frame)
 end
 
 ---Updates the whole frame. While it is hidden this does nothing, since oUF updates it as it shows, and oUF skips a frame
----that still shows with its unit gone.
+---that still shows with its unit gone. In test mode the frame keeps its sample content.
 function TargetTarget:Refresh()
 	local frame = self.frame
 
-	if frame and frame:IsVisible() then
+	if frame and not self.testing and frame:IsVisible() then
 		frame:UpdateAllElements("Refresh")
 	end
 end
@@ -162,4 +174,23 @@ function TargetTarget:PlaceNow()
 	if self.frame then
 		Frames:Place(self.frame, self)
 	end
+end
+
+---Shows the frame with sample content, or gives it back to the game.
+---@param on boolean
+function TargetTarget:SetTest(on)
+	Test:Set(self, on)
+end
+
+---Writes test mode's content: part health and a name, in a friendly unit's color.
+function TargetTarget:FillTest()
+	local frame = self.frame
+	---@cast frame -nil
+	local health = frame.Health
+	local r, g, b = frame.colors.reaction[5]:GetRGB()
+
+	Test:FillBar(health, TEST_HEALTH)
+	health:SetStatusBarColor(r, g, b)
+	health.text:SetFillColor(r, g, b)
+	health.text:SetText(PLAYER)
 end

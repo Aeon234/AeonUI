@@ -21,13 +21,14 @@ function FadeRule:InCombat()
 	return AUI:Readable(UnitAffectingCombat("player"), true) --[[@as boolean]]
 end
 
----Brings a feature's frame in line with the rule's answer, unless it is the one last given.
+---Brings a feature's frame in line with the rule's answer, unless it is the one last given. A frame in test mode is left
+---as it is.
 ---@param feature UFFeature
 ---@param held boolean
 function FadeRule:Follow(feature, held)
 	local frame = feature.frame
 
-	if not frame or not feature.running or held == feature.held then
+	if not frame or not feature.running or feature.testing or held == feature.held then
 		return
 	end
 

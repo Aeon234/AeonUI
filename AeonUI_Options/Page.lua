@@ -46,6 +46,7 @@ local ROWS_RIGHT = 20
 ---@class AUIOptionsPage : Frame
 ---@field page AUIPage
 ---@field parts AUIOptionsPagePart[]
+---@field gates table<AUISetting, boolean> the page's gate and its tabs' gates
 ---@field shown AUIOptionsPagePart! the part on screen, set by `SetTab`
 local PageMixin = {}
 Options.PageMixin = PageMixin
@@ -96,14 +97,11 @@ end
 ---@param self AUIOptionsPage
 ---@param settings AUISetting[]
 ---@param top number how far under the page's top edge the first row starts
+---@param write fun(setting: AUISetting, value: any) what a row writes through
 ---@return AUIOptionsPagePart
-local function CreatePart(self, settings, top)
+local function CreatePart(self, settings, top, write)
 	local body = CreateFrame("Frame", nil, self)
 	local rows = {}
-
-	local function Refresh()
-		self:Refresh()
-	end
 
 	body:Hide()
 	body:SetPoint("TOPLEFT", 0, -top)
@@ -112,7 +110,7 @@ local function CreatePart(self, settings, top)
 	for index, setting in ipairs(settings) do
 		local row = Mixin(CreateFrame("Frame", nil, body), Options.RowMixin) --[[@as AUIOptionsRow]]
 
-		row:Init(setting, Refresh)
+		row:Init(setting, write)
 
 		if index == 1 then
 			row:SetPoint("TOPLEFT")
@@ -135,7 +133,30 @@ function PageMixin:Init(page)
 	local line = self:CreateTexture(nil, "ARTWORK")
 	local tabs = page.tabs
 
-	self.page, self.parts = page, {}
+	-- A value the store refuses changes nothing, and the row then shows the old one. A gate turns a frame or a cast bar on
+	-- or off, which a frame in test mode does not follow: test mode ends before the write and starts again after it.
+	local function Write(setting, value)
+		local gate = self.gates[setting]
+
+		if gate then
+			AUI.Test:Hide()
+		end
+
+		Store:Set(setting, value)
+
+		if gate then
+			Options.Window:ShowTest()
+		end
+
+		self:Refresh()
+	end
+
+	self.page, self.parts, self.gates = page, {}, {}
+
+	if page.gate then
+		self.gates[page.gate] = true
+	end
+
 	title:SetPoint("TOPLEFT", TITLE_LEFT, -TITLE_TOP)
 	title:SetText(page.label)
 
@@ -143,7 +164,7 @@ function PageMixin:Init(page)
 		line:SetAtlas("Options_HorizontalDivider", true)
 		line:SetPoint("TOP", 0, -DIVIDER_TOP)
 		-- A page with tabs has a list of them; one without has rows.
-		self.parts[1] = CreatePart(self, page.rows --[[@as AUISetting[] ]], ROWS_TOP)
+		self.parts[1] = CreatePart(self, page.rows --[[@as AUISetting[] ]], ROWS_TOP, Write)
 
 		return
 	end
@@ -154,10 +175,15 @@ function PageMixin:Init(page)
 	line:SetPoint("TOPRIGHT", 0, -TABS_BOTTOM)
 
 	for index, tab in ipairs(tabs) do
-		local part = CreatePart(self, tab.rows, ROWS_TOP_TABBED)
+		local part = CreatePart(self, tab.rows, ROWS_TOP_TABBED, Write)
 		local previous = self.parts[index - 1]
 
 		part.id, part.gate = tab.id, tab.gate
+
+		if tab.gate then
+			self.gates[tab.gate] = true
+		end
+
 		part.button = CreateTab(self, tab, previous and previous.button)
 		self.parts[index] = part
 	end
