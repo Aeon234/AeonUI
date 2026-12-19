@@ -142,7 +142,7 @@ end
 ---@field CharCount FontString the template's count of the letters left
 
 ---Creates a text area that fills a frame from where a row's label starts to its right edge. The caller gives the frame
----its height. Escape gives the keyboard back.
+---its height. Escape gives the keyboard back. Nothing of it runs per frame.
 ---@param row Frame
 ---@return EditBox box holds the text
 function Rows:Text(row)
@@ -155,6 +155,12 @@ function Rows:Text(row)
 	-- The template gives the box its width as it loads, before the area has one.
 	area:SetScript("OnSizeChanged", function(_, width)
 		box:SetWidth(width - TEXT_SCROLL_BAR)
+	end)
+	-- The template brings the cursor into view from a script that runs every frame. Here that is done as the cursor
+	-- moves, after the template has noted where it is; a changed text does it through the template's own script.
+	box:SetScript("OnUpdate", nil)
+	box:HookScript("OnCursorChanged", function()
+		ScrollingEdit_OnUpdate(box, 0, area)
 	end)
 	box:HookScript("OnHide", box.ClearFocus)
 
