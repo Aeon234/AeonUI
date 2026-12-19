@@ -23,10 +23,19 @@ local function GetAssignments()
 	return type(specs) == "table" and specs or nil
 end
 
----Whether the character's specialization picks its profile.
+---Whether this is switched on for the character.
 ---@return boolean
 function Specs:IsOn()
 	return GetAssignments() ~= nil
+end
+
+---Whether the character's specialization picks its profile: this is switched on and the character has a
+---specialization, which is one that is assigned a profile.
+---@return boolean
+function Specs:Picks()
+	local specs = GetAssignments()
+
+	return specs ~= nil and specs[C_SpecializationInfo.GetSpecialization()] ~= nil
 end
 
 ---Returns how many specializations the character's class has.

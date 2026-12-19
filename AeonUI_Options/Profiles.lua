@@ -186,7 +186,7 @@ end
 ---Shows the tooltip of the Active Profile dropdown while the character's specialization picks the profile.
 ---@param dropdown DropdownButton
 local function ShowActiveTip(dropdown)
-	if Specs and Specs:IsOn() then
+	if Specs and Specs:Picks() then
 		GameTooltip:SetOwner(dropdown, "ANCHOR_RIGHT")
 		GameTooltip_SetTitle(GameTooltip, L["Active Profile"])
 		GameTooltip_AddNormalLine(GameTooltip, L["The profile follows your specialization while that is enabled."], true)
@@ -362,7 +362,7 @@ local function BuildProfile(body)
 			deleteName = deletable[1]
 		end
 
-		local picked = Specs ~= nil and Specs:IsOn()
+		local picked = Specs ~= nil and Specs:Picks()
 
 		ShowChoice(active)
 		ShowChoice(start)
