@@ -37,7 +37,8 @@ end
 local ROWS = {
 	{ "Player Frame", 800, 935, 280, 36, "BOTTOMRIGHT", "BOTTOM", -200, 469 },
 	{ "Target Frame", 1481, 935, 280, 36, "BOTTOMLEFT", "BOTTOM", 201, 469 },
-	{ "Target of Target", 1481, 973, 120, 35, "BOTTOMLEFT", "BOTTOM", 201, 432 },
+	{ "Target of Target", 1481, 973, 132, 35, "BOTTOMLEFT", "BOTTOM", 201, 432 },
+	{ "Pet Frame", 948, 973, 132, 35, "BOTTOMRIGHT", "BOTTOM", -200, 432 },
 	{ "Player Cast Bar", 1096, 1010, 369, 17, "BOTTOM", "BOTTOM", 0, 413 },
 	{ "Target Cast Bar", 1096, 869, 369, 26, "BOTTOM", "BOTTOM", 0, 545 },
 	{ "Focus Frame", 1481, 879, 280, 26, "BOTTOMLEFT", "BOTTOM", 201, 535 },

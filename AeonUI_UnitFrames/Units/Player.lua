@@ -2,16 +2,11 @@
 local AUI, UF = AeonUI, select(2, ...)
 
 local L = AUI.L
-local Fade = AUI.Fade
 local CastBar = UF.CastBar
 local FadeRule = UF.FadeRule
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
 local Test = UF.Test
-
--- The frame's alpha by the share of health left. `WriteAlpha` sets its points.
-local FADE_CURVE = C_CurveUtil.CreateCurve()
-FADE_CURVE:SetType(Enum.LuaCurveType.Step)
 
 -- The cast bar's fill, #D6D6D6.
 local CAST_COLOR = { 214 / 255, 214 / 255, 214 / 255 }
@@ -82,9 +77,8 @@ local settings = {
 	},
 }
 
----The Player Frame. It is whole in combat and with a target, which can be read. Whether health is full cannot be
----read, so otherwise each health update shows the frame and starts the hold again, and the curve keeps it whole while
----health is below full.
+---The Player Frame. It is whole in combat and with a target, and otherwise follows its health by the fade rule's health
+---sink.
 ---@class UFPlayer : UFFeature
 local Player = AUI.Features:New("player", settings) --[[@as UFPlayer]]
 UF.Player = Player
@@ -115,23 +109,6 @@ AUI.Pages:Add({
 		},
 	},
 })
-
----Writes the engine's value as the frame's alpha: below full health the frame is whole whatever the value, and at
----full health it has the value. A step curve gives a point's own value at the point and keeps it up to the next.
----@param frame UFUnitFrame
----@param value number
-local function WriteAlpha(frame, value)
-	if value == 1 then
-		frame:SetAlpha(1)
-
-		return
-	end
-
-	FADE_CURVE:ClearPoints()
-	FADE_CURVE:AddPoint(0, 1)
-	FADE_CURVE:AddPoint(1, value)
-	frame:SetAlpha(UnitHealthPercent(frame.__unit, true, FADE_CURVE) --[[@as number]])
-end
 
 function Player:Enable()
 	local owner = self.owner
@@ -177,12 +154,8 @@ end
 function Player:Build(frame)
 	-- Kept at once, so the frame can be turned off when a later line raises an error.
 	self.frame = frame
-	Fade:Sink(frame, WriteAlpha)
 	frame.Health = HealthBar:Create(frame, "RIGHT", -6, true)
-
-	frame.Health.PreUpdate = function()
-		self:OnHealth(frame)
-	end
+	frame.Health.PreUpdate = FadeRule:HealthSink(self, frame)
 	-- Also after a loading screen and when the frame shows.
 	frame.PostUpdate = function()
 		self:UpdateFade()
@@ -192,18 +165,6 @@ end
 ---Follows combat and the target.
 function Player:UpdateFade()
 	FadeRule:Follow(self, FadeRule:InCombat() or UnitExists("target"))
-end
-
----Shows the frame and starts the hold again, unless the rule holds it whole. A frame turned off in combat still has
----its health updated until combat ends.
----@param frame UFUnitFrame
-function Player:OnHealth(frame)
-	if self.held or not self.running then
-		return
-	end
-
-	Fade:Set(frame, 1)
-	FadeRule:FadeOut(frame)
 end
 
 ---Brings the frame to on or off. `Enable` and `Disable` ask for it by this one method, so the later request in a

@@ -8,7 +8,7 @@ if not Dev then
 end
 
 -- Every feature of this addon that has a unit frame.
-local FEATURES = { UF.Player, UF.Target, UF.TargetTarget, UF.Focus }
+local FEATURES = { UF.Player, UF.Target, UF.TargetTarget, UF.Focus, UF.Pet }
 
 -- The event names seen as handlers on a unit frame. They are kept, so an event that lost its handler and is still
 -- registered is found.

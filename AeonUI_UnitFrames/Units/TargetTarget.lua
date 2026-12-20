@@ -29,7 +29,7 @@ local settings = {
 	},
 	width = {
 		kind = "number",
-		default = 120,
+		default = 132,
 		min = 100,
 		max = 800,
 		step = 1,

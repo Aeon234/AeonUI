@@ -10,6 +10,7 @@
 ---@field Target UFTarget
 ---@field TargetTarget UFTargetTarget
 ---@field Focus UFFocus
+---@field Pet UFPet
 ---@field WriteName fun(self: UF, text: FontString|UFTwoInkText, unit: string)
 local AUI, UF = AeonUI, select(2, ...)
 
