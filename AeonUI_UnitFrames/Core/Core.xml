@@ -7,4 +7,5 @@
 	<Script file="HealthBar.lua" />
 	<Script file="Test.lua" />
 	<Script file="CastBar.lua" />
+	<Script file="Auras.lua" />
 </Ui>

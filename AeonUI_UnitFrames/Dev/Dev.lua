@@ -409,3 +409,55 @@ Dev.commands.font = function(rest)
 	-- Last, since the client raises an error for text in a font it could not load.
 	ShowSample(probe.family)
 end
+
+-- How many of the Debuff Bar's buttons `auras hook` has tried.
+local hooked = 0
+
+---`auras` prints the Debuff Bar's line of `zero`, whether its holder and Blizzard's debuff frame show, how many buttons
+---the client has made for the bar, and combat lockdown. `auras hook` then hooks `OnEnter` on the next of those buttons
+---and prints whether the client took the hook. A hook that holds prints a line when the cursor enters its button.
+---@param rest string
+Dev.commands.auras = function(rest)
+	local feature = UF.Debuffs
+	local set = feature.auras
+
+	AUI:Print("%s", Dev:FeatureLine(feature))
+
+	if not set then
+		AUI:Print("debuffs: no holder")
+
+		return
+	end
+
+	local container = set.container
+	local count = container:GetAuraGroupFrameCount("debuffs")
+
+	AUI:Print(
+		"debuffs: holder shown %s, Blizzard's debuff frame shown %s, buttons %d, lockdown %s",
+		tostring(feature.holder:IsShown()),
+		tostring(DebuffFrame:IsShown()),
+		count,
+		tostring(InCombatLockdown())
+	)
+
+	if rest:lower() ~= "hook" then
+		return
+	elseif hooked >= count then
+		AUI:Print("auras: every button has been tried")
+
+		return
+	end
+
+	hooked = hooked + 1
+
+	local index = hooked
+	local ok, reason = pcall(function()
+		local button = container:GetAuraGroupFrame("debuffs", index) --[[@as UFAuraButton]]
+
+		button:HookScript("OnEnter", function()
+			AUI:Print("auras: the cursor entered button %d", index)
+		end)
+	end)
+
+	AUI:Print("auras: hook on button %d %s", index, ok and "taken" or ("refused: " .. tostring(reason)))
+end

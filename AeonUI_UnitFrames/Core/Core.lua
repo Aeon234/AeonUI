@@ -5,12 +5,14 @@
 ---@field TwoInk UFTwoInk
 ---@field HealthBar UFHealthBarFactory
 ---@field CastBar UFCastBarFactory
+---@field Auras UFAuras
 ---@field Test UFTest
 ---@field Player UFPlayer
 ---@field Target UFTarget
 ---@field TargetTarget UFTargetTarget
 ---@field Focus UFFocus
 ---@field Pet UFPet
+---@field Debuffs UFDebuffs
 ---@field WriteName fun(self: UF, text: FontString|UFTwoInkText, unit: string)
 local AUI, UF = AeonUI, select(2, ...)
 

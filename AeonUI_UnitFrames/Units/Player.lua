@@ -80,8 +80,11 @@ local settings = {
 ---The Player Frame. It is whole in combat and with a target, and otherwise follows its health by the fade rule's health
 ---sink.
 ---@class UFPlayer : UFFeature
+---@field auraRows (AUISetting|AUIPageHeader)[] the rows of the page's Buffs and Debuffs tab; the file of each bar adds
+---its section
 local Player = AUI.Features:New("player", settings) --[[@as UFPlayer]]
 UF.Player = Player
+Player.auraRows = {}
 
 AUI.Pages:Add({
 	id = "player",
@@ -89,7 +92,7 @@ AUI.Pages:Add({
 	label = PLAYER,
 	glyph = "UI-HUD-UnitFrame-Player-Group-LeaderIcon",
 	gate = settings.enabled,
-	test = { "player" },
+	test = { "player", "debuffs" },
 	tabs = {
 		{
 			id = "frame",
@@ -107,6 +110,7 @@ AUI.Pages:Add({
 				settings.castbar.height,
 			},
 		},
+		{ id = "auras", label = BUFFOPTIONS_LABEL, rows = Player.auraRows },
 	},
 })
 

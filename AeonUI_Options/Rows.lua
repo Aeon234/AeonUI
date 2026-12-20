@@ -19,6 +19,11 @@ local Store = AUI.Store
 -- A row's height, in units.
 local HEIGHT = 26
 
+-- A section's header: its height, and where its text starts from its top left corner, in units.
+local HEADER_HEIGHT = 45
+local HEADER_LEFT = 7
+local HEADER_TOP = 16
+
 -- Where a row's label starts, from its left edge; and where its reset icon and its control start, from its middle. In
 -- units.
 local LABEL_LEFT = 37
@@ -67,6 +72,17 @@ function Rows:Label(row, text)
 	label:SetText(text)
 
 	return label
+end
+
+---Gives a frame a section header's height and its text. The caller places the frame and gives it a width.
+---@param row Frame
+---@param text string
+function Rows:Header(row, text)
+	local header = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
+
+	row:SetHeight(HEADER_HEIGHT)
+	header:SetPoint("TOPLEFT", HEADER_LEFT, -HEADER_TOP)
+	header:SetText(text)
 end
 
 ---Creates a checkbox where a row's control starts.

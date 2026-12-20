@@ -15,11 +15,6 @@ local NAME_DIALOG = "AEONUI_PROFILE_NAME"
 -- How tall the text area of a profile string is, in units.
 local TEXT_HEIGHT = 92
 
--- A section's header: its height, and where its text starts from its top left corner, in units.
-local HEADER_HEIGHT = 45
-local HEADER_LEFT = 7
-local HEADER_TOP = 16
-
 ---What the dialog is shown with.
 ---@class AUIOptionsConfirm
 ---@field button string the text of the button that goes ahead
@@ -161,11 +156,12 @@ local function StartTab(body)
 	body:SetScript("OnHide", HideDialogs)
 
 	return function(text)
-		local header = body:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
+		local header = CreateFrame("Frame", nil, body)
 
-		header:SetPoint("TOPLEFT", HEADER_LEFT, -top - HEADER_TOP)
-		header:SetText(text)
-		top = top + HEADER_HEIGHT + Rows.spacing
+		Rows:Header(header, text)
+		header:SetPoint("TOPLEFT", 0, -top)
+		header:SetPoint("TOPRIGHT", 0, -top)
+		top = top + header:GetHeight() + Rows.spacing
 	end, function(text, height)
 		local row = CreateFrame("Frame", nil, body)
 

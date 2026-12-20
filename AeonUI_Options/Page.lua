@@ -37,12 +37,17 @@ local ROWS_RIGHT = 20
 ---@class AUIOptionsOwnTab : AUIPageTab
 ---@field build fun(body: Frame): fun() creates the tab's content in its frame and returns what reads it again
 
+---A section's header among a part's rows.
+---@class AUIOptionsHeader : Frame
+---@field gate AUISetting? the section's
+---@field setting nil
+
 ---The rows of one tab, or all of a page without tabs.
 ---@class AUIOptionsPagePart
 ---@field id string? the tab's id; nil on a page without tabs
 ---@field gate AUISetting? the tab's
 ---@field body Frame holds the rows
----@field rows AUIOptionsRow[]
+---@field rows (AUIOptionsRow|AUIOptionsHeader)[]
 ---@field button AUIOptionsTabButton? the tab's button
 ---@field refresh fun()? reads the content of a tab that was built by hand
 
@@ -50,7 +55,7 @@ local ROWS_RIGHT = 20
 ---@class AUIOptionsPage : Frame
 ---@field page AUIPage
 ---@field parts AUIOptionsPagePart[]
----@field gates table<AUISetting, boolean> the page's gate and its tabs' gates
+---@field gates table<AUISetting, boolean> the page's gate and those of its tabs and sections
 ---@field shown AUIOptionsPagePart! the part on screen, set by `SetTab`
 local PageMixin = {}
 Options.PageMixin = PageMixin
@@ -97,13 +102,13 @@ local function CreateTab(self, tab, previous)
 	return button
 end
 
----Creates the rows of a tab, or of a page without tabs, hidden.
+---Creates the rows of a tab, or of a page without tabs, hidden. A section's gate joins the page's gates.
 ---@param self AUIOptionsPage
----@param settings AUISetting[]
+---@param items (AUISetting|AUIPageHeader)[]
 ---@param top number how far under the page's top edge the first row starts
 ---@param write fun(setting: AUISetting, value: any) what a row writes through
 ---@return AUIOptionsPagePart
-local function CreatePart(self, settings, top, write)
+local function CreatePart(self, items, top, write)
 	local body = CreateFrame("Frame", nil, self)
 	local rows = {}
 
@@ -111,10 +116,21 @@ local function CreatePart(self, settings, top, write)
 	body:SetPoint("TOPLEFT", 0, -top)
 	body:SetPoint("BOTTOMRIGHT", -ROWS_RIGHT, 0)
 
-	for index, setting in ipairs(settings) do
-		local row = Mixin(CreateFrame("Frame", nil, body), Options.RowMixin) --[[@as AUIOptionsRow]]
+	for index, item in ipairs(items) do
+		local row = CreateFrame("Frame", nil, body)
 
-		row:Init(setting, write)
+		if item.header then
+			---@cast row AUIOptionsHeader
+			Options.Rows:Header(row, item.header)
+			row.gate = item.gate
+
+			if item.gate then
+				self.gates[item.gate] = true
+			end
+		else
+			---@cast row AUIOptionsRow
+			Mixin(row, Options.RowMixin):Init(item --[[@as AUISetting]], write)
+		end
 
 		if index == 1 then
 			row:SetPoint("TOPLEFT")
@@ -168,7 +184,7 @@ function PageMixin:Init(page)
 		line:SetAtlas("Options_HorizontalDivider", true)
 		line:SetPoint("TOP", 0, -DIVIDER_TOP)
 		-- A page with tabs has a list of them; one without has rows.
-		self.parts[1] = CreatePart(self, page.rows --[[@as AUISetting[] ]], ROWS_TOP, Write)
+		self.parts[1] = CreatePart(self, page.rows --[[@as (AUISetting|AUIPageHeader)[] ]], ROWS_TOP, Write)
 
 		return
 	end
@@ -225,17 +241,27 @@ function PageMixin:SetTab(id)
 end
 
 ---Reads the rows on screen again. A row is grayed while the page's gate or its tab's gate is off, unless it is that
----gate's own row. A tab that was built by hand reads its own content.
+---gate's own row. A row under a header with a gate follows that gate alone. A tab that was built by hand reads its own
+---content.
 function PageMixin:Refresh()
 	local part = self.shown
 	local pageGate, tabGate = self.page.gate, part.gate
 	local pageOn = not pageGate or Store:Get(pageGate) == true
 	local tabOn = not tabGate or Store:Get(tabGate) == true
+	-- The gate of the section the rows are in, and whether it is on.
+	local sectionGate, sectionOn
 
 	for _, row in ipairs(part.rows) do
 		local setting = row.setting
 
-		row:Refresh((pageOn or setting == pageGate) and (tabOn or setting == tabGate))
+		if not setting then
+			sectionGate = row.gate
+			sectionOn = sectionGate ~= nil and Store:Get(sectionGate) == true
+		elseif sectionGate then
+			row:Refresh(sectionOn or setting == sectionGate)
+		else
+			row:Refresh((pageOn or setting == pageGate) and (tabOn or setting == tabGate))
+		end
 	end
 
 	if part.refresh then
