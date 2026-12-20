@@ -34,14 +34,19 @@ local CORE_EVENTS = {
 	UNIT_PET = false,
 }
 
+---Shows the unit's tooltip and turns the frame's border white, whatever its style.
 ---@param frame UFUnitFrame
-local function ShowTooltip(frame)
+local function OnEnter(frame)
 	GameTooltip_SetDefaultAnchor(GameTooltip, frame)
 	GameTooltip:SetUnit(frame.__unit)
+	frame.Health.border:SetColor(1, 1, 1, 1)
 end
 
-local function HideTooltip()
+---Hides the tooltip and draws the frame's border as it was.
+---@param frame UFUnitFrame
+local function OnLeave(frame)
 	GameTooltip:Hide()
+	frame.Health.border:Apply()
 end
 
 -- The one oUF style. oUF passes a style the frame and its unit, so the feature reaches it through `spawning`.
@@ -54,9 +59,10 @@ oUF:RegisterStyle("AeonUI", function(frame)
 
 	Frames.spawning = nil
 	frame:RegisterForClicks("AnyUp")
-	frame:HookScript("OnEnter", ShowTooltip)
-	frame:HookScript("OnLeave", HideTooltip)
 	feature:Build(frame)
+	-- After the build, which made the border the two scripts color.
+	frame:HookScript("OnEnter", OnEnter)
+	frame:HookScript("OnLeave", OnLeave)
 end)
 
 ---Creates a frame that is on and hands it to the feature's `Build`. Blizzard's own frame for the unit is gone until
