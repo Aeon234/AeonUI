@@ -2,6 +2,7 @@
 local AUI, UF = AeonUI, select(2, ...)
 
 local L = AUI.L
+local CastBar = UF.CastBar
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
 local Test = UF.Test
@@ -12,6 +13,9 @@ local TwoInk = UF.TwoInk
 local TEXT_SIZE = 20
 local TEXT_SPACING = 6
 local PERCENT_WIDTH = 44
+
+-- The cast bar's fill, #8F6FE0.
+local CAST_COLOR = { 143 / 255, 111 / 255, 224 / 255 }
 
 -- Test mode's content: health out of 100.
 local TEST_HEALTH = 65
@@ -46,6 +50,36 @@ local settings = {
 		layout = true,
 		apply = "Place",
 	},
+	castbar = {
+		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true, apply = "ToggleCastBar" },
+		position = {
+			kind = "position",
+			default = { "BOTTOM", "BOTTOM", 0, 573 },
+			label = L["Position"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
+		width = {
+			kind = "number",
+			default = 369,
+			min = 100,
+			max = 800,
+			step = 1,
+			label = L["Width"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
+		height = {
+			kind = "number",
+			default = 26,
+			min = 10,
+			max = 200,
+			step = 1,
+			label = L["Height"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
+	},
 }
 
 ---The Focus Frame. The client's unit watch shows it while there is a focus, always at full alpha.
@@ -61,7 +95,24 @@ AUI.Pages:Add({
 	glyph = "groupfinder-eye-single",
 	gate = settings.enabled,
 	test = { "focus" },
-	rows = { settings.enabled, settings.position, settings.width, settings.height },
+	tabs = {
+		{
+			id = "frame",
+			label = L["Frame"],
+			rows = { settings.enabled, settings.position, settings.width, settings.height },
+		},
+		{
+			id = "castbar",
+			label = HUD_EDIT_MODE_CAST_BAR_LABEL,
+			gate = settings.castbar.enabled,
+			rows = {
+				settings.castbar.enabled,
+				settings.castbar.position,
+				settings.castbar.width,
+				settings.castbar.height,
+			},
+		},
+	},
 })
 
 ---Writes how many percent of its maximum the unit's health is. It is secret and goes to the client unread. oUF calls it
@@ -76,6 +127,7 @@ function Focus:Enable()
 	local owner = self.owner
 
 	Frames:Mover(self, settings, HUD_EDIT_MODE_FOCUS_FRAME_LABEL)
+	CastBar:Mover(self, settings.castbar, L["Focus Cast Bar"])
 	owner:Test(self.SetTest)
 	owner:OnUnit("UNIT_NAME_UPDATE", self.UpdateName, "focus")
 	owner:AfterCombat(self.SetOn, true)
@@ -89,11 +141,23 @@ end
 
 function Focus:Apply()
 	self:Place()
+	self:ToggleCastBar()
+	self:PlaceCastBar()
 end
 
 ---Places the frame now, or when combat ends.
 function Focus:Place()
 	self.owner:AfterCombat(self.PlaceNow)
+end
+
+---Brings the cast bar in line with its `enabled` setting now, or when combat ends.
+function Focus:ToggleCastBar()
+	self.owner:AfterCombat(self.ToggleCastBarNow)
+end
+
+---Places the cast bar at once, also in combat.
+function Focus:PlaceCastBar()
+	CastBar:Place(self)
 end
 
 ---@param frame UFUnitFrame
@@ -120,6 +184,12 @@ function Focus:Build(frame)
 	frame.Health = health
 end
 
+---@param bar UFCastBar
+---@param color number[]
+function Focus:BuildCastBar(bar, color)
+	CastBar:BuildNamed(bar, FOCUS, color)
+end
+
 ---Writes the name. An event may come before the frame is made or with no focus: the name is then written with the
 ---frame's update as it shows. In test mode the frame keeps its sample content.
 function Focus:UpdateName()
@@ -134,6 +204,8 @@ end
 ---@param on boolean
 function Focus:SetOn(on)
 	Frames:Toggle(self, "focus", "AeonUIFocus", on)
+	-- The setting may have changed while the frame was off or still to be made.
+	self:ToggleCastBarNow()
 end
 
 function Focus:PlaceNow()
@@ -142,22 +214,31 @@ function Focus:PlaceNow()
 	end
 end
 
+function Focus:ToggleCastBarNow()
+	CastBar:Toggle(self, "AeonUIFocusCastBar", CAST_COLOR)
+end
+
 ---Shows the frame with sample content, or gives it back to the game.
 ---@param on boolean
 function Focus:SetTest(on)
 	Test:Set(self, on)
 end
 
----Writes test mode's content: part health with its percent and a name, in a hostile unit's color.
+---Writes test mode's content: part health with its percent and a name, in a hostile unit's color, and half a cast while
+---the cast bar is on.
 function Focus:FillTest()
 	local frame, name = self.frame, self.name
 	---@cast frame -nil
 	---@cast name -nil
-	local health = frame.Health
+	local health, cast = frame.Health, frame.Castbar --[[@as UFNamedCastBar?]]
 	local r, g, b = frame.colors.reaction[2]:GetRGB()
 
 	Test:FillBar(health, TEST_HEALTH)
 	HealthBar:SetColor(health, r, g, b)
 	health.text:SetFormattedText("%d%%", TEST_HEALTH)
 	name:SetText(FOCUS)
+
+	if cast then
+		CastBar:FillNamed(cast)
+	end
 end

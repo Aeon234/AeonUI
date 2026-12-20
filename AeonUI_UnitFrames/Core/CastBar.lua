@@ -1,7 +1,34 @@
+---@type AUI, UF
 local AUI, UF = AeonUI, select(2, ...)
 
+local Fade = AUI.Fade
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
+local Pixel = AUI.Pixel
+local Test = UF.Test
+local TwoInk = UF.TwoInk
+
+-- A named cast bar's font sizes, how far its texts stay from the bar's ends and from each other, and the width kept free
+-- for the time, in units. The time cannot be measured: 40 units hold `55.5`, the widest it is below a minute.
+local NAME_SIZE = 22
+local TIME_SIZE = 20
+local SPACING = 6
+local TIME_WIDTH = 40
+
+-- What a named cast bar's name reads: the source, a middle dot and the spell.
+local NAME_FORMAT = "%s \194\183 %s"
+
+-- The stripes over the fill of a cast that cannot be interrupted, and how opaque their black is. On the Target's fill the
+-- dark ink keeps a contrast of 4.7 to 1 on them.
+local HATCH = [[Interface\AddOns\AeonUI_UnitFrames\Media\Textures\Hatch]]
+local HATCH_ALPHA = 0.25
+
+-- How long a cast that cannot be interrupted takes to appear, in seconds.
+local FADE_IN = 0.2
+
+-- A named cast bar's content in test mode: the cast out of 100 and its time.
+local TEST_CAST = 50
+local TEST_TIME = "1.5"
 
 ---A unit's cast bar, which oUF's Castbar element fills. It lies in a plain frame under `UIParent`, so neither combat
 ---lockdown nor the unit frame's alpha reaches it.
@@ -15,6 +42,19 @@ local HealthBar = UF.HealthBar
 ---before the root shows; the last two may be secret
 ---@field OnEnd fun(bar: UFCastBar)? a feature's own part of the bar's hiding
 ---@field ForceUpdate fun(bar: UFCastBar) oUF's, set when the element is turned on
+
+---A cast bar with a name, a time and the hatch. The spell's name, its times and whether it can be interrupted may be
+---secret and go to the client unread.
+---@class UFNamedCastBar : UFCastBar
+---@field prefix string what the name starts with: the bar's source
+---@field name UFTwoInkText
+---@field time UFTwoInkText written by the client, through the bindings
+---@field bindings table[] the client's duration text bindings, one per copy of the time
+---@field hatch Texture
+---@field castID number? the cast on screen; nil while there is none and when the client gives none
+---@field notInterruptible boolean whether that cast could not be interrupted as it appeared; may be secret
+---@field PostCastUpdate fun(bar: UFNamedCastBar, unit: string, spellID: number, duration: LuaDurationObject)
+---@field PostCastInterruptible fun(bar: UFNamedCastBar, unit: string, spellID: number, notInterruptible: boolean)
 
 ---Creates cast bars, places them and turns them on and off.
 ---@class UFCastBarFactory
@@ -45,7 +85,7 @@ local function Create(feature, frame, name, color)
 	bar.UpdatePips = UpdatePips
 
 	if feature.BuildCastBar then
-		feature:BuildCastBar(bar)
+		feature:BuildCastBar(bar, color)
 	end
 
 	-- The bar and the unit frame may both hide, in either order, and the frame also without a cast.
@@ -146,4 +186,167 @@ function CastBar:Mover(feature, settings, label)
 		page = feature.id,
 		tab = "castbar",
 	})
+end
+
+-- The time in seconds: with one decimal below a minute, and whole above it.
+local timeFormatter = C_StringUtil.CreateSecondsFormatter()
+timeFormatter:SetDefaultAbbreviation(Enum.SecondsFormatterAbbreviation.OneLetter)
+timeFormatter:SetStripIntervalWhitespace(Enum.SecondsFormatterIntervalWhitespace.Strip)
+timeFormatter:SetMinInterval(Enum.SecondsFormatterInterval.Seconds)
+timeFormatter:SetMaxInterval(Enum.SecondsFormatterInterval.Seconds)
+timeFormatter:SetMillisecondsThreshold(60)
+
+---Returns the ID of the cast a unit has and its duration object. Both may be nil. Only values that are never secret are
+---tested.
+---@param unit string
+---@return number? castID
+---@return LuaDurationObject? duration
+local function ReadCast(unit)
+	local _, _, _, _, _, isTradeSkill, _, _, _, castID = UnitCastingInfo(unit)
+
+	if isTradeSkill ~= nil then
+		return castID, (UnitCastingDuration(unit))
+	end
+
+	local _, _, _, _, _, _, _, _, isEmpowered, _, channelID = UnitChannelInfo(unit)
+
+	if isEmpowered then
+		return channelID, (UnitEmpoweredChannelDuration(unit))
+	end
+
+	return channelID, (UnitChannelDuration(unit))
+end
+
+---Has the client write what is left of a duration into both copies of the time, or ends that and empties them.
+---@param bar UFNamedCastBar
+---@param duration LuaDurationObject?
+local function SetCastTime(bar, duration)
+	for _, binding in ipairs(bar.bindings) do
+		if duration then
+			binding:SetDuration(duration)
+			binding:SetEnabled(true)
+			-- Not left to the client's next tick, which would draw the last cast's time until then.
+			binding:UpdateFontString()
+		else
+			binding:SetEnabled(false)
+		end
+	end
+
+	if not duration then
+		bar.time:SetText("")
+	end
+end
+
+---Writes a cast's name, time and hatch. A cast that can be interrupted is there at once, and any other fades in. The bar
+---is updated again with every update of the frame, and a cast that is on screen does not fade in again.
+---@param bar UFNamedCastBar
+---@param unit string
+---@param notInterruptible boolean?
+---@param name string
+local function StartCast(bar, unit, notInterruptible, name)
+	local castID, duration = ReadCast(unit)
+
+	-- The client may give nil. A secret cannot be compared.
+	if not issecretvalue(notInterruptible) and notInterruptible == nil then
+		notInterruptible = false
+	end
+	---@cast notInterruptible -nil
+
+	bar.name:SetFormattedText(NAME_FORMAT, bar.prefix, name)
+	SetCastTime(bar, duration)
+	bar.hatch:SetAlphaFromBoolean(notInterruptible, HATCH_ALPHA, 0)
+
+	if castID and castID == bar.castID then
+		return
+	end
+
+	bar.castID, bar.notInterruptible = castID, notInterruptible
+	Fade:Set(bar.root, 0)
+	Fade:To(bar.root, 1, FADE_IN)
+end
+
+---Ends a cast's time and its fade. Its name and hatch are hidden with the bar, and the next cast writes its own first.
+---@param bar UFNamedCastBar
+local function EndCast(bar)
+	bar.castID = nil
+	SetCastTime(bar, nil)
+	Fade:Drop(bar.root)
+end
+
+---Follows a cast that was delayed or whose times changed.
+---@param bar UFNamedCastBar
+---@param duration LuaDurationObject
+local function UpdateCast(bar, _, _, duration)
+	SetCastTime(bar, duration)
+end
+
+---Follows a cast that can or cannot be interrupted from now on. The value is oUF's own and can be read. A cast that can be
+---interrupted is whole at once, and one that no longer can be keeps the alpha it has.
+---@param bar UFNamedCastBar
+---@param notInterruptible boolean
+local function ChangeInterruptible(bar, _, _, notInterruptible)
+	bar.hatch:SetAlphaFromBoolean(notInterruptible, HATCH_ALPHA, 0)
+
+	if not notInterruptible then
+		Fade:Set(bar.root, 1)
+	end
+end
+
+---Makes a cast bar a named one: adds its texts and hatch. They share two clip frames: the hatch covers the whole bar and
+---is cut at the end of the fill, so its stripes stand still while the bar fills. A feature calls it from `BuildCastBar`.
+---@param bar UFCastBar
+---@param prefix string what the name starts with
+---@param color number[] the bar's fill
+function CastBar:BuildNamed(bar, prefix, color)
+	---@cast bar UFNamedCastBar
+	local root = bar.root
+	local clips = TwoInk:CreateClips(bar)
+	local hatch = Pixel:Texture(clips.fill, "BACKGROUND")
+
+	hatch:SetAllPoints(bar)
+	hatch:SetHorizTile(true)
+	hatch:SetVertTile(true)
+	hatch:SetTexture(HATCH, "REPEAT", "REPEAT")
+	hatch:SetVertexColor(0, 0, 0)
+
+	local name = TwoInk:Create(bar, NAME_SIZE, "LEFT", SPACING, clips)
+	local time = TwoInk:Create(bar, TIME_SIZE, "RIGHT", -SPACING, clips)
+
+	name:EndAt(bar, -(SPACING + TIME_WIDTH + SPACING), "LEFT")
+	name:SetFillColor(color[1], color[2], color[3])
+	time:SetFillColor(color[1], color[2], color[3])
+
+	bar.prefix, bar.hatch, bar.name, bar.time, bar.bindings = prefix, hatch, name, time, {}
+	bar.notInterruptible = false
+
+	for index, copy in ipairs({ time.onFill, time.onEmpty }) do
+		local binding = C_DurationUtil.CreateDurationTextBinding()
+
+		binding:SetFormatter(timeFormatter)
+		binding:SetFontString(copy)
+		binding:SetEnabled(false)
+		bar.bindings[index] = binding
+	end
+
+	-- A cast that can be interrupted has full alpha whatever the value.
+	Fade:Sink(root, function(_, value)
+		root:SetAlphaFromBoolean(bar.notInterruptible, value, 1)
+	end)
+
+	bar.OnCast, bar.OnEnd = StartCast, EndCast
+	bar.PostCastUpdate, bar.PostCastInterruptible = UpdateCast, ChangeInterruptible
+end
+
+---Writes a named cast bar's test content and shows it: half a cast of the client's word for a spell, with a time, whole
+---and without the hatch.
+---@param bar UFNamedCastBar
+function CastBar:FillNamed(bar)
+	Test:FillBar(bar, TEST_CAST)
+	bar.name:SetFormattedText(NAME_FORMAT, bar.prefix, STAT_CATEGORY_SPELL)
+	bar.time:SetText(TEST_TIME)
+	bar.hatch:SetAlpha(0)
+	-- The last cast's may be secret, and decides the root's alpha.
+	bar.notInterruptible = false
+	Fade:Drop(bar.root)
+	bar.root:Show()
 end

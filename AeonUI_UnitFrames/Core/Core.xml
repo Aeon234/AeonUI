@@ -5,6 +5,6 @@
 	<Script file="FadeRule.lua" />
 	<Script file="TwoInk.lua" />
 	<Script file="HealthBar.lua" />
-	<Script file="CastBar.lua" />
 	<Script file="Test.lua" />
+	<Script file="CastBar.lua" />
 </Ui>

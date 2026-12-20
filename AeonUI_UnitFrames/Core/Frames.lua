@@ -10,7 +10,8 @@ local oUF = UF.oUF
 ---@field testing boolean? the frame is in test mode
 ---@field Build fun(self: UFFeature, frame: UFUnitFrame) keeps a new frame, creates its parts and names oUF's widgets
 ---@field PlaceNow fun(self: UFFeature) places the frame and lays out its parts, when there is one
----@field BuildCastBar fun(self: UFFeature, bar: UFCastBar)? adds the parts that only this feature's cast bar has
+---@field BuildCastBar fun(self: UFFeature, bar: UFCastBar, color: number[])? adds the parts that only this feature's
+---cast bar has; `color` is the bar's fill
 ---@field SetOn fun(self: UFFeature, on: boolean) brings the frame, and what goes with it, to on or off
 ---@field FillTest fun(self: UFFeature) writes the frame's sample content, for test mode
 
