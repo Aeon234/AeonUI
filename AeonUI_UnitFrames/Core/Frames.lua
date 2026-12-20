@@ -26,6 +26,7 @@ UF.Frames = Frames
 -- The events oUF's core registers on a frame and never takes off, and whether each fires without a unit.
 local CORE_EVENTS = {
 	PLAYER_ENTERING_WORLD = true,
+	PLAYER_FOCUS_CHANGED = true,
 	PLAYER_TARGET_CHANGED = true,
 	UNIT_ENTERED_VEHICLE = false,
 	UNIT_EXITED_VEHICLE = false,

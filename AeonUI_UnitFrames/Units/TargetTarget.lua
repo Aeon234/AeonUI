@@ -190,7 +190,6 @@ function TargetTarget:FillTest()
 	local r, g, b = frame.colors.reaction[5]:GetRGB()
 
 	Test:FillBar(health, TEST_HEALTH)
-	health:SetStatusBarColor(r, g, b)
-	health.text:SetFillColor(r, g, b)
+	HealthBar:SetColor(health, r, g, b)
 	health.text:SetText(PLAYER)
 end

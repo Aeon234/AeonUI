@@ -40,6 +40,7 @@ local ROWS = {
 	{ "Target of Target", 1481, 973, 120, 35, "BOTTOMLEFT", "BOTTOM", 201, 432 },
 	{ "Player Cast Bar", 1096, 1010, 369, 17, "BOTTOM", "BOTTOM", 0, 413 },
 	{ "Target Cast Bar", 1096, 869, 369, 26, "BOTTOM", "BOTTOM", 0, 545 },
+	{ "Focus Frame", 1481, 879, 280, 26, "BOTTOMLEFT", "BOTTOM", 201, 535 },
 	{ "Party Frames", 918, 1043, 725, 70, "TOP", "TOP", 0, -1043 },
 	{ "Minimap", 2259, 16, 285, 285, "TOPRIGHT", "TOPRIGHT", -16, -16 },
 }

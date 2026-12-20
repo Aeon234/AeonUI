@@ -9,6 +9,7 @@
 ---@field Player UFPlayer
 ---@field Target UFTarget
 ---@field TargetTarget UFTargetTarget
+---@field Focus UFFocus
 ---@field WriteName fun(self: UF, text: FontString|UFTwoInkText, unit: string)
 local AUI, UF = AeonUI, select(2, ...)
 

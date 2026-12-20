@@ -6,6 +6,7 @@ local TwoInk = UF.TwoInk
 ---@class UFHealthBar : StatusBar
 ---@field border AUIBorder the border around it, on the unit frame itself
 ---@field text UFTwoInkText the health text, or the one the frame has in its place
+---@field name UFTwoInkText? a second text on the bar, which takes its ink with `text`
 ---@field edge Frame? holds the low-health edge; its alpha is secret and is never read back
 ---@field colorReaction boolean has oUF register `UNIT_FACTION`
 ---@field UpdateColor fun(frame: UFUnitFrame, event: string)
@@ -62,8 +63,7 @@ local function UnitColor(unit, colors)
 	return reaction and colors.reaction[reaction]
 end
 
----Colors the bar and has its text choose the ink over the fill. oUF calls it with every update of the element, and
----health alone changes no color.
+---Colors the bar by its unit. oUF calls it with every update of the element, and health alone changes no color.
 ---@param frame UFUnitFrame
 ---@param event string
 local function UpdateColor(frame, event)
@@ -74,11 +74,7 @@ local function UpdateColor(frame, event)
 	local color = UnitColor(frame.__unit, frame.colors)
 
 	if color then
-		local bar = frame.Health
-		local r, g, b = color:GetRGB()
-
-		bar:SetStatusBarColor(r, g, b)
-		bar.text:SetFillColor(r, g, b)
+		HealthBar:SetColor(frame.Health, color:GetRGB())
 	end
 end
 
@@ -171,10 +167,21 @@ end
 ---to the player gives it no color. A frame whose unit changes has it as its `PreUpdate`.
 ---@param frame UFUnitFrame
 function HealthBar.ClearColor(frame)
-	local bar = frame.Health
+	HealthBar:SetColor(frame.Health, 1, 1, 1)
+end
 
-	bar:SetStatusBarColor(1, 1, 1)
-	bar.text:SetFillColor(1, 1, 1)
+---Colors a bar's fill and has its texts choose the ink over it. The color may be secret.
+---@param bar UFHealthBar
+---@param r number
+---@param g number
+---@param b number
+function HealthBar:SetColor(bar, r, g, b)
+	bar:SetStatusBarColor(r, g, b)
+	bar.text:SetFillColor(r, g, b)
+
+	if bar.name then
+		bar.name:SetFillColor(r, g, b)
+	end
 end
 
 ---Keeps the bar clear of the border. Needed after the border was laid out again.
