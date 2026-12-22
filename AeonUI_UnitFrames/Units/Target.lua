@@ -72,44 +72,16 @@ local settings = {
 		layout = true,
 		apply = "Place",
 	},
-	castbar = {
-		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true, apply = "ToggleCastBar" },
-		position = {
-			kind = "position",
-			default = { "BOTTOM", "BOTTOM", 0, 545 },
-			label = L["Position"],
-			layout = true,
-			apply = "PlaceCastBar",
-		},
-		width = {
-			kind = "number",
-			default = 369,
-			min = 100,
-			max = 800,
-			step = 1,
-			label = L["Width"],
-			layout = true,
-			apply = "PlaceCastBar",
-		},
-		height = {
-			kind = "number",
-			default = 26,
-			min = 10,
-			max = 200,
-			step = 1,
-			label = L["Height"],
-			layout = true,
-			apply = "PlaceCastBar",
-		},
-	},
+	castbar = CastBar:Settings(545, 26),
 }
 
 ---The Target Frame. The client's unit watch shows it while there is a target, always at full alpha.
----@class UFTarget : UFFeature
+---@class UFTarget : UFCastBarFeature
 ---@field level FontString! the hanging row's level tag, set together with `name`
 ---@field name FontString? the hanging row's name; nothing reads or anchors to it, since its text may be secret
 local Target = AUI.Features:New("target", settings) --[[@as UFTarget]]
 UF.Target = Target
+CastBar:Attach(Target, "AeonUITargetCastBar", CAST_COLOR)
 
 AUI.Pages:Add({
 	id = "target",
@@ -124,17 +96,7 @@ AUI.Pages:Add({
 			label = L["Frame"],
 			rows = { settings.enabled, settings.position, settings.width, settings.height },
 		},
-		{
-			id = "castbar",
-			label = HUD_EDIT_MODE_CAST_BAR_LABEL,
-			gate = settings.castbar.enabled,
-			rows = {
-				settings.castbar.enabled,
-				settings.castbar.position,
-				settings.castbar.width,
-				settings.castbar.height,
-			},
-		},
+		CastBar:Tab(settings.castbar),
 	},
 })
 
@@ -308,16 +270,6 @@ function Target:Place()
 	self.owner:AfterCombat(self.PlaceNow)
 end
 
----Brings the cast bar in line with its `enabled` setting now, or when combat ends.
-function Target:ToggleCastBar()
-	self.owner:AfterCombat(self.ToggleCastBarNow)
-end
-
----Places the cast bar at once, also in combat.
-function Target:PlaceCastBar()
-	CastBar:Place(self)
-end
-
 ---@param frame UFUnitFrame
 function Target:Build(frame)
 	-- Kept at once, so the frame can be turned off when a later line raises an error.
@@ -387,10 +339,6 @@ function Target:PlaceNow()
 		Frames:Place(frame, self)
 		LayoutPower(frame)
 	end
-end
-
-function Target:ToggleCastBarNow()
-	CastBar:Toggle(self, "AeonUITargetCastBar", CAST_COLOR)
 end
 
 ---Shows the frame with sample content, or gives it back to the game.

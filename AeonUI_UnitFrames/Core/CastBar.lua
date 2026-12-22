@@ -1,6 +1,7 @@
 ---@type AUI, UF
 local AUI, UF = AeonUI, select(2, ...)
 
+local L = AUI.L
 local Fade = AUI.Fade
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
@@ -25,6 +26,9 @@ local HATCH_ALPHA = 0.25
 
 -- How long a cast that cannot be interrupted takes to appear, in seconds.
 local FADE_IN = 0.2
+
+-- A cast bar's width by default, in layout pixels.
+local WIDTH = 369
 
 -- A named cast bar's content in test mode: the cast out of 100 and its time.
 local TEST_CAST = 50
@@ -55,6 +59,14 @@ local TEST_TIME = "1.5"
 ---@field notInterruptible boolean whether that cast could not be interrupted as it appeared; may be secret
 ---@field PostCastUpdate fun(bar: UFNamedCastBar, unit: string, spellID: number, duration: LuaDurationObject)
 ---@field PostCastInterruptible fun(bar: UFNamedCastBar, unit: string, spellID: number, notInterruptible: boolean)
+
+---A feature with a cast bar: its settings have the subgroup `castbar`, made by `CastBar:Settings`, and `CastBar:Attach`
+---has given it the methods those settings name.
+---@class UFCastBarFeature : UFFeature
+---@field ToggleCastBar fun(self: UFCastBarFeature) brings the cast bar in line with its `enabled` setting now, or when
+---combat ends
+---@field PlaceCastBar fun(self: UFCastBarFeature) places the cast bar at once, also in combat
+---@field ToggleCastBarNow fun(self: UFCastBarFeature) brings the cast bar in line with its `enabled` setting
 
 ---Creates cast bars, places them and turns them on and off.
 ---@class UFCastBarFactory
@@ -186,6 +198,80 @@ function CastBar:Mover(feature, settings, label)
 		page = feature.id,
 		tab = "castbar",
 	})
+end
+
+---Returns the declarations of a cast bar's settings: Enable, Position, Width and Height, each a layout setting. A feature
+---has them as the subgroup `castbar` of its own.
+---@param bottom number the default place: how far over the screen's bottom edge the bar's own is, on the screen's
+---center line, in layout pixels
+---@param height number the default height, in layout pixels
+---@return table
+function CastBar:Settings(bottom, height)
+	return {
+		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true, apply = "ToggleCastBar" },
+		position = {
+			kind = "position",
+			default = { "BOTTOM", "BOTTOM", 0, bottom },
+			label = L["Position"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
+		width = {
+			kind = "number",
+			default = WIDTH,
+			min = 100,
+			max = 800,
+			step = 1,
+			label = L["Width"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
+		height = {
+			kind = "number",
+			default = height,
+			min = 10,
+			max = 200,
+			step = 1,
+			label = L["Height"],
+			layout = true,
+			apply = "PlaceCastBar",
+		},
+	}
+end
+
+---Returns the Cast Bar tab of a feature's settings page.
+---@param settings table the cast bar's declared settings
+---@return AUIPageTab
+function CastBar:Tab(settings)
+	return {
+		id = "castbar",
+		label = HUD_EDIT_MODE_CAST_BAR_LABEL,
+		gate = settings.enabled,
+		rows = { settings.enabled, settings.position, settings.width, settings.height },
+	}
+end
+
+---@param feature UFCastBarFeature
+local function ToggleCastBar(feature)
+	feature.owner:AfterCombat(feature.ToggleCastBarNow)
+end
+
+---@param feature UFCastBarFeature
+local function PlaceCastBar(feature)
+	CastBar:Place(feature)
+end
+
+---Gives a feature the three methods its cast bar's settings and its own `Apply` and `SetOn` call.
+---@param feature UFFeature
+---@param name string the global name of the bar's root frame
+---@param color number[] the bar's fill
+function CastBar:Attach(feature, name, color)
+	---@cast feature UFCastBarFeature
+	feature.ToggleCastBar, feature.PlaceCastBar = ToggleCastBar, PlaceCastBar
+
+	function feature:ToggleCastBarNow()
+		CastBar:Toggle(self, name, color)
+	end
 end
 
 -- The time in seconds: with one decimal below a minute, and whole above it.

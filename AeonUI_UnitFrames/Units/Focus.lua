@@ -50,43 +50,15 @@ local settings = {
 		layout = true,
 		apply = "Place",
 	},
-	castbar = {
-		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true, apply = "ToggleCastBar" },
-		position = {
-			kind = "position",
-			default = { "BOTTOM", "BOTTOM", 0, 573 },
-			label = L["Position"],
-			layout = true,
-			apply = "PlaceCastBar",
-		},
-		width = {
-			kind = "number",
-			default = 369,
-			min = 100,
-			max = 800,
-			step = 1,
-			label = L["Width"],
-			layout = true,
-			apply = "PlaceCastBar",
-		},
-		height = {
-			kind = "number",
-			default = 26,
-			min = 10,
-			max = 200,
-			step = 1,
-			label = L["Height"],
-			layout = true,
-			apply = "PlaceCastBar",
-		},
-	},
+	castbar = CastBar:Settings(573, 26),
 }
 
 ---The Focus Frame. The client's unit watch shows it while there is a focus, always at full alpha.
----@class UFFocus : UFFeature
+---@class UFFocus : UFCastBarFeature
 ---@field name UFTwoInkText? the unit's name, at the bar's left end
 local Focus = AUI.Features:New("focus", settings) --[[@as UFFocus]]
 UF.Focus = Focus
+CastBar:Attach(Focus, "AeonUIFocusCastBar", CAST_COLOR)
 
 AUI.Pages:Add({
 	id = "focus",
@@ -101,17 +73,7 @@ AUI.Pages:Add({
 			label = L["Frame"],
 			rows = { settings.enabled, settings.position, settings.width, settings.height },
 		},
-		{
-			id = "castbar",
-			label = HUD_EDIT_MODE_CAST_BAR_LABEL,
-			gate = settings.castbar.enabled,
-			rows = {
-				settings.castbar.enabled,
-				settings.castbar.position,
-				settings.castbar.width,
-				settings.castbar.height,
-			},
-		},
+		CastBar:Tab(settings.castbar),
 	},
 })
 
@@ -148,16 +110,6 @@ end
 ---Places the frame now, or when combat ends.
 function Focus:Place()
 	self.owner:AfterCombat(self.PlaceNow)
-end
-
----Brings the cast bar in line with its `enabled` setting now, or when combat ends.
-function Focus:ToggleCastBar()
-	self.owner:AfterCombat(self.ToggleCastBarNow)
-end
-
----Places the cast bar at once, also in combat.
-function Focus:PlaceCastBar()
-	CastBar:Place(self)
 end
 
 ---@param frame UFUnitFrame
@@ -212,10 +164,6 @@ function Focus:PlaceNow()
 	if self.frame then
 		Frames:Place(self.frame, self)
 	end
-end
-
-function Focus:ToggleCastBarNow()
-	CastBar:Toggle(self, "AeonUIFocusCastBar", CAST_COLOR)
 end
 
 ---Shows the frame with sample content, or gives it back to the game.
