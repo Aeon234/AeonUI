@@ -11,7 +11,7 @@ local EDGE = 3
 -- The share of an icon's art cut off at each side, where the client's icons have a frame of their own.
 local CROP = 0.07
 
--- The texts' font size, and how far they stay from the icon's edges, in units.
+-- The texts' font size, and how far the count stays from the icon's edges, in units.
 local TEXT_SIZE = 20
 local TEXT_INSET = 2
 
@@ -95,8 +95,8 @@ local Auras = {}
 UF.Auras = Auras
 
 ---Creates an icon's parts on a frame and gives it the icon's size: a black backing that shows as a line around the art,
----the art, the four sides of the dispel border over it, the time left at the bottom and the stack count at the bottom
----right.
+---the art, the four sides of the dispel border over it, the time left in the middle and the stack count at the bottom
+---right, over the time where the two meet.
 ---@param frame Frame
 ---@param set UFAuraSet
 ---@return Texture icon
@@ -108,7 +108,9 @@ local function CreateParts(frame, set)
 	local backing, icon = Pixel:Texture(frame, "BACKGROUND"), Pixel:Texture(frame, "ARTWORK")
 	local edges = {}
 	local font = AUI.Fonts:Get(TEXT_SIZE, "OUTLINE")
-	local timeLeft, count = frame:CreateFontString(nil, "OVERLAY"), frame:CreateFontString(nil, "OVERLAY")
+	-- A text is drawn over the textures of its own layer, so the time lies over the art and its border, and the count,
+	-- a layer higher, over the time.
+	local timeLeft, count = frame:CreateFontString(nil, "ARTWORK"), frame:CreateFontString(nil, "OVERLAY")
 
 	frame:SetSize(set.size, set.size)
 	backing:SetAllPoints(frame)
@@ -141,7 +143,7 @@ local function CreateParts(frame, set)
 
 	-- A font string needs its font before its first text.
 	timeLeft:SetFontObject(font)
-	timeLeft:SetPoint("BOTTOM", frame, "BOTTOM", 0, TEXT_INSET)
+	timeLeft:SetPoint("CENTER", frame, "CENTER", 0, 0)
 	count:SetFontObject(font)
 	count:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -TEXT_INSET, TEXT_INSET)
 
