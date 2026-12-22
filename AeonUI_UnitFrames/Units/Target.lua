@@ -43,6 +43,7 @@ local TEST_LEVEL = "60"
 ---percent as its own regions. oUF shows the bar with every update, so for a unit without power its alpha is zero,
 ---which takes all of them off the screen.
 ---@class UFPowerBar : StatusBar
+---@field backing Texture
 ---@field line Texture the black line along the bar's top, outside it
 ---@field percent FontString
 ---@field hasPower boolean? whether the strip is on screen; nil until the first update
@@ -184,8 +185,8 @@ local function CreatePower(frame)
 
 	-- Above the health bar, one level over the frame, and its text, two levels over it.
 	bar:SetFrameLevel(frame:GetFrameLevel() + 3)
-	HealthBar:CreateBacking(bar)
 
+	local backing = HealthBar:CreateBacking(bar)
 	local line = Pixel:Texture(bar)
 
 	line:SetColorTexture(0, 0, 0)
@@ -196,7 +197,7 @@ local function CreatePower(frame)
 
 	percent:SetFontObject(AUI.Fonts:Get(PERCENT_SIZE, "OUTLINE"))
 	percent:SetTextColor(PERCENT_COLOR[1], PERCENT_COLOR[2], PERCENT_COLOR[3])
-	bar.line, bar.percent = line, percent
+	bar.backing, bar.line, bar.percent = backing, line, percent
 	bar.UpdateColor = UpdatePowerColor
 	bar.PostUpdate = UpdatePower
 
@@ -311,6 +312,12 @@ function Target:Build(frame)
 
 	local power = CreatePower(frame)
 	local health = HealthBar:Create(frame, "LEFT", 6)
+	local border = health.border
+
+	-- The strip lies along the health bar's bottom, where an art border cuts the corners.
+	border:Mask(power.backing, true)
+	border:Mask(power:GetStatusBarTexture(), true)
+	border:Mask(power.line, true)
 
 	self.level, self.name = CreateRow(frame, health)
 

@@ -1,11 +1,14 @@
-"""Builds the Forever Minimal art the unit frames and cast bar draw, from the Forever Minimal art.
+"""Builds the Forever border's art from the Forever Minimal art.
 
-    python Tools/forever-border.py          write AeonUI/Media/Textures/ForeverMinimalShaded.tga
+    python Tools/forever-border.py          write AeonUI/Media/Textures/BorderForever.tga
     python Tools/forever-border.py --check  change nothing; fail if it is missing or stale
 
-The result is an uncompressed 32-bit TGA in the art's own 110-texel layout, for the nine pieces `AUI.Border` places on
-whole pixels. The band is white for tinting; 110,89,71 restores its own color. Black stays black. The inner shadow fades
-to nothing 4 texels inside the band, and the art's dark middle is not kept.
+The sources are `Tools/Art/ForeverMinimal.tga`, the art with its own dark middle, and `ForeverMinimalBand.tga`, the same
+art with everything inside its band cleared.
+
+The result is an uncompressed 32-bit TGA in the art's own 110-texel layout, which `AUI.Border` has the client cut into
+nine parts. The band is white for tinting. Black stays black. The inner shadow fades to nothing 4 texels inside the
+band, and the art's dark middle is not kept.
 
 Needs Pillow.
 """
@@ -18,8 +21,8 @@ from collections import deque
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TEXTURES = ROOT / "AeonUI" / "Media" / "Textures"
-SHADED = TEXTURES / "ForeverMinimalShaded.tga"
+ART = ROOT / "Tools" / "Art"
+SHADED = ROOT / "AeonUI" / "Media" / "Textures" / "BorderForever.tga"
 
 SIZE = 110
 NATIVE = (110, 89, 71)
@@ -63,8 +66,8 @@ def fade_depths(full, band):
 
 def tintable_art():
     """Returns the art as a texel lookup, with the band normalized to white and the inner shadow faded."""
-    full = Image.open(TEXTURES / "ForeverMinimal.tga").convert("RGBA").load()
-    band = Image.open(TEXTURES / "ForeverMinimalBand.tga").convert("RGBA").load()
+    full = Image.open(ART / "ForeverMinimal.tga").convert("RGBA").load()
+    band = Image.open(ART / "ForeverMinimalBand.tga").convert("RGBA").load()
     depths = fade_depths(full, band)
     art = {}
 

@@ -174,6 +174,7 @@ function Feature:Enable()
 		self.plain = self.label:GetFont()
 		self.label:SetFont(AUI.Media.font, LABEL_SIZE, "")
 		self.border = AUI.Border:Create(frame)
+		self.border:Mask(self.fill, true)
 		self.twin = Aid(frame)
 		self.gauge = Aid(frame)
 		self.gauge:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
@@ -694,7 +695,7 @@ Dev.commands.place = function(rest)
 end
 
 -- The styles `border` takes, by the word typed, and the lines of a border in the order it keeps them.
-local BORDER_STYLES = { ["1"] = "LINE_1", ["2"] = "LINE_2", none = "NONE" }
+local BORDER_STYLES = { ["1"] = "LINE_1", ["2"] = "LINE_2", forever = "FOREVER", thin = "THIN", none = "NONE" }
 local BORDER_SIDES = { "top", "bottom", "left", "right" }
 
 ---Reads a typed color: three or four numbers with commas between them.
@@ -718,7 +719,8 @@ end
 
 ---Prints a border: its style, the insets in units and in physical pixels and how many borders exist, and, while lines
 ---are shown, the frame's rectangle and each line's in physical pixels, marked whole or FRACTIONAL and inside or OUTSIDE
----the frame, and the lines' color.
+---the frame, and the lines' color. For an art style: the image's rectangle in physical pixels, how far it reaches past
+---the frame's left edge, its scale, and whether the masks are on.
 ---@param border AUIBorder
 ---@param frame Frame the border's owner
 local function PrintBorder(border, frame)
@@ -733,16 +735,44 @@ local function PrintBorder(border, frame)
 		#AUI.Border.list
 	)
 
-	if not lines or not lines[1]:IsShown() then
-		AUI:Print("border: no lines shown")
-
-		return
-	end
-
+	local rim = border.rim
 	local frameLeft, frameBottom, frameWidth, frameHeight = Dev:PixelRect(frame)
 
 	if not frameLeft then
 		AUI:Print("border: the frame has no rectangle")
+
+		return
+	end
+
+	if rim and rim:IsShown() then
+		local left, bottom, width, height = Dev:PixelRect(rim)
+
+		AUI:Print(
+			"border: frame left %.3f, bottom %.3f, %.3f x %.3f pixels",
+			frameLeft,
+			frameBottom,
+			frameWidth,
+			frameHeight
+		)
+
+		if left then
+			AUI:Print(
+				"border: image left %.3f, bottom %.3f, %.3f x %.3f pixels, %.3f past the frame's left edge",
+				left,
+				bottom,
+				width,
+				height,
+				frameLeft - left
+			)
+		end
+
+		AUI:Print("border: a texel is %.4f units; masks on %s", rim:GetScale(), tostring(border.cut or false))
+
+		return
+	end
+
+	if not lines or not lines[1]:IsShown() then
+		AUI:Print("border: no lines shown")
 
 		return
 	end
@@ -788,9 +818,10 @@ local function PrintBorder(border, frame)
 	end
 end
 
----`border 1`, `border 2` and `border none` apply a style to the test frame's border, in black or in a color typed
----after it (`border 2 1,0,0`), and move the fill inside the insets the border reports. `border color 1,0,0` tints
----the lines with no layout. Each, like `border` alone, then prints the border.
+---`border 1`, `border 2`, `border forever`, `border thin` and `border none` apply a style to the test frame's border, in
+---black or in a color typed after it (`border 2 1,0,0`), which an art style does not take, and move the fill inside
+---the insets the border reports.
+---`border color 1,0,0` tints the border with no layout. Each, like `border` alone, then prints the border.
 ---@param rest string
 Dev.commands.border = function(rest)
 	if not Feature.running then
@@ -812,7 +843,10 @@ Dev.commands.border = function(rest)
 	elseif word == "color" and color then
 		border:SetColor(color[1], color[2], color[3], color[4] or 1)
 	elseif word ~= "" then
-		AUI:Print("border: usage is border, border 1, border 2, border none, border 2 1,0,0 or border color 1,0,0")
+		AUI:Print(
+			"border: usage is border, border 1, border 2, border forever, border thin, border none, border 2 1,0,0"
+				.. " or border color 1,0,0"
+		)
 
 		return
 	end
@@ -938,8 +972,9 @@ local function PrintBlocked(_, event, addon, call)
 	AUI:Print("shadow: %s, addon %s, call %s", event, tostring(addon), tostring(call))
 end
 
----`shadow secure` creates a protected frame with a border, out of combat. `shadow secure 1`, `2` and `none` apply a
----style to that border and `shadow secure on` and `off` show and hide its shadow, with no test for combat, so that in
+---`shadow secure` creates a protected frame with a border, out of combat. `shadow secure 1`, `2`, `forever`, `thin` and
+---`none` apply a style to that border and `shadow secure on` and `off` show and hide its shadow, with no test for
+---combat, so that in
 ---combat lockdown they show what the client refuses: a refused call prints a line when its event arrives. Each then
 ---prints lockdown, the frame's protection, the border and the shadow. The frame stays until the next reload.
 ---@param word string
@@ -961,6 +996,7 @@ local function Secure(word)
 		fill:SetAllPoints(frame)
 		fill:SetColorTexture(0.5, 0.5, 0.5)
 		border = AUI.Border:Create(frame)
+		border:Mask(fill)
 		Dev.secure, Dev.secureBorder = frame, border
 		Dev.secureOwner = AUI.Events:Owner(Dev)
 		Dev.secureOwner:On("ADDON_ACTION_BLOCKED", PrintBlocked)
@@ -978,7 +1014,7 @@ local function Secure(word)
 	elseif word == "on" or word == "off" then
 		border:SetShadowShown(word == "on")
 	elseif word ~= "" then
-		AUI:Print("shadow: usage is shadow secure, shadow secure 1, 2 or none, shadow secure on or off")
+		AUI:Print("shadow: usage is shadow secure, shadow secure 1, 2, forever, thin or none, shadow secure on or off")
 
 		return
 	end

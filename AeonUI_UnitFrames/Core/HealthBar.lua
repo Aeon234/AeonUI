@@ -106,25 +106,34 @@ function HealthBar.WriteHealth(bar, unit)
 end
 
 ---Creates the low-health edge: a white border on a frame of its own that covers the bar, so it lies just inside the
----unit frame's border.
+---unit frame's border, whose art style cuts its corners.
 ---@param bar UFHealthBar
 ---@return Frame
 local function CreateEdge(bar)
 	local edge = CreateFrame("Frame", nil, bar)
+	local border = AUI.Border:Create(edge)
 
 	edge:SetAllPoints(bar)
-	AUI.Border:Create(edge):Apply("LINE_2", EDGE_COLOR)
+	border:Apply("LINE_2", EDGE_COLOR)
+
+	-- The style made the lines.
+	for _, line in ipairs(border.lines --[[@as Texture[] ]]) do
+		bar.border:Mask(line, true)
+	end
 
 	return edge
 end
 
 ---Creates a bar's backing, opaque and dark, which fills its frame.
 ---@param frame Frame
+---@return Texture
 function HealthBar:CreateBacking(frame)
 	local backing = AUI.Pixel:Texture(frame, "BACKGROUND")
 
 	backing:SetAllPoints(frame)
 	backing:SetColorTexture(BACKING, BACKING, BACKING)
+
+	return backing
 end
 
 ---Creates a status bar with a flat fill, which is white until it is colored.
@@ -139,21 +148,24 @@ function HealthBar:CreateBar(parent)
 	return bar
 end
 
----Creates a frame's health bar with its backing, border and health text. The caller sets it as the frame's `Health`
----after everything that can fail, since oUF registers events for a widget it finds, also on a frame whose build raised
----an error. Without a point the bar has no health text, and the caller sets another as its `text` before that.
+---Creates a frame's health bar with its backing, border and health text; an art border cuts the corners of the backing
+---and the fill. The caller sets it as the frame's `Health` after everything that can fail, since oUF registers events
+---for a widget it finds, also on a frame whose build raised an error. Without a point the bar has no health text, and
+---the caller sets another as its `text` before that.
 ---@param frame UFUnitFrame
 ---@param point FramePoint? the point of the bar the text's own same point is held at
 ---@param x number? how far right of it the text is, in units
 ---@param lowHealth boolean? whether the bar has the low-health edge
 ---@return UFHealthBar
 function HealthBar:Create(frame, point, x, lowHealth)
-	self:CreateBacking(frame)
-
+	local backing = self:CreateBacking(frame)
 	local bar = self:CreateBar(frame) --[[@as UFHealthBar]]
+	local border = AUI.Border:Create(frame)
 
-	bar.border = AUI.Border:Create(frame)
-	bar.border:Apply()
+	border:Mask(backing)
+	border:Mask(bar:GetStatusBarTexture(), true)
+	border:Apply()
+	bar.border = border
 	bar.colorReaction = true
 	bar.UpdateColor = UpdateColor
 

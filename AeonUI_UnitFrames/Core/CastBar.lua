@@ -86,14 +86,18 @@ local function UpdatePips() end
 ---@return UFCastBar
 function CastBar:Create(feature, frame, root, color)
 	root:Hide()
-	HealthBar:CreateBacking(root)
 
+	local backing = HealthBar:CreateBacking(root)
 	local bar = HealthBar:CreateBar(root) --[[@as UFCastBar]]
+	local border = AUI.Border:Create(root)
 
 	bar:SetStatusBarColor(color[1], color[2], color[3])
 	bar.root = root
-	bar.border = AUI.Border:Create(root)
-	bar.border:Apply()
+	-- An art border cuts the corners of the backing and the fill.
+	border:Mask(backing)
+	border:Mask(bar:GetStatusBarTexture(), true)
+	border:Apply()
+	bar.border = border
 	bar.UpdatePips = UpdatePips
 
 	if feature.BuildCastBar then
@@ -408,6 +412,7 @@ function CastBar:BuildNamed(bar, prefix, color, size, instant)
 	hatch:SetVertTile(true)
 	hatch:SetTexture(HATCH, "REPEAT", "REPEAT")
 	hatch:SetVertexColor(0, 0, 0)
+	bar.border:Mask(hatch, true)
 
 	local name = TwoInk:Create(bar, size or NAME_SIZE, "LEFT", SPACING, clips)
 	local time = TwoInk:Create(bar, TIME_SIZE, "RIGHT", -SPACING, clips)
