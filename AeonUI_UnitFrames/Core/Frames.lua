@@ -1,3 +1,4 @@
+---@type AUI, UF
 local AUI, UF = AeonUI, select(2, ...)
 
 local oUF = UF.oUF
@@ -9,7 +10,9 @@ local oUF = UF.oUF
 ---@field held boolean? the fade rule's last answer; nil while the feature is off and for one without a rule
 ---@field testing boolean? the frame is in test mode
 ---@field Build fun(self: UFFeature, frame: UFUnitFrame) keeps a new frame, creates its parts and names oUF's widgets
+---@field Place fun(self: UFFeature) places the frame now, or when combat ends
 ---@field PlaceNow fun(self: UFFeature) places the frame and lays out its parts, when there is one
+---@field SetTest fun(self: UFFeature, on: boolean) shows the frame with sample content, or gives it back to the game
 ---@field BuildCastBar fun(self: UFFeature, bar: UFCastBar, color: number[])? adds the parts that only this feature's
 ---cast bar has; `color` is the bar's fill
 ---@field SetOn fun(self: UFFeature, on: boolean) brings the frame, and what goes with it, to on or off
@@ -185,4 +188,36 @@ function Frames:Place(frame, feature)
 
 	AUI.Placement:Apply(frame, db.position, db.width, db.height)
 	UF.HealthBar:Inset(frame, frame.Health)
+end
+
+---@param feature UFFeature
+local function Apply(feature)
+	feature:Place()
+end
+
+---@param feature UFFeature
+local function Place(feature)
+	feature.owner:AfterCombat(feature.PlaceNow)
+end
+
+---@param feature UFFeature
+local function PlaceNow(feature)
+	if feature.frame then
+		Frames:Place(feature.frame, feature)
+	end
+end
+
+---@param feature UFFeature
+---@param on boolean
+local function SetTest(feature, on)
+	-- `Test.lua` loads after this file.
+	UF.Test:Set(feature, on)
+end
+
+---Gives a feature the four methods every unit frame's feature has: `Apply`, which places the frame; `Place`, which does
+---so now or when combat ends; `PlaceNow`; and `SetTest`. A feature with more to apply, lay out or show in test mode
+---defines its own after this call.
+---@param feature UFFeature
+function Frames:Attach(feature)
+	feature.Apply, feature.Place, feature.PlaceNow, feature.SetTest = Apply, Place, PlaceNow, SetTest
 end

@@ -52,6 +52,7 @@ local settings = {
 ---@field name UFTwoInkText? the unit's name, in the bar's middle
 local Pet = AUI.Features:New("pet", settings) --[[@as UFPet]]
 UF.Pet = Pet
+Frames:Attach(Pet)
 
 AUI.Pages:Add({
 	id = "pet",
@@ -80,15 +81,6 @@ end
 function Pet:Disable()
 	FadeRule:Drop(self)
 	self.owner:AfterCombat(self.SetOn, false)
-end
-
-function Pet:Apply()
-	self:Place()
-end
-
----Places the frame now, or when combat ends.
-function Pet:Place()
-	self.owner:AfterCombat(self.PlaceNow)
 end
 
 ---@param frame UFUnitFrame
@@ -145,18 +137,6 @@ end
 ---@param on boolean
 function Pet:SetOn(on)
 	Frames:Toggle(self, "pet", "AeonUIPet", on)
-end
-
-function Pet:PlaceNow()
-	if self.frame then
-		Frames:Place(self.frame, self)
-	end
-end
-
----Shows the frame with sample content, or gives it back to the game.
----@param on boolean
-function Pet:SetTest(on)
-	Test:Set(self, on)
 end
 
 ---Writes test mode's content: part health and a name, in a friendly unit's color.

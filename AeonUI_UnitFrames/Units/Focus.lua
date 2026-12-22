@@ -58,6 +58,7 @@ local settings = {
 ---@field name UFTwoInkText? the unit's name, at the bar's left end
 local Focus = AUI.Features:New("focus", settings) --[[@as UFFocus]]
 UF.Focus = Focus
+Frames:Attach(Focus)
 CastBar:Attach(Focus, "AeonUIFocusCastBar", CAST_COLOR)
 
 AUI.Pages:Add({
@@ -107,11 +108,6 @@ function Focus:Apply()
 	self:PlaceCastBar()
 end
 
----Places the frame now, or when combat ends.
-function Focus:Place()
-	self.owner:AfterCombat(self.PlaceNow)
-end
-
 ---@param frame UFUnitFrame
 function Focus:Build(frame)
 	-- Kept at once, so the frame can be turned off when a later line raises an error.
@@ -158,18 +154,6 @@ function Focus:SetOn(on)
 	Frames:Toggle(self, "focus", "AeonUIFocus", on)
 	-- The setting may have changed while the frame was off or still to be made.
 	self:ToggleCastBarNow()
-end
-
-function Focus:PlaceNow()
-	if self.frame then
-		Frames:Place(self.frame, self)
-	end
-end
-
----Shows the frame with sample content, or gives it back to the game.
----@param on boolean
-function Focus:SetTest(on)
-	Test:Set(self, on)
 end
 
 ---Writes test mode's content: part health with its percent and a name, in a hostile unit's color, and half a cast while

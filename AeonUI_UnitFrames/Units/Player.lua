@@ -55,6 +55,7 @@ local settings = {
 ---its section
 local Player = AUI.Features:New("player", settings) --[[@as UFPlayer]]
 UF.Player = Player
+Frames:Attach(Player)
 CastBar:Attach(Player, "AeonUIPlayerCastBar", CAST_COLOR)
 Player.auraRows = {}
 
@@ -101,11 +102,6 @@ function Player:Apply()
 	self:PlaceCastBar()
 end
 
----Places the frame now, or when combat ends.
-function Player:Place()
-	self.owner:AfterCombat(self.PlaceNow)
-end
-
 ---@param frame UFUnitFrame
 function Player:Build(frame)
 	-- Kept at once, so the frame can be turned off when a later line raises an error.
@@ -130,18 +126,6 @@ function Player:SetOn(on)
 	Frames:Toggle(self, "player", "AeonUIPlayer", on)
 	-- The setting may have changed while the frame was off or still to be made.
 	self:ToggleCastBarNow()
-end
-
-function Player:PlaceNow()
-	if self.frame then
-		Frames:Place(self.frame, self)
-	end
-end
-
----Shows the frame with sample content, or gives it back to the game.
----@param on boolean
-function Player:SetTest(on)
-	Test:Set(self, on)
 end
 
 ---Writes test mode's content: part health with its text, and half a cast while the cast bar is on.

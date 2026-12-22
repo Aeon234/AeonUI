@@ -55,6 +55,7 @@ local settings = {
 ---@field ticker FunctionContainer? updates the frame; set while it runs, which is while the frame shows and is on
 local TargetTarget = AUI.Features:New("targettarget", settings) --[[@as UFTargetTarget]]
 UF.TargetTarget = TargetTarget
+Frames:Attach(TargetTarget)
 
 AUI.Pages:Add({
 	id = "targettarget",
@@ -89,15 +90,6 @@ function TargetTarget:Disable()
 	self:StopTicker()
 	FadeRule:Drop(self)
 	self.owner:AfterCombat(self.SetOn, false)
-end
-
-function TargetTarget:Apply()
-	self:Place()
-end
-
----Places the frame now, or when combat ends.
-function TargetTarget:Place()
-	self.owner:AfterCombat(self.PlaceNow)
 end
 
 ---@param frame UFUnitFrame
@@ -168,18 +160,6 @@ function TargetTarget:SetOn(on)
 	Frames:Toggle(self, "targettarget", "AeonUITargetTarget", on)
 	-- A frame without a unit gets no update, and its fade is to be over before it first shows.
 	self:UpdateFade()
-end
-
-function TargetTarget:PlaceNow()
-	if self.frame then
-		Frames:Place(self.frame, self)
-	end
-end
-
----Shows the frame with sample content, or gives it back to the game.
----@param on boolean
-function TargetTarget:SetTest(on)
-	Test:Set(self, on)
 end
 
 ---Writes test mode's content: part health and a name, in a friendly unit's color.

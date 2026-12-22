@@ -100,6 +100,7 @@ local settings = {
 ---@field auras UFAuraSet? created with the holder
 local Target = AUI.Features:New("target", settings) --[[@as UFTarget]]
 UF.Target = Target
+Frames:Attach(Target)
 CastBar:Attach(Target, "AeonUITargetCastBar", CAST_COLOR)
 
 AUI.Pages:Add({
@@ -301,11 +302,6 @@ function Target:Apply()
 	self:PlaceCastBar()
 	self:ToggleAuras()
 	self:PlaceAuras()
-end
-
----Places the frame now, or when combat ends.
-function Target:Place()
-	self.owner:AfterCombat(self.PlaceNow)
 end
 
 ---@param frame UFUnitFrame
