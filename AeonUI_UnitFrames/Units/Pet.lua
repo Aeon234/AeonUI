@@ -131,9 +131,13 @@ function Pet:UpdateName()
 	end
 end
 
----Follows combat.
+---Follows combat. A hidden frame is left as it is: the update it gets as it shows asks again.
 function Pet:UpdateFade()
-	FadeRule:Follow(self, FadeRule:InCombat())
+	local frame = self.frame
+
+	if frame and frame:IsShown() then
+		FadeRule:Follow(self, FadeRule:InCombat())
+	end
 end
 
 ---Brings the frame to on or off. `Enable` and `Disable` ask for it by this one method, so the later request in a
