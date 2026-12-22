@@ -98,7 +98,7 @@ timeFormatter:SetDesiredUnitCount(1)
 local SetMethods = {}
 local SetMeta = { __index = SetMethods }
 
----Creates aura sets.
+---Creates aura sets and declares aura bars.
 ---@class UFAuras
 local Auras = {}
 UF.Auras = Auras
@@ -372,4 +372,115 @@ function Auras:SetBlizzardHidden(frame, hide)
 		-- The frame may be set to show in combat only. That answer is the player's own state; a secret counts as shown.
 		frame:SetShown(AUI:Readable(frame--[[@as table]]:ShouldBeShown(), true) --[[@as boolean]])
 	end
+end
+
+---What a bar of the player's auras is made from: an aura set's fields, and these.
+---@class UFAuraBarSpec : UFAuraSpec
+---@field id string the feature's id, which is also the key of its aura group
+---@field name string the holder's global name
+---@field label string the bar's name, on its mover and over its section of the settings page
+---@field page string the id of the settings page that has the bar's section
+---@field tab string the id of that page's tab
+---@field rows table the rows of that tab, which the bar's section is added to
+---@field blizzard string the global name of Blizzard's frame for the same auras
+---@field position table the holder's default place
+---@field width number the holder's size, in layout pixels
+---@field height number
+---@field filter string the auras the bar shows
+---@field maximum integer how many of them at most
+---@field samples integer how many sample icons test mode shows
+---@field enchantments boolean? whether the player's temporary weapon enchantments come before the auras
+
+---A bar of the player's auras: a holder of its own, which the client's aura container fills in the client's order.
+---While the bar is on, Blizzard's frame for the same auras is hidden.
+---@class UFAuraBar : AUIFeature
+---@field bar UFAuraBarSpec
+---@field position AUISetting the declaration of the holder's place
+---@field holder Frame! created the first time the feature is on
+---@field auras UFAuraSet! created with the holder
+local BarMethods = {}
+
+function BarMethods:Enable()
+	local bar, owner = self.bar, self.owner
+
+	owner:Mover({
+		GetFrame = function()
+			return self.holder
+		end,
+		label = bar.label,
+		position = self.position,
+		width = bar.width,
+		height = bar.height,
+		page = bar.page,
+		tab = bar.tab,
+	})
+	owner:Test(self.SetTest)
+
+	if not self.holder then
+		self.holder = CreateFrame("Frame", bar.name, UIParent)
+		self.auras = Auras:Create(self.holder, "player", bar)
+
+		if bar.enchantments then
+			self.auras:AddEnchantments()
+		end
+
+		self.auras:AddGroup(bar.id, bar.filter, bar.maximum)
+	end
+
+	self.holder:Show()
+	Auras:SetBlizzardHidden(_G[bar.blizzard], true)
+end
+
+function BarMethods:Disable()
+	self.holder:Hide()
+	Auras:SetBlizzardHidden(_G[self.bar.blizzard], false)
+end
+
+function BarMethods:Apply()
+	self:Place()
+end
+
+---Places the holder at once, also in combat: neither it nor the client's container is protected.
+function BarMethods:Place()
+	local bar = self.bar
+
+	AUI.Placement:Apply(self.holder, self.db.position, bar.width, bar.height)
+end
+
+---Shows sample icons in place of the player's auras, or gives the bar back to the game.
+---@param on boolean
+function BarMethods:SetTest(on)
+	self.auras:SetTest(on, self.bar.samples)
+end
+
+---Declares a bar of the player's auras as a feature: its two settings, Enable and Position, its section of a settings
+---page's tab, and its methods.
+---@param spec UFAuraBarSpec
+---@return UFAuraBar
+function Auras:Bar(spec)
+	---@type table
+	local settings = {
+		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true },
+		position = {
+			kind = "position",
+			default = spec.position,
+			label = AUI.L["Position"],
+			layout = true,
+			apply = "Place",
+		},
+	}
+	local feature = AUI.Features:New(spec.id, settings) --[[@as UFAuraBar]]
+	local rows = spec.rows
+
+	rows[#rows + 1] = { header = spec.label, gate = settings.enabled }
+	rows[#rows + 1] = settings.enabled
+	rows[#rows + 1] = settings.position
+
+	feature.bar, feature.position = spec, settings.position
+
+	for name, method in pairs(BarMethods) do
+		feature[name] = method
+	end
+
+	return feature
 end

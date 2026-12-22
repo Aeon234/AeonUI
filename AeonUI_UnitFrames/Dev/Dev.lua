@@ -415,7 +415,7 @@ local hooked = 0
 
 ---Prints an aura bar's line of `zero`, whether its holder and Blizzard's frame for the same auras show, how many buttons
 ---the client has made for the bar's group, and combat lockdown.
----@param feature UFBuffs|UFDebuffs
+---@param feature UFAuraBar
 ---@param blizzard Frame
 ---@return UFAuraContainer? container the bar's, when it has been on
 ---@return integer count the buttons of its group
