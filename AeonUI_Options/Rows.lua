@@ -54,6 +54,10 @@ local CHOICE_WIDTH = 200
 local NAME_WIDTH = 195
 local NAME_HEIGHT = 20
 
+-- How tall a string's list may be before it scrolls, and the size its choices are shown at in their own face, in units.
+local LIST_HEIGHT = 400
+local FACE_SIZE = 12
+
 ---What every row of a page shares, and the controls of the rows that are no settings: those of the Profiles page.
 ---@class AUIOptionsRows
 ---@field spacing number what lies between two rows, in units
@@ -276,6 +280,80 @@ BUILDERS.choice = function(row)
 	row.controls = { dropdown }
 
 	return function()
+		dropdown:Update()
+	end
+end
+
+-- The font objects the lists' choices are shown in, by font file. A menu's text takes a font object and no file.
+---@type table<string, Font>
+local faces = {}
+local faceCount = 0
+
+---Returns a font object of a file, made on the first request and kept. For a file the client cannot load it has no
+---font, and the menu's own shows.
+---@param file string
+---@return Font
+local function Face(file)
+	local font = faces[file]
+
+	if not font then
+		faceCount = faceCount + 1
+		font = CreateFont("AeonUIOptionsFace" .. faceCount)
+		faces[file] = font
+
+		-- `SetFont` raises an error for a file the client cannot load.
+		if not pcall(font.SetFont, font, file, FACE_SIZE, "") then
+			font:SetFontObject(GameFontHighlight)
+		end
+	end
+
+	return font
+end
+
+-- A string with a list: a dropdown of what the list holds as it opens, which scrolls when it is long. With a face,
+-- each choice is shown in its own font. The base's dropdown hands out neither its menu nor its entries, which this one
+-- needs for both.
+BUILDERS.string = function(row)
+	local setting = row.setting
+	local list, face = setting.list, setting.face
+
+	if not list then
+		error("AeonUI: there is no settings row for a string without a list.")
+	end
+
+	local dropdown = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
+
+	local function IsSelected(choice)
+		return choice == Store:Get(setting)
+	end
+
+	-- Returns nothing, so the client closes the menu as it does by default.
+	local function Choose(choice)
+		Write(row, choice)
+	end
+
+	dropdown:SetupMenu(function(_, menu)
+		menu:SetScrollMode(LIST_HEIGHT)
+
+		for _, choice in ipairs(list()) do
+			local radio = menu:CreateRadio(choice, IsSelected, Choose, choice)
+
+			if face then
+				radio:AddInitializer(function(button)
+					-- The menu has fitted the entry to its name in its own font.
+					button.fontString:SetFontObject(Face(face(choice)))
+					button.fontString:SetTextToFit(choice)
+				end)
+			end
+		end
+	end)
+	dropdown:SetPoint("LEFT", row, "CENTER", CONTROL_LEFT, 0)
+	dropdown:SetWidth(CHOICE_WIDTH)
+	row.controls = { dropdown }
+
+	return function(value)
+		-- A name that is not in the list, as one from another computer, still shows.
+		dropdown:SetDefaultText(value)
 		dropdown:Update()
 	end
 end

@@ -1,5 +1,6 @@
 ---@class UF
 ---@field oUF table the embedded oUF, which writes itself here
+---@field Look UFLook
 ---@field Frames UFFrames
 ---@field FadeRule UFFadeRule
 ---@field TwoInk UFTwoInk

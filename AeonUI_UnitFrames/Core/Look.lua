@@ -1,0 +1,71 @@
+---@type AUI, UF
+local AUI, UF = AeonUI, select(2, ...)
+
+local L = AUI.L
+local LSM = LibStub("LibSharedMedia-3.0")
+
+-- The font flags of each outline choice. `NONE` leaves every text the outline the design gives it.
+local FLAGS = { OUTLINE = "OUTLINE", THICK = "OUTLINE, THICK" }
+
+---The `unitframes` settings group, which no feature owns: the font, the outline and the bar texture every unit frame
+---shares.
+---@class UFLook
+---@field settings table the group's declared tree
+local Look = {}
+UF.Look = Look
+
+---Has the fonts and the bars follow the group: after a write, and when all settings were resolved again.
+---@param setting AUISetting? the setting written; nil when all were resolved
+local function Follow(setting)
+	local db, settings = AUI.db.unitframes, Look.settings
+
+	-- A name the library does not have gives nothing here, which is the shipped font and the flat fill. The default font
+	-- is the shipped file itself, whichever addon holds its name.
+	if setting ~= settings.texture then
+		local font = db.font ~= settings.font.default and LSM:Fetch(LSM.MediaType.FONT, db.font, true) or nil
+
+		AUI.Fonts:Set(font, FLAGS[db.outline])
+	end
+
+	if not setting or setting == settings.texture then
+		UF.HealthBar:SetTexture(LSM:Fetch(LSM.MediaType.STATUSBAR, db.texture, true))
+	end
+end
+
+Look.settings = AUI.Store:Declare("unitframes", {
+	font = {
+		kind = "string",
+		default = "Expressway",
+		label = L["Font"],
+		list = function()
+			return LSM:List(LSM.MediaType.FONT)
+		end,
+		face = function(name)
+			return LSM:Fetch(LSM.MediaType.FONT, name)
+		end,
+	},
+	outline = {
+		kind = "choice",
+		default = "NONE",
+		values = { "NONE", "OUTLINE", "THICK" },
+		names = { NONE = NONE, OUTLINE = L["Outline"], THICK = L["Thick Outline"] },
+		label = L["Outline"],
+	},
+	texture = {
+		kind = "string",
+		default = "Solid",
+		label = L["Bar Texture"],
+		list = function()
+			return LSM:List(LSM.MediaType.STATUSBAR)
+		end,
+	},
+}, Follow)
+
+AUI.Pages:Add({
+	id = "unitframes",
+	group = UNITFRAME_LABEL,
+	label = L["Global Settings"],
+	glyph = "GM-icon-settings",
+	test = { "player", "target", "targettarget", "focus", "pet", "boss" },
+	rows = { Look.settings.font, Look.settings.outline, Look.settings.texture },
+})

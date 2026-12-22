@@ -13,16 +13,18 @@ local TwoInk = UF.TwoInk
 ---@field PreUpdate fun(bar: UFHealthBar, unit: string)? oUF calls it before each update; the frame's feature may set it
 ---@field PostUpdate fun(bar: UFHealthBar, unit: string)? writes the health text; nil for a bar without one
 
----Creates health bars.
+-- A flat fill.
+local FLAT = [[Interface\Buttons\WHITE8X8]]
+
+---Creates health bars, and every other bar with their fill.
 ---@class UFHealthBarFactory
-local HealthBar = {}
+---@field bars StatusBar[] every bar `CreateBar` has made
+---@field texture string the file of every bar's fill; the flat one until `SetTexture` gives another
+local HealthBar = { bars = {}, texture = FLAT }
 UF.HealthBar = HealthBar
 
 -- The backing's gray, #111111.
 local BACKING = 17 / 255
-
--- A texture is needed before the fill can be turned into a flat color.
-local FILL = [[Interface\TargetingFrame\UI-StatusBar]]
 
 -- The health text's font size, in units.
 local TEXT_SIZE = 24
@@ -136,16 +138,33 @@ function HealthBar:CreateBacking(frame)
 	return backing
 end
 
----Creates a status bar with a flat fill, which is white until it is colored.
+---Creates a status bar with the fill every bar has, which is white until it is colored.
 ---@param parent Frame
 ---@return StatusBar
 function HealthBar:CreateBar(parent)
 	local bar = CreateFrame("StatusBar", nil, parent)
 
-	bar:SetStatusBarTexture(FILL)
-	bar:GetStatusBarTexture():SetColorTexture(1, 1, 1)
+	bar:SetStatusBarTexture(self.texture)
+	self.bars[#self.bars + 1] = bar
 
 	return bar
+end
+
+---Gives every bar another fill, now and for the bars made later. A bar keeps its texture object, with its color and its
+---masks.
+---@param file string? the flat fill when nil
+function HealthBar:SetTexture(file)
+	file = file or FLAT
+
+	if file == self.texture then
+		return
+	end
+
+	self.texture = file
+
+	for _, bar in ipairs(self.bars) do
+		bar:GetStatusBarTexture():SetTexture(file)
+	end
 end
 
 ---Creates a frame's health bar with its backing, border and health text; an art border cuts the corners of the backing
