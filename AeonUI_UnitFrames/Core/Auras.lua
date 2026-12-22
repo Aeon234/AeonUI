@@ -95,7 +95,8 @@ local Auras = {}
 UF.Auras = Auras
 
 ---Creates an icon's parts on a frame and gives it the icon's size: a black backing that shows as a line around the art,
----the art, the four sides of the dispel border over it, the time left at the bottom and the stack count at the top right.
+---the art, the four sides of the dispel border over it, the time left at the bottom and the stack count at the bottom
+---right.
 ---@param frame Frame
 ---@param set UFAuraSet
 ---@return Texture icon
@@ -142,7 +143,7 @@ local function CreateParts(frame, set)
 	timeLeft:SetFontObject(font)
 	timeLeft:SetPoint("BOTTOM", frame, "BOTTOM", 0, TEXT_INSET)
 	count:SetFontObject(font)
-	count:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -TEXT_INSET, -TEXT_INSET)
+	count:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -TEXT_INSET, TEXT_INSET)
 
 	return icon, edges, timeLeft, count
 end
