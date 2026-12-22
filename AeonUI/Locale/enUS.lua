@@ -80,6 +80,11 @@ L["Position"] = "Position"
 -- The General page's row that the client has no word for (General)
 L["Shadow"] = "Shadow"
 
+-- The tooltips of the Border Color row and of a frame's own Border row (General)
+L["Tints the 1 Pixel and 2 Pixels borders. Forever and Thin have their own color."] =
+	"Tints the 1 Pixel and 2 Pixels borders. Forever and Thin have their own color."
+L["Default follows the border chosen for every frame."] = "Default follows the border chosen for every frame."
+
 -- The border styles (General)
 L["1 Pixel"] = "1 Pixel"
 L["2 Pixels"] = "2 Pixels"

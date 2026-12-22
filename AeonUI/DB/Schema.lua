@@ -13,6 +13,8 @@ local L = AUI.L
 ---@field max number? the highest number accepted
 ---@field step number? from one number a slider offers to the next; not part of the check
 ---@field label string? the name beside the setting's control
+---@field tip string? what the setting does, where its label does not say enough: its row's tooltip, which search reads
+---@field keywords string? more words search finds the setting by
 ---@field layout boolean? a layout template writes this setting: a position, a size or what is shown
 ---@field values string[]? a choice's values, in display order
 ---@field names table<string, string>? what a choice's values are called in its list; a value without a name is its own

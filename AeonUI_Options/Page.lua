@@ -3,9 +3,7 @@ local AUI, Options = AeonUI, select(2, ...)
 
 local Store = AUI.Store
 
--- Where the title lies, from the page's top left corner, and how far under the page's top edge the divider is, in units.
-local TITLE_LEFT = 7
-local TITLE_TOP = 22
+-- How far under the page's top edge the divider is, in units.
 local DIVIDER_TOP = 50
 
 -- The tab row: where its first tab starts, how far under the page's top edge its line is, how tall a tab's button is,
@@ -19,9 +17,8 @@ local TAB_PADDING = 40
 -- The color of the line under the tabs, #FFBE82 at 28%.
 local TABS_LINE = { 1, 190 / 255, 130 / 255, 0.28 }
 
--- How far under the page's top edge the first row starts, without tabs and with them, and what the rows keep free at
--- the right, in units.
-local ROWS_TOP = 62
+-- How far under the page's top edge the first row starts with tabs, and what the rows keep free at the right, in
+-- units.
 local ROWS_TOP_TABBED = 94
 local ROWS_RIGHT = 20
 
@@ -57,6 +54,7 @@ local ROWS_RIGHT = 20
 ---@field parts AUIOptionsPagePart[]
 ---@field gates table<AUISetting, boolean> the page's gate and those of its tabs and sections
 ---@field shown AUIOptionsPagePart! the part on screen, set by `SetTab`
+---@field mark Texture? lies behind the row search has found, until the page shows a tab again
 local PageMixin = {}
 Options.PageMixin = PageMixin
 
@@ -177,14 +175,14 @@ function PageMixin:Init(page)
 		self.gates[page.gate] = true
 	end
 
-	title:SetPoint("TOPLEFT", TITLE_LEFT, -TITLE_TOP)
+	title:SetPoint("TOPLEFT", Options.Rows.titleLeft, -Options.Rows.titleTop)
 	title:SetText(page.label)
 
 	if not tabs then
 		line:SetAtlas("Options_HorizontalDivider", true)
 		line:SetPoint("TOP", 0, -DIVIDER_TOP)
 		-- A page with tabs has a list of them; one without has rows.
-		self.parts[1] = CreatePart(self, page.rows --[[@as (AUISetting|AUIPageHeader)[] ]], ROWS_TOP, Write)
+		self.parts[1] = CreatePart(self, page.rows --[[@as (AUISetting|AUIPageHeader)[] ]], Options.Rows.rowsTop, Write)
 
 		return
 	end
@@ -226,6 +224,10 @@ function PageMixin:SetTab(id)
 		end
 	end
 
+	if self.mark then
+		self.mark:Hide()
+	end
+
 	for _, part in ipairs(self.parts) do
 		part.body:SetShown(part == chosen)
 
@@ -238,6 +240,28 @@ function PageMixin:SetTab(id)
 	self:Refresh()
 
 	return chosen.id
+end
+
+---Marks the row of a setting on the tab on screen, which search has found. The mark stays until the page shows a tab
+---again.
+---@param setting AUISetting
+function PageMixin:Mark(setting)
+	for _, row in ipairs(self.shown.rows) do
+		if row.setting == setting then
+			local mark = self.mark
+
+			if not mark then
+				mark = self:CreateTexture(nil, "BACKGROUND")
+				mark:SetColorTexture(1, 1, 1, Options.Rows.markAlpha)
+				self.mark = mark
+			end
+
+			mark:SetAllPoints(row)
+			mark:Show()
+
+			return
+		end
+	end
 end
 
 ---Reads the rows on screen again. A row is grayed while the page's gate or its tab's gate is off, unless it is that

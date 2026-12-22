@@ -16,3 +16,7 @@ L["Global Settings"] = "Global Settings"
 L["Font"] = "Font"
 L["Bar Texture"] = "Bar Texture"
 L["Thick Outline"] = "Thick Outline"
+
+-- The Outline row's tooltip (Look)
+L["None leaves each text as it is designed. Another choice puts that outline on every text."] =
+	"None leaves each text as it is designed. Another choice puts that outline on every text."

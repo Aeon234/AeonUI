@@ -3,6 +3,7 @@
 ---@field RowMixin AUIOptionsRow
 ---@field PageMixin AUIOptionsPage
 ---@field Sidebar AUIOptionsSidebar
+---@field Search AUIOptionsSearch
 ---@field Profiles AUIPage the window's own page; it names no group and is not in the base's list
 ---@field Window AUIOptionsWindow
 
@@ -63,7 +64,19 @@ local FACE_SIZE = 12
 ---@field spacing number what lies between two rows, in units
 ---@field nameLetters integer how many letters a profile's name may have
 ---@field offAlpha number a grayed row's alpha
-local Rows = { spacing = 9, nameLetters = 30, offAlpha = 0.45 }
+---@field titleLeft number where a page's title lies from the page area's top left corner, in units
+---@field titleTop number
+---@field rowsTop number how far under the page area's top edge the first row of a page without tabs starts, in units
+---@field markAlpha number how white the band behind a marked row is
+local Rows = {
+	spacing = 9,
+	nameLetters = 30,
+	offAlpha = 0.45,
+	titleLeft = 7,
+	titleTop = 22,
+	rowsTop = 62,
+	markAlpha = 0.08,
+}
 Options.Rows = Rows
 
 ---Gives a frame a row's height and its label at the left. The caller places the frame and gives it a width.
@@ -460,6 +473,18 @@ BUILDERS.position = function(row)
 	end
 end
 
+---Shows a row's tooltip: the setting's label over its description.
+---@param row AUIOptionsRow
+local function ShowTip(row)
+	local setting = row.setting
+
+	-- The row is as wide as the page, so the tooltip is held at the cursor.
+	GameTooltip:SetOwner(row, "ANCHOR_CURSOR_RIGHT")
+	GameTooltip_SetTitle(GameTooltip, setting.label)
+	GameTooltip_AddNormalLine(GameTooltip, setting.tip, true)
+	GameTooltip:Show()
+end
+
 ---@param reset Button
 local function ShowResetTip(reset)
 	GameTooltip:SetOwner(reset, "ANCHOR_RIGHT")
@@ -493,6 +518,14 @@ function RowMixin:Init(setting, write)
 	end)
 
 	self.display = build(self)
+
+	-- A grayed row keeps its tooltip, which may say why it is gray.
+	if setting.tip then
+		self:SetScript("OnEnter", ShowTip)
+		self:SetScript("OnLeave", GameTooltip_Hide)
+		-- The two scripts turn the frame's whole mouse on.
+		self:SetMouseClickEnabled(false)
+	end
 end
 
 ---Shows the setting's value, and the reset icon while that is not the default. A row that is not enabled is grayed and

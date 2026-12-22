@@ -6,6 +6,9 @@ L["The settings window closed for combat."] = "The settings window closed for co
 -- The top row's text, with the active profile's name (Window)
 L["Profile: %s"] = "Profile: %s"
 
+-- Beside a found setting that is on several pages: how many places it has, and those pages (Search)
+L["%d places: %s"] = "%d places: %s"
+
 -- The page of the profiles and its tabs (Profiles)
 L["Profiles"] = "Profiles"
 L["Profile"] = "Profile"

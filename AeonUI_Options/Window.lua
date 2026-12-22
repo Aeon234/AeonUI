@@ -141,6 +141,7 @@ local function Create(self)
 	host:SetPoint("TOPLEFT", PAGE_LEFT, -CONTENT_TOP)
 	host:SetPoint("BOTTOMRIGHT", -PAGE_RIGHT, PAGE_BOTTOM)
 	Options.Sidebar:Create(frame, SIDEBAR_LEFT, CONTENT_TOP, SIDEBAR_BOTTOM)
+	Options.Search:Create(frame, host, TOP_ROW_MIDDLE)
 	self.host, self.profile = host, profile
 
 	return frame
@@ -163,6 +164,8 @@ function Window:Open(id, tab)
 	local view = self.views[page.id]
 
 	self.frame = frame
+	-- A page that is asked for takes the result list's place.
+	Options.Search:Clear()
 
 	if not view then
 		view = Mixin(CreateFrame("Frame", nil, self.host), Options.PageMixin) --[[@as AUIOptionsPage]]

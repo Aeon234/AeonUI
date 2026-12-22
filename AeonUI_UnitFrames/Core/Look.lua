@@ -50,6 +50,7 @@ Look.settings = AUI.Store:Declare("unitframes", {
 		values = { "NONE", "OUTLINE", "THICK" },
 		names = { NONE = NONE, OUTLINE = L["Outline"], THICK = L["Thick Outline"] },
 		label = L["Outline"],
+		tip = L["None leaves each text as it is designed. Another choice puts that outline on every text."],
 	},
 	texture = {
 		kind = "string",

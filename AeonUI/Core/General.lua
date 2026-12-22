@@ -40,6 +40,7 @@ General.settings = AUI.Store:Declare("general", {
 		kind = "color",
 		default = { 0, 0, 0 },
 		label = EMBLEM_BORDER_COLOR,
+		tip = L["Tints the 1 Pixel and 2 Pixels borders. Forever and Thin have their own color."],
 		-- An art style has its own color.
 		off = function()
 			return Border:IsArt(AUI.db.general.border)
@@ -64,6 +65,7 @@ function General:FrameBorder(apply)
 		values = values,
 		names = NAMES,
 		label = EMBLEM_BORDER,
+		tip = L["Default follows the border chosen for every frame."],
 		apply = apply,
 	} --[[@as AUISetting]]
 end
