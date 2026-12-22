@@ -34,8 +34,8 @@ local WIDTH = 369
 local TEST_CAST = 50
 local TEST_TIME = "1.5"
 
----A unit's cast bar, which oUF's Castbar element fills. It lies in a plain frame under `UIParent`, so neither combat
----lockdown nor the unit frame's alpha reaches it.
+---A unit's cast bar, which oUF's Castbar element fills. It lies in a plain frame, its root, which combat lockdown does
+---not reach. A root under `UIParent` is out of reach of the unit frame's alpha too.
 ---@class UFCastBar : StatusBar
 ---@field root Frame the frame that is placed, with the backing and the border; it shows while a cast runs
 ---@field border AUIBorder
@@ -50,7 +50,8 @@ local TEST_TIME = "1.5"
 ---A cast bar with a name, a time and the hatch. The spell's name, its times and whether it can be interrupted may be
 ---secret and go to the client unread.
 ---@class UFNamedCastBar : UFCastBar
----@field prefix string what the name starts with: the bar's source
+---@field prefix string? what the name starts with: the bar's source; the name is the spell alone without one
+---@field instant boolean? whether every cast appears at once
 ---@field name UFTwoInkText
 ---@field time UFTwoInkText written by the client, through the bindings
 ---@field bindings table[] the client's duration text bindings, one per copy of the time
@@ -76,15 +77,14 @@ UF.CastBar = CastBar
 ---Does nothing. oUF's own would create a frame for each stage of an empowered cast.
 local function UpdatePips() end
 
----Creates the cast bar of a feature's frame, hidden, with the parts only this feature's bar has.
+---Creates the cast bar of a feature's frame in a root, which it hides, with the parts only this feature's bar has. The
+---caller places the root and names the bar as the frame's `Castbar`.
 ---@param feature UFFeature
 ---@param frame UFUnitFrame the feature's
----@param name string the global name of the bar's root frame
+---@param root Frame a plain frame
 ---@param color number[]
 ---@return UFCastBar
-local function Create(feature, frame, name, color)
-	local root = CreateFrame("Frame", name, UIParent)
-
+function CastBar:Create(feature, frame, root, color)
 	root:Hide()
 	HealthBar:CreateBacking(root)
 
@@ -157,7 +157,7 @@ function CastBar:Toggle(feature, name, color)
 		return
 	end
 
-	local bar = feature.castBar or Create(feature, frame, name, color)
+	local bar = feature.castBar or self:Create(feature, frame, CreateFrame("Frame", name, UIParent), color)
 
 	feature.castBar = bar
 	self:Place(feature)
@@ -323,8 +323,20 @@ local function SetCastTime(bar, duration)
 	end
 end
 
----Writes a cast's name, time and hatch. A cast that can be interrupted is there at once, and any other fades in. The bar
----is updated again with every update of the frame, and a cast that is on screen does not fade in again.
+---Writes a named cast bar's name, which may be secret and goes to the client unread.
+---@param bar UFNamedCastBar
+---@param name string the spell's
+local function WriteName(bar, name)
+	if bar.prefix then
+		bar.name:SetFormattedText(NAME_FORMAT, bar.prefix, name)
+	else
+		bar.name:SetText(name)
+	end
+end
+
+---Writes a cast's name, time and hatch. A cast that can be interrupted is there at once, and any other fades in unless
+---the bar is an instant one. The bar is updated again with every update of the frame, and a cast that is on screen does
+---not fade in again.
 ---@param bar UFNamedCastBar
 ---@param unit string
 ---@param notInterruptible boolean?
@@ -338,11 +350,11 @@ local function StartCast(bar, unit, notInterruptible, name)
 	end
 	---@cast notInterruptible -nil
 
-	bar.name:SetFormattedText(NAME_FORMAT, bar.prefix, name)
+	WriteName(bar, name)
 	SetCastTime(bar, duration)
 	bar.hatch:SetAlphaFromBoolean(notInterruptible, HATCH_ALPHA, 0)
 
-	if castID and castID == bar.castID then
+	if bar.instant or castID and castID == bar.castID then
 		return
 	end
 
@@ -381,9 +393,11 @@ end
 ---Makes a cast bar a named one: adds its texts and hatch. They share two clip frames: the hatch covers the whole bar and
 ---is cut at the end of the fill, so its stripes stand still while the bar fills. A feature calls it from `BuildCastBar`.
 ---@param bar UFCastBar
----@param prefix string what the name starts with
+---@param prefix string? what the name starts with; the name is the spell alone without one
 ---@param color number[] the bar's fill
-function CastBar:BuildNamed(bar, prefix, color)
+---@param size number? the name's font size, in units; 22 without one
+---@param instant boolean? whether every cast appears at once, also one that cannot be interrupted
+function CastBar:BuildNamed(bar, prefix, color, size, instant)
 	---@cast bar UFNamedCastBar
 	local root = bar.root
 	local clips = TwoInk:CreateClips(bar)
@@ -395,7 +409,7 @@ function CastBar:BuildNamed(bar, prefix, color)
 	hatch:SetTexture(HATCH, "REPEAT", "REPEAT")
 	hatch:SetVertexColor(0, 0, 0)
 
-	local name = TwoInk:Create(bar, NAME_SIZE, "LEFT", SPACING, clips)
+	local name = TwoInk:Create(bar, size or NAME_SIZE, "LEFT", SPACING, clips)
 	local time = TwoInk:Create(bar, TIME_SIZE, "RIGHT", -SPACING, clips)
 
 	name:EndAt(bar, -(SPACING + TIME_WIDTH + SPACING), "LEFT")
@@ -403,7 +417,7 @@ function CastBar:BuildNamed(bar, prefix, color)
 	time:SetFillColor(color[1], color[2], color[3])
 
 	bar.prefix, bar.hatch, bar.name, bar.time, bar.bindings = prefix, hatch, name, time, {}
-	bar.notInterruptible = false
+	bar.notInterruptible, bar.instant = false, instant
 
 	for index, copy in ipairs({ time.onFill, time.onEmpty }) do
 		local binding = C_DurationUtil.CreateDurationTextBinding()
@@ -414,10 +428,12 @@ function CastBar:BuildNamed(bar, prefix, color)
 		bar.bindings[index] = binding
 	end
 
-	-- A cast that can be interrupted has full alpha whatever the value.
-	Fade:Sink(root, function(_, value)
-		root:SetAlphaFromBoolean(bar.notInterruptible, value, 1)
-	end)
+	if not instant then
+		-- A cast that can be interrupted has full alpha whatever the value.
+		Fade:Sink(root, function(_, value)
+			root:SetAlphaFromBoolean(bar.notInterruptible, value, 1)
+		end)
+	end
 
 	bar.OnCast, bar.OnEnd = StartCast, EndCast
 	bar.PostCastUpdate, bar.PostCastInterruptible = UpdateCast, ChangeInterruptible
@@ -428,7 +444,7 @@ end
 ---@param bar UFNamedCastBar
 function CastBar:FillNamed(bar)
 	Test:FillBar(bar, TEST_CAST)
-	bar.name:SetFormattedText(NAME_FORMAT, bar.prefix, STAT_CATEGORY_SPELL)
+	WriteName(bar, STAT_CATEGORY_SPELL)
 	bar.time:SetText(TEST_TIME)
 	bar.hatch:SetAlpha(0)
 	-- The last cast's may be secret, and decides the root's alpha.

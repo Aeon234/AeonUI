@@ -38,6 +38,21 @@ EDGE_CURVE:AddPoint(1, 0)
 
 local EDGE_COLOR = { 1, 1, 1 }
 
+---Returns the color of a unit's class. The caller has found the unit to be a player or a follower.
+---@param unit string
+---@param colors table oUF's colors
+---@return ColorMixin? color nil when the client gives none
+function HealthBar:ClassColor(unit, colors)
+	local _, class = UnitClass(unit)
+
+	-- A secret class cannot be a table key. The client's function takes it.
+	if issecretvalue(class) then
+		return C_ClassColor.GetClassColor(class)
+	end
+
+	return colors.class[class]
+end
+
 ---Returns the color of a unit's health bar.
 ---@param unit string
 ---@param colors table oUF's colors
@@ -48,14 +63,7 @@ local function UnitColor(unit, colors)
 	elseif not UnitPlayerControlled(unit) and UnitIsTapDenied(unit) then
 		return colors.tapped
 	elseif UnitIsPlayer(unit) or UnitInPartyIsAI(unit) then
-		local _, class = UnitClass(unit)
-
-		-- A secret class cannot be a table key. The client's function takes it.
-		if issecretvalue(class) then
-			return C_ClassColor.GetClassColor(class)
-		end
-
-		return colors.class[class]
+		return HealthBar:ClassColor(unit, colors)
 	end
 
 	local reaction = UnitReaction(unit, "player")
