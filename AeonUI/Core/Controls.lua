@@ -133,8 +133,9 @@ end
 ---@param choices string[] read each time the menu opens, so the caller may change the list
 ---@param getValue fun(): string? called at once, and each time the dropdown shows its value; nil while none is chosen
 ---@param onChange fun(value: string)
+---@param names table<string, string>? what the choices are called in the list; a choice without a name is its own
 ---@return DropdownButton
-function Controls:Dropdown(parent, choices, getValue, onChange)
+function Controls:Dropdown(parent, choices, getValue, onChange, names)
 	local dropdown = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
 
 	local function IsSelected(choice)
@@ -148,7 +149,7 @@ function Controls:Dropdown(parent, choices, getValue, onChange)
 
 	dropdown:SetupMenu(function(_, menu)
 		for _, choice in ipairs(choices) do
-			menu:CreateRadio(choice, IsSelected, Choose, choice)
+			menu:CreateRadio(names and names[choice] or choice, IsSelected, Choose, choice)
 		end
 	end)
 

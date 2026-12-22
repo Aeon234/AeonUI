@@ -80,6 +80,7 @@ local settings = {
 		layout = true,
 		apply = "Place",
 	},
+	border = AUI.General:FrameBorder("Place"),
 	castbar = CastBar:Settings(545, 26),
 	auras = {
 		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true, apply = "ToggleAuras" },
@@ -115,7 +116,7 @@ AUI.Pages:Add({
 		{
 			id = "frame",
 			label = L["Frame"],
-			rows = { settings.enabled, settings.position, settings.width, settings.height },
+			rows = { settings.enabled, settings.position, settings.width, settings.height, settings.border },
 		},
 		CastBar:Tab(settings.castbar),
 		{

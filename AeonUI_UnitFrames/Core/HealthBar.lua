@@ -162,9 +162,9 @@ function HealthBar:Create(frame, point, x, lowHealth)
 	local bar = self:CreateBar(frame) --[[@as UFHealthBar]]
 	local border = AUI.Border:Create(frame)
 
+	-- `Inset` draws the border, with the frame's first placing.
 	border:Mask(backing)
 	border:Mask(bar:GetStatusBarTexture(), true)
-	border:Apply()
 	bar.border = border
 	bar.colorReaction = true
 	bar.UpdateColor = UpdateColor
@@ -205,11 +205,17 @@ function HealthBar:SetColor(bar, r, g, b)
 	end
 end
 
----Keeps the bar clear of the border. Needed after the border was laid out again.
+---Draws the bar's border, which follows the default, and keeps the bar clear of it. Needed after the frame was sized,
+---after its border setting was written and after the border was laid out again.
 ---@param frame Frame the bordered frame
 ---@param bar UFHealthBar|UFCastBar
-function HealthBar:Inset(frame, bar)
-	local left, right, top, bottom = bar.border:Insets()
+---@param style string? the frame's own border setting; the default's style without one
+function HealthBar:Inset(frame, bar, style)
+	local border = bar.border
+
+	border:Follow(style)
+
+	local left, right, top, bottom = border:Insets()
 
 	bar:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -top)
 	bar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, bottom)

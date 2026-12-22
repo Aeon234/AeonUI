@@ -15,6 +15,8 @@ local L = AUI.L
 ---@field label string? the name beside the setting's control
 ---@field layout boolean? a layout template writes this setting: a position, a size or what is shown
 ---@field values string[]? a choice's values, in display order
+---@field names table<string, string>? what a choice's values are called in its list; a value without a name is its own
+---@field off (fun(): boolean)? whether the setting does nothing as things are, so its row is grayed
 ---@field maxLength integer? the longest string accepted
 ---@field apply string? the feature method that applies this setting; the feature's `Apply` when absent
 ---@field path string[] the keys from the group id down to this setting, set when the tree is declared

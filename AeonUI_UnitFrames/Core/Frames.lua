@@ -70,8 +70,10 @@ end
 ---Hides the tooltip and draws the frame's border as it was.
 ---@param frame UFUnitFrame
 local function OnLeave(frame)
+	local border = frame.Health.border
+
 	GameTooltip:Hide()
-	frame.Health.border:Apply()
+	border:Follow(border.follows)
 end
 
 -- The one oUF style. oUF passes a style the frame and its unit, so the feature reaches it through `spawning`.
@@ -233,14 +235,14 @@ function Frames:Mover(feature, settings, label)
 	})
 end
 
----Places a feature's frame from its settings and keeps its health bar clear of the border.
+---Places a feature's frame from its settings, draws its border and keeps its health bar clear of that.
 ---@param frame UFUnitFrame
 ---@param feature UFFeature
 function Frames:Place(frame, feature)
 	local db = feature.db
 
 	AUI.Placement:Apply(frame, db.position, db.width, db.height)
-	UF.HealthBar:Inset(frame, frame.Health)
+	UF.HealthBar:Inset(frame, frame.Health, db.border)
 end
 
 ---@param feature UFFeature

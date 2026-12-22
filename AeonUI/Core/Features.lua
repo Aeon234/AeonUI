@@ -206,8 +206,9 @@ function Features:Changed(setting)
 	end
 end
 
----Follows a profile switch, once the store has refilled the resolved tables, and a display change: every started feature
----is turned on, turned off, or has all its settings applied, in registration order. Edit mode follows them.
+---Follows what reaches every feature: a profile switch, once the store has refilled the resolved tables, a display
+---change, and a default that every frame follows. Every started feature is turned on, turned off, or has all its
+---settings applied, in registration order. Edit mode follows them.
 function Features:Refresh()
 	local list = self.list
 

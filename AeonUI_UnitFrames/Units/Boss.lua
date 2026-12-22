@@ -71,6 +71,7 @@ local settings = {
 		layout = true,
 		apply = "Place",
 	},
+	border = AUI.General:FrameBorder("Place"),
 }
 
 ---A boss frame: the health bar with two rows of text, over its cast bar, which keeps its place while there is no cast.
@@ -100,7 +101,7 @@ AUI.Pages:Add({
 	glyph = "nameplates-icon-elite-gold",
 	gate = settings.enabled,
 	test = { "boss" },
-	rows = { settings.enabled, settings.position, settings.width, settings.height },
+	rows = { settings.enabled, settings.position, settings.width, settings.height, settings.border },
 })
 
 ---Writes the unit's name.
@@ -205,7 +206,7 @@ local function Layout(frame)
 
 	body:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
 	body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, height)
-	HealthBar:Inset(body, frame.Health)
+	HealthBar:Inset(body, frame.Health, Boss.db.border)
 
 	root:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
 	root:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)

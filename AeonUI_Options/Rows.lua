@@ -44,6 +44,11 @@ local BOX_ART = 5
 -- What a text area's box keeps free at the right for the scroll bar, in units.
 local TEXT_SCROLL_BAR = 18
 
+-- A color's swatch: its size, and how wide the black line around its color is, in units.
+local SWATCH_WIDTH = 46
+local SWATCH_HEIGHT = 20
+local SWATCH_LINE = 1
+
 -- How wide a choice's dropdown and a name's box are, and how tall the box is, in units.
 local CHOICE_WIDTH = 200
 local NAME_WIDTH = 195
@@ -103,9 +108,10 @@ end
 ---@param choices string[] read each time the menu opens
 ---@param getValue fun(): string? nil while none is chosen
 ---@param onChange fun(value: string)
+---@param names table<string, string>? what the choices are called in the list
 ---@return DropdownButton
-function Rows:Choice(row, choices, getValue, onChange)
-	local dropdown = Controls:Dropdown(row, choices, getValue, onChange)
+function Rows:Choice(row, choices, getValue, onChange, names)
+	local dropdown = Controls:Dropdown(row, choices, getValue, onChange, names)
 
 	dropdown:SetPoint("LEFT", row, "CENTER", CONTROL_LEFT, 0)
 	dropdown:SetWidth(CHOICE_WIDTH)
@@ -256,6 +262,65 @@ BUILDERS.number = function(row)
 	return function(value)
 		slider:SetValue(value)
 		box:SetText(value)
+	end
+end
+
+BUILDERS.choice = function(row)
+	local setting = row.setting
+	local dropdown = Rows:Choice(row, setting.values --[[@as string[] ]], function()
+		return Store:Get(setting)
+	end, function(value)
+		Write(row, value)
+	end, setting.names)
+
+	row.controls = { dropdown }
+
+	return function()
+		dropdown:Update()
+	end
+end
+
+-- A swatch in the setting's color. A click opens the client's color picker, which writes each color it is moved to;
+-- its Cancel writes the color the picker opened with.
+-- shortcut: three parts, so a color with an alpha would lose it; hand the picker `hasOpacity` when a setting has one
+BUILDERS.color = function(row)
+	local setting = row.setting
+	local swatch = CreateFrame("Button", nil, row)
+	local line = swatch:CreateTexture(nil, "BACKGROUND")
+	local color = swatch:CreateTexture(nil, "ARTWORK")
+
+	swatch:SetSize(SWATCH_WIDTH, SWATCH_HEIGHT)
+	swatch:SetPoint("LEFT", row, "CENTER", CONTROL_LEFT, 0)
+	line:SetAllPoints()
+	line:SetColorTexture(0, 0, 0)
+	color:SetPoint("TOPLEFT", SWATCH_LINE, -SWATCH_LINE)
+	color:SetPoint("BOTTOMRIGHT", -SWATCH_LINE, SWATCH_LINE)
+	swatch:SetScript("OnClick", function()
+		local value = Store:Get(setting)
+
+		ColorPickerFrame:SetupColorPickerAndShow({
+			r = value[1],
+			g = value[2],
+			b = value[3],
+			hasOpacity = false,
+			swatchFunc = function()
+				local r, g, b = ColorPickerFrame:GetColorRGB()
+				local now = Store:Get(setting)
+
+				-- The picker also reports the color it opens with.
+				if r ~= now[1] or g ~= now[2] or b ~= now[3] then
+					Write(row, { r, g, b })
+				end
+			end,
+			cancelFunc = function(previous)
+				Write(row, { previous.r, previous.g, previous.b })
+			end,
+		})
+	end)
+	row.controls = { swatch }
+
+	return function(value)
+		color:SetColorTexture(value[1], value[2], value[3])
 	end
 end
 

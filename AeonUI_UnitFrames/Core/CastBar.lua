@@ -93,10 +93,10 @@ function CastBar:Create(feature, frame, root, color)
 
 	bar:SetStatusBarColor(color[1], color[2], color[3])
 	bar.root = root
-	-- An art border cuts the corners of the backing and the fill.
+	-- An art border cuts the corners of the backing and the fill. `HealthBar:Inset` draws the border, as the root is
+	-- placed.
 	border:Mask(backing)
 	border:Mask(bar:GetStatusBarTexture(), true)
-	border:Apply()
 	bar.border = border
 	bar.UpdatePips = UpdatePips
 

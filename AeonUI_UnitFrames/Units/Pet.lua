@@ -44,6 +44,7 @@ local settings = {
 		layout = true,
 		apply = "Place",
 	},
+	border = AUI.General:FrameBorder("Place"),
 }
 
 ---The Pet Frame. The client's unit watch shows it while there is a pet, and oUF points it at the player while the player
@@ -61,7 +62,7 @@ AUI.Pages:Add({
 	glyph = "WildBattlePetCapturable",
 	gate = settings.enabled,
 	test = { "pet" },
-	rows = { settings.enabled, settings.position, settings.width, settings.height },
+	rows = { settings.enabled, settings.position, settings.width, settings.height, settings.border },
 })
 
 function Pet:Enable()

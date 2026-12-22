@@ -45,6 +45,7 @@ local settings = {
 		layout = true,
 		apply = "Place",
 	},
+	border = AUI.General:FrameBorder("Place"),
 	castbar = CastBar:Settings(413, 17),
 }
 
@@ -70,7 +71,7 @@ AUI.Pages:Add({
 		{
 			id = "frame",
 			label = L["Frame"],
-			rows = { settings.enabled, settings.position, settings.width, settings.height },
+			rows = { settings.enabled, settings.position, settings.width, settings.height, settings.border },
 		},
 		CastBar:Tab(settings.castbar),
 		{ id = "auras", label = BUFFOPTIONS_LABEL, rows = Player.auraRows },

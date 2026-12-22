@@ -17,12 +17,13 @@ local SECTIONS = { "profiles", "chars", "global" }
 ---The profile store. Features read `AUI.db[group]` as a plain table and write through `Set`.
 ---@class AUIStore
 ---@field trees table<string, table> the declared groups, by id
+---@field listeners table<string, fun(setting: AUISetting?)> the function a group is told its writes through, by group id
 ---@field profile string the active profile's name
 ---@field root AUISavedRoot! the saved root, set by `Load`
 ---@field guid string! the player's GUID, set by `Load`
 ---@field watcher fun(target: any)? the listener `Watch` was given
 ---@field watched any? what the listener is called with
-local Store = { trees = {}, profile = DEFAULT }
+local Store = { trees = {}, listeners = {}, profile = DEFAULT }
 AUI.Store = Store
 
 AUI.db = {}
@@ -38,10 +39,43 @@ local function ResolveAll(self)
 	end
 end
 
----Resolves every declared group against the active profile, has the feature registry follow and tells the listener.
+---Calls a group's function. An error it raises goes to the client's error handler and stops nothing here.
+---@param onChange fun(setting: AUISetting?)
+---@param setting AUISetting?
+local function Tell(onChange, setting)
+	xpcall(function()
+		onChange(setting)
+	end, CallErrorHandler)
+end
+
+---Tells every group with a function of its own that all its settings were resolved again.
+---@param self AUIStore
+local function TellAll(self)
+	for _, onChange in pairs(self.listeners) do
+		Tell(onChange)
+	end
+end
+
+---Follows one written setting: the feature registry makes the one call that applies it, and a group with a function of
+---its own is told.
+---@param self AUIStore
+---@param setting AUISetting
+local function Changed(self, setting)
+	local onChange = self.listeners[setting.path[1]]
+
+	Features:Changed(setting)
+
+	if onChange then
+		Tell(onChange, setting)
+	end
+end
+
+---Resolves every declared group against the active profile, tells the groups with a function of their own, has the
+---feature registry follow and tells the listener.
 ---@param self AUIStore
 local function Refill(self)
 	ResolveAll(self)
+	TellAll(self)
 	Features:Refresh()
 
 	if self.watcher then
@@ -83,17 +117,22 @@ local function IsName(name)
 end
 
 ---Declares a group of settings as a tree and stamps each setting with its path. The group's resolved table is
----`AUI.db[id]`, built at login, or at once when the store has loaded.
+---`AUI.db[id]`, built at login, or at once when the store has loaded. A group no feature owns may name a function: it is
+---called with each of the group's settings that is written, after the write, and with nothing once the store has
+---loaded and after every change that resolves all settings again, before the features follow it. A group declared
+---after the store has loaded is not told of that.
 ---@param id string
 ---@param tree table settings and subgroups, by key
+---@param onChange fun(setting: AUISetting?)?
 ---@return table tree the same tree; its settings are what `Set` takes
-function Store:Declare(id, tree)
+function Store:Declare(id, tree, onChange)
 	if self.trees[id] then
 		error(("AeonUI: the settings group %s is already declared."):format(id), 2)
 	end
 
 	Schema:Stamp(id, tree)
 	self.trees[id] = tree
+	self.listeners[id] = onChange
 
 	if self.root then
 		AUI.db[id] = Schema:Resolve(tree, self.root.profiles[self.profile][id])
@@ -148,6 +187,7 @@ function Store:Load(saved, guid)
 	self.guid = guid
 	self.profile = name
 	ResolveAll(self)
+	TellAll(self)
 
 	return root, setAside
 end
@@ -221,7 +261,7 @@ function Store:Preview(setting, value)
 	local node, key = Locate(setting)
 
 	node[key] = Schema:Copy(value)
-	Features:Changed(setting)
+	Changed(self, setting)
 
 	return true
 end
@@ -244,7 +284,7 @@ function Store:Set(setting, value)
 
 	node[key] = Schema:Copy(value)
 	Schema:Write(self.root.profiles[self.profile], setting, value)
-	Features:Changed(setting)
+	Changed(self, setting)
 
 	return true
 end

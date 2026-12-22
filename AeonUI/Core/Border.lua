@@ -78,13 +78,21 @@ local MASK_CUT = 24
 ---@field shadow Frame? the frame that holds the shadow, created by the first `SetShadowShown` that shows it
 ---@field glow Texture? the shadow's one texture
 ---@field shadowArt AUIBorderShadow? the image the shadow is drawn with
+---@field follows string? what `Follow` was last given, while the border follows the default: a style, or `DEFAULT`
 local BorderMethods = {}
 local BorderMeta = { __index = BorderMethods }
 
----Creates borders and lays every one of them out again when the pixel grid moves.
+---What a border that follows the default draws.
+---@class AUIBorderDefault
+---@field style AUIBorderStyle
+---@field color number[]? a line style's color; black when nil
+---@field shadow boolean whether it has a shadow
+
+---Creates borders, lays every one of them out again when the pixel grid moves and keeps the default.
 ---@class AUIBorderFactory
 ---@field list AUIBorder[] every border, in creation order
-local Border = { list = {} }
+---@field default AUIBorderDefault
+local Border = { list = {}, default = { style = "LINE_1", shadow = false } }
 AUI.Border = Border
 
 ---Creates the four lines on the owner, above its own textures. The top and bottom lines span its width and are
@@ -248,14 +256,41 @@ function Border:Refresh()
 	end
 end
 
----Draws a style: a line style in a color, an art style in its own. An owner whose shorter side is under an art style's
----least, as the owner is sized now, gets a line 1 layout pixel thick in its place; a caller that sizes the owner applies
----the style again. Only textures and masks change, no frame, so it is written to be called in combat lockdown, also for
----a protected owner.
+---Returns whether a style is drawn from an image, in the image's own color.
+---@param style AUIBorderStyle
+---@return boolean
+function Border:IsArt(style)
+	return ART[style] ~= nil
+end
+
+---Keeps the default style, color and shadow, and draws every border that follows the default again. A border's insets
+---may change with it, so whoever keeps content clear of such a border lays that content out again.
+---@param style AUIBorderStyle
+---@param color number[]? `{ r, g, b }` or `{ r, g, b, a }`, each from 0 to 1; black when nil
+---@param shadow boolean
+function Border:SetDefault(style, color, shadow)
+	local default, list = self.default, self.list
+
+	default.style, default.color, default.shadow = style, color, shadow
+
+	for index = 1, #list do
+		local border = list[index]
+
+		if border.follows then
+			border:Follow(border.follows)
+		end
+	end
+end
+
+---Draws a style: a line style in a color, an art style in its own. It ends what `Follow` began. An owner whose shorter
+---side is under an art style's least, as the owner is sized now, gets a line 1 layout pixel thick in its place; a caller
+---that sizes the owner applies the style again. Only textures and masks change, no frame, so it is written to be called
+---in combat lockdown, also for a protected owner.
 ---@param style AUIBorderStyle? a line 1 layout pixel thick when nil
 ---@param color number[]? `{ r, g, b }` or `{ r, g, b, a }`, each from 0 to 1; black when nil
 function BorderMethods:Apply(style, color)
 	style = style or "LINE_1"
+	self.follows = nil
 
 	local owner = self.owner
 	local art, pixels = ART[style], PIXELS[style] or 0
@@ -311,8 +346,20 @@ function BorderMethods:Apply(style, color)
 	self:Layout()
 end
 
----Tints the lines and an art style's image until the next `Apply`, with no layout. The values go straight to the
----textures.
+---Draws the default's color and shadow, in the default's style or in a style of the owner's own, and again each time
+---the default changes. As `Apply`, it draws a line on an owner too small for an art style, as the owner is sized now.
+---@param style string? a style, or `DEFAULT` or nil for the default's
+function BorderMethods:Follow(style)
+	local default = Border.default
+
+	style = style or "DEFAULT"
+	self:Apply(style == "DEFAULT" and default.style or style --[[@as AUIBorderStyle]], default.color)
+	self.follows = style
+	self:SetShadowShown(default.shadow)
+end
+
+---Tints the lines and an art style's image until the next `Apply` or `Follow`, with no layout. The values go straight to
+---the textures.
 ---@param r number
 ---@param g number
 ---@param b number

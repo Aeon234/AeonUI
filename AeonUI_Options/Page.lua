@@ -51,7 +51,7 @@ local ROWS_RIGHT = 20
 ---@field button AUIOptionsTabButton? the tab's button
 ---@field refresh fun()? reads the content of a tab that was built by hand
 
----One page of the settings window, built from a feature's declaration: a title, then tabs or a divider, then rows.
+---One page of the settings window, built from a page's declaration: a title, then tabs or a divider, then rows.
 ---@class AUIOptionsPage : Frame
 ---@field page AUIPage
 ---@field parts AUIOptionsPagePart[]
@@ -241,8 +241,8 @@ function PageMixin:SetTab(id)
 end
 
 ---Reads the rows on screen again. A row is grayed while the page's gate or its tab's gate is off, unless it is that
----gate's own row. A row under a header with a gate follows that gate alone. A tab that was built by hand reads its own
----content.
+---gate's own row. A row under a header with a gate follows that gate alone. A row whose setting says it does nothing as
+---things are is grayed too. A tab that was built by hand reads its own content.
 function PageMixin:Refresh()
 	local part = self.shown
 	local pageGate, tabGate = self.page.gate, part.gate
@@ -257,10 +257,16 @@ function PageMixin:Refresh()
 		if not setting then
 			sectionGate = row.gate
 			sectionOn = sectionGate ~= nil and Store:Get(sectionGate) == true
-		elseif sectionGate then
-			row:Refresh(sectionOn or setting == sectionGate)
 		else
-			row:Refresh((pageOn or setting == pageGate) and (tabOn or setting == tabGate))
+			local on
+
+			if sectionGate then
+				on = sectionOn or setting == sectionGate
+			else
+				on = (pageOn or setting == pageGate) and (tabOn or setting == tabGate)
+			end
+
+			row:Refresh(on and not (setting.off and setting.off()))
 		end
 	end
 

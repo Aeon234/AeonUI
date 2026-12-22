@@ -845,4 +845,56 @@ Check("a refused value resolves to the default", C.db.test.width, 369)
 Check("a subgroup that is no table resolves to defaults", C.db.test.text.name, "Test")
 Check("a group that is no table resolves to defaults", C.db.frame.width, 280)
 
+-- A group's own function: told once the store has loaded, of each write to the group, and when all were resolved again.
+local D = Fresh()
+local told, passesThen, sizeThen = {}, nil, nil
+local raised = {}
+
+-- The client's, which an error of a group's function goes to.
+function CallErrorHandler(problem)
+	raised[#raised + 1] = problem
+end
+
+local SD = D.Store:Declare("own", { size = { kind = "number", default = 7 } }, function(setting)
+	told[#told + 1] = setting or "all"
+	passesThen = D.Features.passes
+	sizeThen = D.db.own.size
+end)
+local ST = D.Store:Declare("test", Tree())
+
+Check("a group's function is not told when it is declared", #told, 0)
+D.Store:Load(nil, GUID)
+Check("it is told once the store has loaded", #told == 1 and told[1], "all")
+D.Store:Set(SD.size, 9)
+Check("and of a write, with the setting", #told == 2 and told[2], SD.size)
+Check("after the value is in place", sizeThen, 9)
+D.Store:Preview(SD.size, 10)
+Check("and of a preview", #told == 3 and told[3], SD.size)
+D.Store:Set(ST.width, 400)
+Check("not of a write to another group", #told, 3)
+Check("a refused value tells nothing", D.Store:Set(SD.size, "wide") == false and #told, 3)
+D.Store:Create("Other")
+Check("it is told when all settings were resolved again", #told == 4 and told[4], "all")
+Check("before the features follow", passesThen, D.Features.passes - 1)
+Check("with the new profile's values in place", sizeThen, 7)
+D.Store:Set(SD.size, 11)
+D.Store:Reset()
+Check("a reset tells it too", #told == 6 and told[6], "all")
+Check("with the defaults in place", sizeThen, 7)
+D.Store:Declare("late", { size = { kind = "number", default = 7 } }, function()
+	told[#told + 1] = "late"
+end)
+Check("a group declared after the load is not told of it", #told, 6)
+
+-- A function that raises an error stops neither the load nor the features.
+local E = Fresh()
+
+E.Store:Declare("own", { size = { kind = "number", default = 7 } }, function()
+	error("raised on purpose")
+end)
+Check("a load whose group raises an error still returns its root", type(E.Store:Load(nil, GUID)), "table")
+Check("the error goes to the client's handler", #raised, 1)
+E.Store:Create("Other")
+Check("a refill still has the features follow", E.Features.passes, 1)
+
 print(("check_store: %d checks passed"):format(checks))

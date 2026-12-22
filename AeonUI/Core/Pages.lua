@@ -13,9 +13,9 @@ local AUI = select(2, ...)
 ---@field gate AUISetting? a boolean setting of `rows`; while it is off, the tab's other rows are grayed
 ---@field rows (AUISetting|AUIPageHeader)[] one row each, from the top
 
----A settings page, declared by the feature it belongs to. It has either tabs or rows.
+---A settings page, declared by the feature or the settings group it belongs to. It has either tabs or rows.
 ---@class AUIPage
----@field id string the feature's id
+---@field id string the id of the feature or of the group
 ---@field group string the name of the sidebar group the page is listed in
 ---@field label string
 ---@field glyph string the atlas drawn beside the label in the sidebar
@@ -25,7 +25,7 @@ local AUI = select(2, ...)
 ---@field tabs AUIPageTab[]?
 ---@field rows (AUISetting|AUIPageHeader)[]? one row each, from the top
 
----The settings pages the features have declared, in the order they were added. The base reads none of them: the
+---The settings pages that were declared, in the order they were added. The base reads none of them: the
 ---settings window builds its sidebar and its pages from the list.
 ---@class AUIPages
 ---@field list AUIPage[]

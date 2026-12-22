@@ -77,6 +77,13 @@ L["Height"] = "Height"
 -- A frame's position as one setting (settings pages)
 L["Position"] = "Position"
 
+-- The General page's row that the client has no word for (General)
+L["Shadow"] = "Shadow"
+
+-- The border styles (General)
+L["1 Pixel"] = "1 Pixel"
+L["2 Pixels"] = "2 Pixels"
+
 -- The tag at the bottom of the screen, with what is in test mode (Test)
 L["Test Mode: %s"] = "Test Mode: %s"
 

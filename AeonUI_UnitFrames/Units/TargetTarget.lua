@@ -47,6 +47,7 @@ local settings = {
 		layout = true,
 		apply = "Place",
 	},
+	border = AUI.General:FrameBorder("Place"),
 }
 
 ---Target of Target. The client's unit watch shows it while the target has a target. It is whole in combat and faded out
@@ -64,7 +65,7 @@ AUI.Pages:Add({
 	glyph = "UI-HUD-UnitFrame-Target-HighLevelTarget_Icon",
 	gate = settings.enabled,
 	test = { "targettarget", "target" },
-	rows = { settings.enabled, settings.position, settings.width, settings.height },
+	rows = { settings.enabled, settings.position, settings.width, settings.height, settings.border },
 })
 
 -- One function for every ticker.
