@@ -56,6 +56,8 @@ timeFormatter:SetDesiredUnitCount(1)
 ---@field AddAuraGroup fun(self: UFAuraContainer, key: string, filter: string, options: table)
 ---@field GetAuraGroupFrame fun(self: UFAuraContainer, key: string, index: integer): UFAuraButton?
 ---@field GetAuraGroupFrameCount fun(self: UFAuraContainer, key: string): integer
+---@field AddItemEnchantment fun(self: UFAuraContainer, slot: integer, options: table): UFAuraButton
+---@field SetItemEnchantmentLayout fun(self: UFAuraContainer, layout: table)
 
 ---One of the client's aura buttons, with the methods of it that AeonUI calls. The client denies addon code access to
 ---it while auras are secret, so everything is set when the button is made.
@@ -64,6 +66,7 @@ timeFormatter:SetDesiredUnitCount(1)
 ---@field AddDispelTypeTexture fun(self: UFAuraButton, texture: Texture, options: table?)
 ---@field SetDurationText fun(self: UFAuraButton, text: FontString, options: table?)
 ---@field SetApplicationCount fun(self: UFAuraButton, text: FontString, options: table?)
+---@field SetCancelAuraButtons fun(self: UFAuraButton, clicks: string?)
 
 ---What a set of aura icons is made from.
 ---@class UFAuraSpec
@@ -71,6 +74,8 @@ timeFormatter:SetDesiredUnitCount(1)
 ---@field perRow integer how many icons a row holds
 ---@field anchor "TOPLEFT"|"TOPRIGHT"|"BOTTOMLEFT"|"BOTTOMRIGHT" the corner of the holder the first icon lies in; the
 ---icons grow away from it, along the row first
+---@field dispel boolean? whether an icon has the dispel border, which the client shows on harmful auras alone
+---@field cancel string? the click that cancels an icon's aura, as `RightButtonUp`; none without it
 
 ---The aura icons of one holder: the client's container, which the client fills, and the sample icons test mode shows in
 ---its place. Addon code reads no aura. The sizes are taken as whole pixels when the set is made; after a change of
@@ -83,7 +88,8 @@ timeFormatter:SetDesiredUnitCount(1)
 ---@field size number an icon's width and height, in units
 ---@field spacing number what lies between two icons, in units
 ---@field line number the black line's thickness, in units
----@field edge number the dispel border's thickness, in units
+---@field edge number? the dispel border's thickness, in units; nil for a set whose icons have none
+---@field layout table an icon's size and what lies between two, as the client's layout options
 ---@field initialize fun(button: UFAuraButton) styles a button the client has made
 ---@field samples Frame[]? test mode's icons, created the first time it shows them
 local SetMethods = {}
@@ -94,30 +100,13 @@ local SetMeta = { __index = SetMethods }
 local Auras = {}
 UF.Auras = Auras
 
----Creates an icon's parts on a frame and gives it the icon's size: a black backing that shows as a line around the art,
----the art, the four sides of the dispel border over it, the time left in the middle and the stack count at the bottom
----right, over the time where the two meet.
+---Creates the four sides of an icon's dispel border, over its art.
 ---@param frame Frame
----@param set UFAuraSet
----@return Texture icon
+---@param icon Texture
+---@param edge number the border's thickness, in units
 ---@return Texture[] edges top, bottom, left and right
----@return FontString timeLeft
----@return FontString count
-local function CreateParts(frame, set)
-	local line, edge = set.line, set.edge
-	local backing, icon = Pixel:Texture(frame, "BACKGROUND"), Pixel:Texture(frame, "ARTWORK")
+local function CreateEdges(frame, icon, edge)
 	local edges = {}
-	local font = AUI.Fonts:Get(TEXT_SIZE, "OUTLINE")
-	-- A text is drawn over the textures of its own layer, so the time lies over the art and its border, and the count,
-	-- a layer higher, over the time.
-	local timeLeft, count = frame:CreateFontString(nil, "ARTWORK"), frame:CreateFontString(nil, "OVERLAY")
-
-	frame:SetSize(set.size, set.size)
-	backing:SetAllPoints(frame)
-	backing:SetColorTexture(0, 0, 0)
-	icon:SetPoint("TOPLEFT", frame, "TOPLEFT", line, -line)
-	icon:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -line, line)
-	icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
 
 	for index = 1, 4 do
 		local side = Pixel:Texture(frame, "ARTWORK")
@@ -141,13 +130,40 @@ local function CreateParts(frame, set)
 	edges[4]:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, edge)
 	edges[4]:SetWidth(edge)
 
+	return edges
+end
+
+---Creates an icon's parts on a frame and gives it the icon's size: a black backing that shows as a line around the art,
+---the art, the four sides of the dispel border over it where the set has one, the time left in the middle and the stack
+---count at the bottom right, over the time where the two meet.
+---@param frame Frame
+---@param set UFAuraSet
+---@return Texture icon
+---@return Texture[]? edges top, bottom, left and right
+---@return FontString timeLeft
+---@return FontString count
+local function CreateParts(frame, set)
+	local line = set.line
+	local backing, icon = Pixel:Texture(frame, "BACKGROUND"), Pixel:Texture(frame, "ARTWORK")
+	local font = AUI.Fonts:Get(TEXT_SIZE, "OUTLINE")
+	-- A text is drawn over the textures of its own layer, so the time lies over the art and its border, and the count,
+	-- a layer higher, over the time.
+	local timeLeft, count = frame:CreateFontString(nil, "ARTWORK"), frame:CreateFontString(nil, "OVERLAY")
+
+	frame:SetSize(set.size, set.size)
+	backing:SetAllPoints(frame)
+	backing:SetColorTexture(0, 0, 0)
+	icon:SetPoint("TOPLEFT", frame, "TOPLEFT", line, -line)
+	icon:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -line, line)
+	icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
+
 	-- A font string needs its font before its first text.
 	timeLeft:SetFontObject(font)
 	timeLeft:SetPoint("CENTER", frame, "CENTER", 0, 0)
 	count:SetFontObject(font)
 	count:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -TEXT_INSET, TEXT_INSET)
 
-	return icon, edges, timeLeft, count
+	return icon, set.edge and CreateEdges(frame, icon, set.edge) or nil, timeLeft, count
 end
 
 ---Creates the icons of a holder for a unit's auras, with no aura group yet. The holder is placed and sized by its
@@ -157,7 +173,7 @@ end
 ---@param spec UFAuraSpec
 ---@return UFAuraSet
 function Auras:Create(holder, unit, spec)
-	local anchor = spec.anchor
+	local anchor, cancel = spec.anchor, spec.cancel
 	local container = CreateFrame("AuraContainer", nil, holder, "CustomAuraContainerTemplate") --[[@as UFAuraContainer]]
 	local set = setmetatable({
 		holder = holder,
@@ -167,20 +183,28 @@ function Auras:Create(holder, unit, spec)
 		size = Pixel:Count(spec.size, holder),
 		spacing = Pixel:Count(SPACING, holder),
 		line = Pixel:Count(LINE, holder),
-		edge = Pixel:Count(EDGE, holder),
+		edge = spec.dispel and Pixel:Count(EDGE, holder) or nil,
 	}, SetMeta)
+	local size, spacing = set.size, set.spacing
 
+	set.layout = { elementSpacing = spacing, lineSpacing = spacing, elementWidth = size, elementHeight = size }
 	set.initialize = function(button)
 		local icon, edges, timeLeft, count = CreateParts(button, set)
 
 		button:SetIcon(icon)
 
-		for index = 1, 4 do
-			button:AddDispelTypeTexture(edges[index], EDGE_OPTIONS)
+		if edges then
+			for index = 1, 4 do
+				button:AddDispelTypeTexture(edges[index], EDGE_OPTIONS)
+			end
 		end
 
 		button:SetDurationText(timeLeft, { textFormatter = timeFormatter })
 		button:SetApplicationCount(count)
+
+		if cancel then
+			button:SetCancelAuraButtons(cancel)
+		end
 	end
 
 	-- The client sizes the container to the icons it shows, from this corner. It lays the icons out from a script that
@@ -205,17 +229,26 @@ end
 ---@param filter string an aura filter, as `HARMFUL`
 ---@param maximum integer how many icons the group shows at most
 function SetMethods:AddGroup(key, filter, maximum)
-	local size, spacing = self.size, self.spacing
-
 	self.container:AddAuraGroup(key, filter, {
 		maxFrameCount = maximum,
 		initializeFrame = self.initialize,
-		layout = { elementSpacing = spacing, lineSpacing = spacing, elementWidth = size, elementHeight = size },
+		layout = self.layout,
 	})
 end
 
----Creates test mode's icons in the set's grid, hidden: each with the time, a count and a dispel border in the next of
----the client's colors.
+---Has the client show the player's temporary weapon enchantments as icons of the same grid, before those of the groups:
+---main hand, off hand, ranged. They are the player's whatever the set's unit.
+function SetMethods:AddEnchantments()
+	local container, options = self.container, { initializeFrame = self.initialize }
+
+	container:SetItemEnchantmentLayout(self.layout)
+	container:AddItemEnchantment(AuraContainerItemEnchantmentSlot.MainHand, options)
+	container:AddItemEnchantment(AuraContainerItemEnchantmentSlot.OffHand, options)
+	container:AddItemEnchantment(AuraContainerItemEnchantmentSlot.Ranged, options)
+end
+
+---Creates test mode's icons in the set's grid, hidden: each with the time, a count and, where the set has a dispel
+---border, that border in the next of the client's colors.
 ---@param set UFAuraSet
 ---@param count integer
 ---@return Frame[]
@@ -227,7 +260,6 @@ local function CreateSamples(set, count)
 	for index = 1, count do
 		local sample = CreateFrame("Frame", nil, holder)
 		local icon, edges, timeLeft, stacks = CreateParts(sample, set)
-		local r, g, b = AuraUtil.GetAuraBorderColor(SAMPLE_TYPES[(index - 1) % #SAMPLE_TYPES + 1]):GetRGB()
 		local place = index - 1
 
 		sample:Hide()
@@ -236,8 +268,12 @@ local function CreateSamples(set, count)
 		timeLeft:SetText(SAMPLE_TIME)
 		stacks:SetText(SAMPLE_COUNT)
 
-		for side = 1, 4 do
-			edges[side]:SetVertexColor(r, g, b)
+		if edges then
+			local r, g, b = AuraUtil.GetAuraBorderColor(SAMPLE_TYPES[place % #SAMPLE_TYPES + 1]):GetRGB()
+
+			for side = 1, 4 do
+				edges[side]:SetVertexColor(r, g, b)
+			end
 		end
 
 		samples[index] = sample
@@ -261,5 +297,43 @@ function SetMethods:SetTest(on, count)
 		for _, sample in ipairs(self.samples) do
 			sample:SetShown(on)
 		end
+	end
+end
+
+-- Blizzard's aura frames that have the hook below, each with whether it is to stay hidden. A hook cannot be taken off
+-- again.
+---@type table<Frame, boolean>
+local hidden = {}
+
+---Runs after Blizzard's code has shown one of its aura frames.
+---@param frame Frame
+local function HideAgain(frame)
+	if hidden[frame] then
+		frame:Hide()
+	end
+end
+
+---Hides one of Blizzard's two aura frames and keeps it hidden, or gives it back as its own rule has it. The frame keeps
+---its events while hidden, and but for one hook, installed the first time it is hidden, nothing is written to it. It is
+---not protected.
+---@param frame Frame `BuffFrame` or `DebuffFrame`
+---@param hide boolean
+function Auras:SetBlizzardHidden(frame, hide)
+	if hidden[frame] == nil then
+		if not hide then
+			return
+		end
+
+		-- Blizzard's code shows the frame by `Show` alone: as an Edit Mode system it has a `SetShown` that calls it.
+		hooksecurefunc(frame, "Show", HideAgain)
+	end
+
+	hidden[frame] = hide
+
+	if hide then
+		frame:Hide()
+	else
+		-- The frame may be set to show in combat only. That answer is the player's own state; a secret counts as shown.
+		frame:SetShown(AUI:Readable(frame--[[@as table]]:ShouldBeShown(), true) --[[@as boolean]])
 	end
 end

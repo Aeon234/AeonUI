@@ -413,34 +413,46 @@ end
 -- How many of the Debuff Bar's buttons `auras hook` has tried.
 local hooked = 0
 
----`auras` prints the Debuff Bar's line of `zero`, whether its holder and Blizzard's debuff frame show, how many buttons
----the client has made for the bar, and combat lockdown. `auras hook` then hooks `OnEnter` on the next of those buttons
----and prints whether the client took the hook. A hook that holds prints a line when the cursor enters its button.
----@param rest string
-Dev.commands.auras = function(rest)
-	local feature = UF.Debuffs
-	local set = feature.auras
+---Prints an aura bar's line of `zero`, whether its holder and Blizzard's frame for the same auras show, how many buttons
+---the client has made for the bar's group, and combat lockdown.
+---@param feature UFBuffs|UFDebuffs
+---@param blizzard Frame
+---@return UFAuraContainer? container the bar's, when it has been on
+---@return integer count the buttons of its group
+local function PrintBar(feature, blizzard)
+	local id, set = feature.id, feature.auras
 
 	AUI:Print("%s", Dev:FeatureLine(feature))
 
 	if not set then
-		AUI:Print("debuffs: no holder")
+		AUI:Print("%s: no holder", id)
 
-		return
+		return nil, 0
 	end
 
-	local container = set.container
-	local count = container:GetAuraGroupFrameCount("debuffs")
+	local count = set.container:GetAuraGroupFrameCount(id)
 
 	AUI:Print(
-		"debuffs: holder shown %s, Blizzard's debuff frame shown %s, buttons %d, lockdown %s",
+		"%s: holder shown %s, Blizzard's frame shown %s, buttons %d, lockdown %s",
+		id,
 		tostring(feature.holder:IsShown()),
-		tostring(DebuffFrame:IsShown()),
+		tostring(blizzard:IsShown()),
 		count,
 		tostring(InCombatLockdown())
 	)
 
-	if rest:lower() ~= "hook" then
+	return set.container, count
+end
+
+---`auras` prints both aura bars. `auras hook` then hooks `OnEnter` on the next of the Debuff Bar's buttons and prints
+---whether the client took the hook. A hook that holds prints a line when the cursor enters its button.
+---@param rest string
+Dev.commands.auras = function(rest)
+	PrintBar(UF.Buffs, BuffFrame)
+
+	local container, count = PrintBar(UF.Debuffs, DebuffFrame)
+
+	if not container or rest:lower() ~= "hook" then
 		return
 	elseif hooked >= count then
 		AUI:Print("auras: every button has been tried")

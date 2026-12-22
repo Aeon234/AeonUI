@@ -41,41 +41,6 @@ do
 	rows[#rows + 1] = settings.position
 end
 
--- Whether Blizzard's debuff frame is to stay hidden. Nil until the hook is installed, which is the first time the bar
--- is on; it cannot be taken off again.
----@type boolean?
-local hideBlizzard
-
----Runs after Blizzard's code has shown its debuff frame.
-local function HideAgain()
-	if hideBlizzard then
-		DebuffFrame:Hide()
-	end
-end
-
----Hides Blizzard's debuff frame and keeps it hidden, or gives it back as its own rule has it. The frame keeps its events
----while hidden, and but for the hook nothing is written to it. It is not protected.
----@param hide boolean
-local function SetBlizzardHidden(hide)
-	if hideBlizzard == nil then
-		if not hide then
-			return
-		end
-
-		-- Blizzard's code shows the frame by `Show` alone: as an Edit Mode system it has a `SetShown` that calls it.
-		hooksecurefunc(DebuffFrame, "Show", HideAgain)
-	end
-
-	hideBlizzard = hide
-
-	if hide then
-		DebuffFrame:Hide()
-	else
-		-- The frame may be set to show in combat only. That answer is the player's own state; a secret counts as shown.
-		DebuffFrame:SetShown(AUI:Readable(DebuffFrame:ShouldBeShown(), true) --[[@as boolean]])
-	end
-end
-
 function Debuffs:Enable()
 	local owner = self.owner
 
@@ -94,17 +59,21 @@ function Debuffs:Enable()
 
 	if not self.holder then
 		self.holder = CreateFrame("Frame", "AeonUIDebuffs", UIParent)
-		self.auras = UF.Auras:Create(self.holder, "player", { size = ICON_SIZE, perRow = PER_ROW, anchor = "BOTTOMRIGHT" })
+		self.auras = UF.Auras:Create(
+			self.holder,
+			"player",
+			{ size = ICON_SIZE, perRow = PER_ROW, anchor = "BOTTOMRIGHT", dispel = true }
+		)
 		self.auras:AddGroup("debuffs", "HARMFUL", MAXIMUM)
 	end
 
 	self.holder:Show()
-	SetBlizzardHidden(true)
+	UF.Auras:SetBlizzardHidden(DebuffFrame, true)
 end
 
 function Debuffs:Disable()
 	self.holder:Hide()
-	SetBlizzardHidden(false)
+	UF.Auras:SetBlizzardHidden(DebuffFrame, false)
 end
 
 function Debuffs:Apply()

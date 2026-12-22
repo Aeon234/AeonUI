@@ -64,7 +64,7 @@ AUI.Pages:Add({
 	label = PLAYER,
 	glyph = "UI-HUD-UnitFrame-Player-Group-LeaderIcon",
 	gate = settings.enabled,
-	test = { "player", "debuffs" },
+	test = { "player", "buffs", "debuffs" },
 	tabs = {
 		{
 			id = "frame",
