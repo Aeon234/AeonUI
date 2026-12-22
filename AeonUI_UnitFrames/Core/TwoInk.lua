@@ -46,13 +46,14 @@ local DARK_LUMINANCE, WHITE_LUMINANCE = Luminance(DARK, DARK, DARK), Luminance(1
 ---@param size number
 ---@param point FramePoint
 ---@param x number
+---@param y number
 ---@return FontString
-local function CreateCopy(bar, clip, size, point, x)
+local function CreateCopy(bar, clip, size, point, x, y)
 	local copy = clip:CreateFontString()
 
 	-- A font string needs its font before its first text.
 	copy:SetFontObject(AUI.Fonts:Get(size))
-	copy:SetPoint(point, bar, point, x, 0)
+	copy:SetPoint(point, bar, point, x, y)
 
 	return copy
 end
@@ -80,13 +81,15 @@ end
 ---@param point FramePoint the point of the bar the text's own same point is held at
 ---@param x number how far right of it, in units
 ---@param clips UFInkClips? the bar's, when it holds more than this text; the text gets its own when nil
+---@param y number? how far above it, in units; on its height without one
 ---@return UFTwoInkText
-function TwoInk:Create(bar, size, point, x, clips)
+function TwoInk:Create(bar, size, point, x, clips, y)
 	clips = clips or self:CreateClips(bar)
+	y = y or 0
 
 	local text = setmetatable({
-		onFill = CreateCopy(bar, clips.fill, size, point, x),
-		onEmpty = CreateCopy(bar, clips.empty, size, point, x),
+		onFill = CreateCopy(bar, clips.fill, size, point, x, y),
+		onEmpty = CreateCopy(bar, clips.empty, size, point, x, y),
 	}, TextMeta)
 
 	text.onEmpty:SetTextColor(1, 1, 1)
@@ -101,8 +104,9 @@ end
 ---@param bar StatusBar
 ---@param x number
 ---@param justify JustifyHorizontal
-local function EndCopy(copy, bar, x, justify)
-	copy:SetPoint("RIGHT", bar, "RIGHT", x, 0)
+---@param y number
+local function EndCopy(copy, bar, x, justify, y)
+	copy:SetPoint("RIGHT", bar, "RIGHT", x, y)
 	copy:SetJustifyH(justify)
 	copy:SetWordWrap(false)
 end
@@ -112,9 +116,11 @@ end
 ---@param bar StatusBar
 ---@param x number how far right of the bar's right side the text ends, in units
 ---@param justify JustifyHorizontal
-function TextMethods:EndAt(bar, x, justify)
-	EndCopy(self.onFill, bar, x, justify)
-	EndCopy(self.onEmpty, bar, x, justify)
+---@param y number? how far above the bar's middle the text was created, in units
+function TextMethods:EndAt(bar, x, justify, y)
+	y = y or 0
+	EndCopy(self.onFill, bar, x, justify, y)
+	EndCopy(self.onEmpty, bar, x, justify, y)
 end
 
 ---Sets both copies. The text goes straight to the client, so it may be secret.

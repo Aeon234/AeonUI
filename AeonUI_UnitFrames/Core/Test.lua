@@ -19,30 +19,41 @@ function Test:FillBar(bar, value)
 	bar:Show()
 end
 
----Shows a feature's frame with sample content, or gives it back to the game. Both are refused in combat lockdown, so
----test mode starts out of combat and ends as combat starts.
+---Shows a feature's frame, or each of its frames, with sample content, or gives it back to the game. Both are refused
+---in combat lockdown, so test mode starts out of combat and ends as combat starts.
 ---@param feature UFFeature
 ---@param on boolean
 function Test:Set(feature, on)
-	local frame = feature.frame
+	local frames = feature.frames or { feature.frame }
 
 	-- A feature turned on in a fight has no frame until the fight ends.
-	if not frame then
+	if not frames[1] then
 		return
 	end
 
 	if on then
-		Frames:SetOn(frame, false)
+		for _, frame in ipairs(frames) do
+			Frames:SetOn(frame, false)
+		end
+
 		feature.testing = true
 		FadeRule:Drop(feature)
-		frame:Show()
+
+		for _, frame in ipairs(frames) do
+			frame:Show()
+		end
+
 		feature:FillTest()
 
 		return
 	end
 
 	feature.testing = nil
+
 	-- Hidden first, since oUF updates a frame as it shows. Its cast bar hides with it.
-	frame:Hide()
+	for _, frame in ipairs(frames) do
+		frame:Hide()
+	end
+
 	feature:SetOn(true)
 end

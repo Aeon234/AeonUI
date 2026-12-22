@@ -259,7 +259,8 @@ BUILDERS.number = function(row)
 	end
 end
 
----Returns the size of the frame a position setting places, in layout pixels, from the mover its feature has registered.
+---Returns the size of the frame or column of frames a position setting places, in layout pixels, from the mover its
+---feature has registered.
 ---@param position AUISetting
 ---@return number? width nil when no running feature has a mover for the setting
 ---@return number? height
@@ -267,11 +268,7 @@ local function FindSize(position)
 	for _, feature in ipairs(AUI.Features.list) do
 		for _, spec in ipairs(feature.owner.movers) do
 			if spec.position == position then
-				local width, height = spec.width, spec.height
-
-				-- A frame of fixed size names numbers.
-				return type(width) == "number" and width or Store:Get(width --[[@as AUISetting]]),
-					type(height) == "number" and height or Store:Get(height --[[@as AUISetting]])
+				return AUI.EditMode:Size(spec)
 			end
 		end
 	end

@@ -37,6 +37,30 @@ EditMode.settings = Store:Declare("editmode", {
 	snap = { kind = "boolean", default = true, label = L["Snap"] },
 })
 
+---@param length AUISetting|number
+---@return number
+local function Length(length)
+	if type(length) == "number" then
+		return length
+	end
+
+	return Store:Get(length)
+end
+
+---Returns the size of what a mover spec stands for, in layout pixels: its frame, or its column of frames.
+---@param spec AUIMoverSpec
+---@return number width
+---@return number height
+function EditMode:Size(spec)
+	local height, count = Length(spec.height), spec.count
+
+	if count then
+		height = count * height + (count - 1) * (spec.gap or 0)
+	end
+
+	return Length(spec.width), height
+end
+
 ---Shows on the toolbar how many movers have an unsaved position, width or height. The popup goes when there is none.
 ---@param self AUIEditMode
 local function ShowUnsaved(self)

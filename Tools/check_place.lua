@@ -199,4 +199,55 @@ Rect("half a layout pixel at 1080p", Placement, { "BOTTOMLEFT", "BOTTOMLEFT", 0,
 -- A fractional offset is rounded with the edge it moves.
 Rect("offset -12.5", Placement, { "CENTER", "CENTER", -12.5, 0.25 }, 400, 100, 2560, 1440, { 1068, 670, 400, 100 })
 
+-- A column: five frames of 248 x 72 with 2 between them, Boss 1 at the bottom. At 1440 the first member has the
+-- column's corner and each next one lies 74 higher.
+local COLUMN = { "BOTTOMLEFT", "BOTTOM", 497, 432 }
+
+for index = 1, 5 do
+	local got = { Placement:MemberRect(COLUMN, 248, 72, 2, 5, index, 2560, 1440) }
+	local want = { 1777, 432 + (index - 1) * 74, 248, 72 }
+
+	for key = 1, 4 do
+		Check(("member %d at 1440: %d"):format(index, key), got[key], want[key])
+	end
+end
+
+-- Whatever point holds the column and wherever it lies, its members have its left edge and width, the first its bottom
+-- edge and the last its top edge. Two neighbors are 2 layout pixels apart, which in whole pixels is that length
+-- rounded down or up. 1050 and 1200 are heights where an edge falls on half a pixel.
+local SCREENS = { { 2560, 1440 }, { 1920, 1080 }, { 2560, 1600 }, { 1601, 900 }, { 1680, 1050 }, { 1920, 1200 } }
+
+for _, case in ipairs(SCREENS) do
+	local screenWidth, screenHeight = unpack(case)
+	local low = math.floor(2 * screenHeight / 1440)
+
+	for point in pairs(FRACTIONS) do
+		for offset = -344, 344, 43 do
+			local position = { point, "CENTER", 37, offset }
+			local left, bottom, width, height = Placement:Rect(position, 248, 368, screenWidth, screenHeight)
+			local name = ("column by %s at %d, %d"):format(point, offset, screenHeight)
+			local edge
+
+			for index = 1, 5 do
+				local memberLeft, memberBottom, memberWidth, memberHeight =
+					Placement:MemberRect(position, 248, 72, 2, 5, index, screenWidth, screenHeight)
+				local gap = edge and memberBottom - edge
+
+				Check(("%s, member %d: left"):format(name, index), memberLeft, left)
+				Check(("%s, member %d: width"):format(name, index), memberWidth, width)
+
+				if gap then
+					Check(("%s, member %d: gap"):format(name, index), gap == low or gap == low + 1, true)
+				else
+					Check(name .. ": first bottom", memberBottom, bottom)
+				end
+
+				edge = memberBottom + memberHeight
+			end
+
+			Check(name .. ": last top", edge, bottom + height)
+		end
+	end
+end
+
 print(("check_place: %d checks passed"):format(checks))

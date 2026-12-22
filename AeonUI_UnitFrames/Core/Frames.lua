@@ -6,6 +6,7 @@ local oUF = UF.oUF
 ---A feature whose frames oUF spawns.
 ---@class UFFeature : AUIFeature
 ---@field frame UFUnitFrame? created the first time the feature is on out of combat lockdown
+---@field frames UFUnitFrame[]? the frames of a feature with several, which has no `frame`; each is added as it is built
 ---@field castBar UFCastBar? created the first time it is on; nil for a feature without one
 ---@field held boolean? the fade rule's last answer; nil while the feature is off and for one without a rule
 ---@field testing boolean? the frame is in test mode
@@ -29,13 +30,34 @@ UF.Frames = Frames
 
 -- The events oUF's core registers on a frame and never takes off, and whether each fires without a unit.
 local CORE_EVENTS = {
+	INSTANCE_ENCOUNTER_ENGAGE_UNIT = true,
 	PLAYER_ENTERING_WORLD = true,
 	PLAYER_FOCUS_CHANGED = true,
 	PLAYER_TARGET_CHANGED = true,
 	UNIT_ENTERED_VEHICLE = false,
 	UNIT_EXITED_VEHICLE = false,
 	UNIT_PET = false,
+	UNIT_TARGETABLE_CHANGED = false,
 }
+
+---Registers the unit events a feature has on its frame beside oUF's, or takes them off.
+---@param frame UFUnitFrame
+---@param on boolean
+local function SetOwnEvents(frame, on)
+	local events = frame.events
+
+	if not events then
+		return
+	end
+
+	for event, handler in pairs(events) do
+		if on then
+			frame:RegisterEvent(event, handler)
+		else
+			frame:UnregisterEvent(event, handler)
+		end
+	end
+end
 
 ---Shows the unit's tooltip and turns the frame's border white, whatever its style.
 ---@param frame UFUnitFrame
@@ -78,6 +100,7 @@ function Frames:Spawn(feature, unit, name)
 
 	local frame = oUF:Spawn(unit, name)
 
+	SetOwnEvents(frame, true)
 	-- oUF updates a frame when it shows. This one was created shown.
 	frame:UpdateAllElements("Spawn")
 end
@@ -114,6 +137,8 @@ function Frames:SetOn(frame, on)
 			frame:RegisterEvent(event, handler, CORE_EVENTS[event])
 		end
 
+		SetOwnEvents(frame, true)
+
 		for _, name in ipairs(self.elements) do
 			self:SetElement(frame, name, true)
 		end
@@ -139,6 +164,8 @@ function Frames:SetOn(frame, on)
 		end
 	end
 
+	SetOwnEvents(frame, false)
+
 	for _, name in ipairs(self.elements) do
 		self:SetElement(frame, name, false)
 	end
@@ -156,6 +183,32 @@ function Frames:Toggle(feature, unit, name, on)
 		self:SetOn(feature.frame, on)
 	elseif on then
 		self:Spawn(feature, unit, name)
+		-- Requests that waited for combat to end run in no set order, so `PlaceNow` may have found no frame.
+		feature:PlaceNow()
+	end
+end
+
+---Brings the frames of a feature with several to on or off. Their units are `unit` with a number from 1 behind it, and
+---their names `name` with the same number. The first time they are on, they are spawned.
+---@param feature UFFeature
+---@param unit string
+---@param name string
+---@param count integer how many frames the feature has
+---@param on boolean
+function Frames:ToggleMembers(feature, unit, name, count, on)
+	local frames, spawned = feature.frames, false
+	---@cast frames -nil
+
+	for index = 1, count do
+		if frames[index] then
+			self:SetOn(frames[index], on)
+		elseif on then
+			self:Spawn(feature, unit .. index, name .. index)
+			spawned = true
+		end
+	end
+
+	if spawned then
 		-- Requests that waited for combat to end run in no set order, so `PlaceNow` may have found no frame.
 		feature:PlaceNow()
 	end

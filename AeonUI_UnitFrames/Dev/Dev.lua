@@ -220,6 +220,10 @@ Dev.commands.frames = function(rest)
 			end
 		end
 
+		for _, frame in ipairs(UF.Boss.frames) do
+			Collect(frame)
+		end
+
 		local ok, reason = Dev:Set(AUI.Store.trees, rest)
 
 		if not ok then
@@ -231,6 +235,19 @@ Dev.commands.frames = function(rest)
 
 	for _, feature in ipairs(FEATURES) do
 		PrintFrame(feature)
+	end
+
+	AUI:Print("%s", Dev:FeatureLine(UF.Boss))
+
+	for index, frame in ipairs(UF.Boss.frames) do
+		AUI:Print(
+			"boss %d: shown %s, unit watch %s, unit %s, events %s",
+			index,
+			tostring(frame:IsShown()),
+			tostring(frame:IsEnabled()),
+			frame.__unit,
+			FrameEvents(frame)
+		)
 	end
 
 	AUI:Print(

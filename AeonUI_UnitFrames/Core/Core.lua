@@ -12,6 +12,7 @@
 ---@field TargetTarget UFTargetTarget
 ---@field Focus UFFocus
 ---@field Pet UFPet
+---@field Boss UFBoss
 ---@field Buffs UFAuraBar
 ---@field Debuffs UFAuraBar
 ---@field WriteName fun(self: UF, text: FontString|UFTwoInkText, unit: string)
@@ -25,6 +26,7 @@ local AUI, UF = AeonUI, select(2, ...)
 ---@field Health UFHealthBar!
 ---@field Power UFPowerBar? the Target Frame's
 ---@field Castbar UFCastBar? the cast bar, while its setting is on
+---@field events table<string, function>? the unit events its feature has on it beside oUF's, registered while it is on
 ---@field PreUpdate fun(self: UFUnitFrame, event: string)? oUF calls it before an update of every element
 ---@field PostUpdate fun(self: UFUnitFrame, event: string)? oUF calls it after an update of every element
 ---@field Enable fun(self: UFUnitFrame) registers the unit watch, which shows the frame while its unit exists

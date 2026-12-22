@@ -46,6 +46,7 @@ local ROWS = {
 	{ "Target Cast Bar", 1096, 869, 369, 26, "BOTTOM", "BOTTOM", 0, 545 },
 	{ "Focus Frame", 1481, 879, 280, 26, "BOTTOMLEFT", "BOTTOM", 201, 535 },
 	{ "Focus Cast Bar", 1096, 841, 369, 26, "BOTTOM", "BOTTOM", 0, 573 },
+	{ "Boss Frames", 1777, 640, 248, 368, "BOTTOMLEFT", "BOTTOM", 497, 432 },
 	{ "Party Frames", 918, 1043, 725, 70, "TOP", "TOP", 0, -1043 },
 	{ "Minimap", 2259, 16, 285, 285, "TOPRIGHT", "TOPRIGHT", -16, -16 },
 }

@@ -46,11 +46,17 @@ local DRAG_START = 3
 
 ---What a feature registers for each frame that edit mode can move.
 ---@class AUIMoverSpec
----@field GetFrame fun(): Frame? the frame `Placement:Apply` places; nil while there is none to move
+---@field GetFrame fun(): Frame? the frame `Placement:Apply` places, or the first of a column's; nil while there is none
+---to move
 ---@field label string
 ---@field position AUISetting
 ---@field width AUISetting|number a number for a frame of fixed size
 ---@field height AUISetting|number
+---@field count integer? for a column of frames of one size, one above the other: how many it has. `width` and `height`
+---are then one frame's, and the mover covers the column
+---@field gap number? what lies between two of a column's frames, in layout pixels
+---@field Place fun(position: table)? places a column's frames at a position that is not stored, as the mover is dragged;
+---a spec with `count` names it
 ---@field page string? the id of the settings page the popup's Settings button opens; the page last shown when nil
 ---@field tab string? the id of that page's tab
 
@@ -96,16 +102,6 @@ AUI.MoverMixin = MoverMixin
 ---@field guideY number?
 local drag = { position = {}, xs = {}, ys = {} }
 
----@param length AUISetting|number
----@return number
-local function Length(length)
-	if type(length) == "number" then
-		return length
-	end
-
-	return Store:Get(length)
-end
-
 ---Returns the rectangle of a position and a size, in layout pixels from the screen's bottom left corner.
 ---@param position table
 ---@param width number
@@ -131,7 +127,7 @@ end
 ---@return number screenWidth
 local function GetRect(spec)
 	local position = Store:Get(spec.position)
-	local width, height = Length(spec.width), Length(spec.height)
+	local width, height = AUI.EditMode:Size(spec)
 	local left, bottom, screenWidth = ToRect(position, width, height)
 
 	return position, left, bottom, width, height, screenWidth
@@ -242,7 +238,14 @@ local function Follow(mover)
 	position[3], position[4] =
 		Geometry:Offsets(position[1], position[2], left, bottom, width, height, drag.screenWidth)
 	mover:PlaceAt(position, width, height)
-	Placement:Apply(mover.frame, position, width, height)
+
+	local place = mover.spec.Place
+
+	if place then
+		place(position)
+	else
+		Placement:Apply(mover.frame, position, width, height)
+	end
 end
 
 ---@param mover AUIMover
@@ -383,7 +386,7 @@ function MoverMixin:Place()
 		Popup:Refresh()
 	end
 
-	self:PlaceAt(Store:Get(spec.position), Length(spec.width), Length(spec.height))
+	self:PlaceAt(Store:Get(spec.position), AUI.EditMode:Size(spec))
 end
 
 ---Places the mover by the arithmetic that places the frame, and writes the position on it. The popup and the anchor mark
@@ -488,7 +491,7 @@ end
 ---Moves the mover and its frame to a position, as near to it as the screen's edges allow.
 ---@param position table
 function MoverMixin:SetPosition(position)
-	local width, height = Length(self.spec.width), Length(self.spec.height)
+	local width, height = AUI.EditMode:Size(self.spec)
 	local left, bottom, screenWidth = ToRect(position, width, height)
 
 	MoveTo(self, position[1], position[2], left, bottom, width, height, screenWidth)

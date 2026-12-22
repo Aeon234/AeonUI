@@ -4,6 +4,7 @@
 	<Script file="TargetTarget.lua" />
 	<Script file="Focus.lua" />
 	<Script file="Pet.lua" />
+	<Script file="Boss.lua" />
 	<Script file="Buffs.lua" />
 	<Script file="Debuffs.lua" />
 </Ui>

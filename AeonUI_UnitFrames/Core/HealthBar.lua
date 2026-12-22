@@ -79,10 +79,11 @@ local function UpdateColor(frame, event)
 end
 
 ---Writes the unit's health and how many percent of its maximum that is, and sets the low-health edge's alpha. All are
----secret and go to the client unread. oUF calls it with every update of the element.
+---secret and go to the client unread. oUF calls it with every update of the element, as the `PostUpdate` of a bar with
+---this text.
 ---@param bar UFHealthBar
 ---@param unit string
-local function UpdateHealth(bar, unit)
+function HealthBar.WriteHealth(bar, unit)
 	bar.text:SetFormattedText(
 		"%s | %.0f%%",
 		AbbreviateNumbers(UnitHealth(unit)),
@@ -151,7 +152,7 @@ function HealthBar:Create(frame, point, x, lowHealth)
 	if point then
 		---@cast x -nil
 		bar.text = TwoInk:Create(bar, TEXT_SIZE, point, x)
-		bar.PostUpdate = UpdateHealth
+		bar.PostUpdate = HealthBar.WriteHealth
 	end
 
 	if lowHealth then
