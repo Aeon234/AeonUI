@@ -27,6 +27,13 @@ local SUFFIXES = { elite = "+", rare = "R", rareelite = "R+", worldboss = "B" }
 -- The cast bar's fill, #D9A11B.
 local CAST_COLOR = { 217 / 255, 161 / 255, 27 / 255 }
 
+-- Target Auras: the holder's size, an icon's size and how many icons there are, in layout pixels. The first icon is the
+-- slot of a buff the player can steal, and the others are the player's own debuffs.
+local AURAS_WIDTH = 146
+local AURAS_HEIGHT = 35
+local AURA_SIZE = 35
+local AURA_COUNT = 4
+
 -- Test mode's content: health and power, each out of 100, and the level.
 local TEST_HEALTH = 65
 local TEST_POWER = 40
@@ -73,12 +80,24 @@ local settings = {
 		apply = "Place",
 	},
 	castbar = CastBar:Settings(545, 26),
+	auras = {
+		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true, apply = "ToggleAuras" },
+		position = {
+			kind = "position",
+			default = { "BOTTOMRIGHT", "BOTTOM", 481, 432 },
+			label = L["Position"],
+			layout = true,
+			apply = "PlaceAuras",
+		},
+	},
 }
 
 ---The Target Frame. The client's unit watch shows it while there is a target, always at full alpha.
 ---@class UFTarget : UFCastBarFeature
 ---@field level FontString! the hanging row's level tag, set together with `name`
 ---@field name FontString? the hanging row's name; nothing reads or anchors to it, since its text may be secret
+---@field auraHolder Frame? `AeonUITargetAuras`, a child of the frame, created the first time Target Auras are on
+---@field auras UFAuraSet? created with the holder
 local Target = AUI.Features:New("target", settings) --[[@as UFTarget]]
 UF.Target = Target
 CastBar:Attach(Target, "AeonUITargetCastBar", CAST_COLOR)
@@ -97,6 +116,12 @@ AUI.Pages:Add({
 			rows = { settings.enabled, settings.position, settings.width, settings.height },
 		},
 		CastBar:Tab(settings.castbar),
+		{
+			id = "auras",
+			label = AURAS,
+			gate = settings.auras.enabled,
+			rows = { settings.auras.enabled, settings.auras.position },
+		},
 	},
 })
 
@@ -241,6 +266,17 @@ function Target:Enable()
 
 	Frames:Mover(self, settings, HUD_EDIT_MODE_TARGET_FRAME_LABEL)
 	CastBar:Mover(self, settings.castbar, L["Target Cast Bar"])
+	owner:Mover({
+		GetFrame = function()
+			return self.db.auras.enabled and self.auraHolder or nil
+		end,
+		label = L["Target Auras"],
+		position = settings.auras.position,
+		width = AURAS_WIDTH,
+		height = AURAS_HEIGHT,
+		page = "target",
+		tab = "auras",
+	})
 	owner:Test(self.SetTest)
 	owner:OnUnit("UNIT_NAME_UPDATE", self.UpdateRow, "target")
 	owner:OnUnit("UNIT_LEVEL", self.UpdateRow, "target")
@@ -263,6 +299,8 @@ function Target:Apply()
 	self:Place()
 	self:ToggleCastBar()
 	self:PlaceCastBar()
+	self:ToggleAuras()
+	self:PlaceAuras()
 end
 
 ---Places the frame now, or when combat ends.
@@ -286,6 +324,11 @@ function Target:Build(frame)
 	-- Also after a loading screen and when the frame shows.
 	frame.PostUpdate = function()
 		self:UpdateRow()
+
+		-- The target may be another unit.
+		if self.auras then
+			self.auras:Refresh()
+		end
 	end
 end
 
@@ -328,8 +371,44 @@ end
 ---@param on boolean
 function Target:SetOn(on)
 	Frames:Toggle(self, "target", "AeonUITarget", on)
-	-- The setting may have changed while the frame was off or still to be made.
+	-- The settings may have changed while the frame was off or still to be made.
 	self:ToggleCastBarNow()
+	self:ToggleAuras()
+end
+
+---Brings Target Auras in line with their `enabled` setting, at once: their holder is a plain child of the frame, so it
+---shows and hides with it and is not protected. The first time they are on, the holder and its icons are created. A
+---frame that is still to be made or turned on gets them then, and one whose build raised an error gets none.
+function Target:ToggleAuras()
+	local frame, holder, on = self.frame, self.auraHolder, self.db.auras.enabled
+
+	if not frame or not frame.Health or Frames.parked[frame] then
+		return
+	end
+
+	if on and not holder then
+		holder = CreateFrame("Frame", "AeonUITargetAuras", frame)
+		self.auraHolder = holder
+		self.auras = UF.Auras:Create(
+			holder,
+			"target",
+			{ size = AURA_SIZE, perRow = AURA_COUNT, anchor = "BOTTOMLEFT", dispel = true }
+		)
+		self.auras:AddSlot("stealable", "HELPFUL", { isStealable = true })
+		self.auras:AddGroup("debuffs", "HARMFUL|PLAYER", AURA_COUNT - 1)
+		self:PlaceAuras()
+	end
+
+	if holder then
+		holder:SetShown(on)
+	end
+end
+
+---Places Target Auras at once, also in combat, when they have been made.
+function Target:PlaceAuras()
+	if self.auraHolder then
+		AUI.Placement:Apply(self.auraHolder, self.db.auras.position, AURAS_WIDTH, AURAS_HEIGHT)
+	end
 end
 
 function Target:PlaceNow()
@@ -345,6 +424,10 @@ end
 ---@param on boolean
 function Target:SetTest(on)
 	Test:Set(self, on)
+
+	if self.auras then
+		self.auras:SetTest(on, AURA_COUNT)
+	end
 end
 
 ---Writes test mode's content: part health with its text, part power, a level and a name, and half a cast while the cast

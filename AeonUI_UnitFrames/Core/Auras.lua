@@ -54,6 +54,8 @@ timeFormatter:SetDesiredUnitCount(1)
 ---@field SetFlowLayoutGrowthDirection fun(self: UFAuraContainer, horizontal: number, vertical: number)
 ---@field SetFlowLayoutMaximumLineSize fun(self: UFAuraContainer, size: number)
 ---@field AddAuraGroup fun(self: UFAuraContainer, key: string, filter: string, options: table)
+---@field AddAuraSlot fun(self: UFAuraContainer, key: string, filter: string, options: table): UFAuraButton
+---@field UpdateAllAuras fun(self: UFAuraContainer)
 ---@field GetAuraGroupFrame fun(self: UFAuraContainer, key: string, index: integer): UFAuraButton?
 ---@field GetAuraGroupFrameCount fun(self: UFAuraContainer, key: string): integer
 ---@field AddItemEnchantment fun(self: UFAuraContainer, slot: integer, options: table): UFAuraButton
@@ -91,6 +93,7 @@ timeFormatter:SetDesiredUnitCount(1)
 ---@field edge number? the dispel border's thickness, in units; nil for a set whose icons have none
 ---@field layout table an icon's size and what lies between two, as the client's layout options
 ---@field initialize fun(button: UFAuraButton) styles a button the client has made
+---@field slot boolean? whether the first icon is a slot, which shows a helpful aura
 ---@field samples Frame[]? test mode's icons, created the first time it shows them
 local SetMethods = {}
 local SetMeta = { __index = SetMethods }
@@ -236,6 +239,37 @@ function SetMethods:AddGroup(key, filter, maximum)
 	})
 end
 
+---Has the client show the first of the unit's auras that pass a filter in an icon of its own. That icon keeps the set's
+---corner, with such an aura or without, and the groups' icons begin one place further along the row, which holds one
+---icon fewer. For a set of one row. A set has one slot at most, for a helpful aura, added before test mode first shows
+---the set.
+---@param key string the slot's name in its container
+---@param filter string an aura filter, as `HELPFUL`
+---@param candidates table the client's candidate filters, as `{ isStealable = true }`
+function SetMethods:AddSlot(key, filter, candidates)
+	local holder, container, anchor = self.holder, self.container, self.anchor
+	local step = self.size + self.spacing
+
+	self.slot = true
+	container:ClearAllPoints()
+	container:SetPoint(anchor, holder, anchor, anchor:find("RIGHT") and -step or step, 0)
+	container:SetFlowLayoutMaximumLineSize((self.perRow - 1) * step)
+	container:AddAuraSlot(key, filter, {
+		candidateFilters = candidates,
+		initializeFrame = function(button)
+			self.initialize(button)
+			-- The client places no slot, and denies addon code its frame once auras are secret.
+			button:SetPoint(anchor, holder, anchor, 0, 0)
+		end,
+	})
+end
+
+---Has the client read the unit's auras again. A set on a token whose unit changes, as `target`, needs it at each change:
+---the container hears of auras that change on a unit, not of another unit behind the token.
+function SetMethods:Refresh()
+	self.container:UpdateAllAuras()
+end
+
 ---Has the client show the player's temporary weapon enchantments as icons of the same grid, before those of the groups:
 ---main hand, off hand, ranged. They are the player's whatever the set's unit.
 function SetMethods:AddEnchantments()
@@ -248,7 +282,7 @@ function SetMethods:AddEnchantments()
 end
 
 ---Creates test mode's icons in the set's grid, hidden: each with the time, a count and, where the set has a dispel
----border, that border in the next of the client's colors.
+---border, that border in the next of the client's colors. A slot's icon stands for a helpful aura and has none.
 ---@param set UFAuraSet
 ---@param count integer
 ---@return Frame[]
@@ -270,9 +304,11 @@ local function CreateSamples(set, count)
 
 		if edges then
 			local r, g, b = AuraUtil.GetAuraBorderColor(SAMPLE_TYPES[place % #SAMPLE_TYPES + 1]):GetRGB()
+			local helpful = set.slot and index == 1
 
 			for side = 1, 4 do
 				edges[side]:SetVertexColor(r, g, b)
+				edges[side]:SetShown(not helpful)
 			end
 		end
 

@@ -39,6 +39,7 @@ local ROWS = {
 	{ "Target Frame", 1481, 935, 280, 36, "BOTTOMLEFT", "BOTTOM", 201, 469 },
 	{ "Target of Target", 1481, 973, 132, 35, "BOTTOMLEFT", "BOTTOM", 201, 432 },
 	{ "Pet Frame", 948, 973, 132, 35, "BOTTOMRIGHT", "BOTTOM", -200, 432 },
+	{ "Target Auras", 1615, 973, 146, 35, "BOTTOMRIGHT", "BOTTOM", 481, 432 },
 	{ "Debuff Bar", 800, 841, 280, 92, "BOTTOMRIGHT", "BOTTOM", -200, 507 },
 	{ "Buff Bar", 1789, 16, 454, 112, "TOPRIGHT", "TOPRIGHT", -317, -16 },
 	{ "Player Cast Bar", 1096, 1010, 369, 17, "BOTTOM", "BOTTOM", 0, 413 },
