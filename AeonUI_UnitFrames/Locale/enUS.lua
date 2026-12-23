@@ -16,7 +16,10 @@ L["Global Settings"] = "Global Settings"
 L["Font"] = "Font"
 L["Bar Texture"] = "Bar Texture"
 L["Thick Outline"] = "Thick Outline"
+L["Slug"] = "Slug"
+L["Slug Outline"] = "Slug Outline"
+L["Slug Thick Outline"] = "Slug Thick Outline"
 
 -- The Outline row's tooltip (Look)
-L["None leaves each text as it is designed. Another choice puts that outline on every text."] =
-	"None leaves each text as it is designed. Another choice puts that outline on every text."
+L["None and Slug keep each text's designed outline; the others outline every text. Slug is sharper."] =
+	"None and Slug keep each text's designed outline; the others outline every text. Slug is sharper."

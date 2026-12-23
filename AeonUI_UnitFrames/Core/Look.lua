@@ -4,8 +4,10 @@ local AUI, UF = AeonUI, select(2, ...)
 local L = AUI.L
 local LSM = LibStub("LibSharedMedia-3.0")
 
--- The font flags of each outline choice. `NONE` leaves every text the outline the design gives it.
-local FLAGS = { OUTLINE = "OUTLINE", THICK = "OUTLINE, THICK" }
+-- The font flags of each outline choice that has an outline, and the choices with slug rendering. `NONE` and `SLUG`
+-- leave every text the outline the design gives it.
+local FLAGS = { OUTLINE = "OUTLINE", THICK = "OUTLINE, THICK", SLUG_OUTLINE = "OUTLINE", SLUG_THICK = "OUTLINE, THICK" }
+local SLUG = { SLUG = true, SLUG_OUTLINE = true, SLUG_THICK = true }
 
 ---The `unitframes` settings group, which no feature owns: the font, the outline and the bar texture every unit frame
 ---shares.
@@ -24,7 +26,7 @@ local function Follow(setting)
 	if setting ~= settings.texture then
 		local font = db.font ~= settings.font.default and LSM:Fetch(LSM.MediaType.FONT, db.font, true) or nil
 
-		AUI.Fonts:Set(font, FLAGS[db.outline])
+		AUI.Fonts:Set(font, FLAGS[db.outline], SLUG[db.outline])
 	end
 
 	if not setting or setting == settings.texture then
@@ -47,10 +49,17 @@ Look.settings = AUI.Store:Declare("unitframes", {
 	outline = {
 		kind = "choice",
 		default = "NONE",
-		values = { "NONE", "OUTLINE", "THICK" },
-		names = { NONE = NONE, OUTLINE = L["Outline"], THICK = L["Thick Outline"] },
+		values = { "NONE", "OUTLINE", "THICK", "SLUG", "SLUG_OUTLINE", "SLUG_THICK" },
+		names = {
+			NONE = NONE,
+			OUTLINE = L["Outline"],
+			THICK = L["Thick Outline"],
+			SLUG = L["Slug"],
+			SLUG_OUTLINE = L["Slug Outline"],
+			SLUG_THICK = L["Slug Thick Outline"],
+		},
 		label = L["Outline"],
-		tip = L["None leaves each text as it is designed. Another choice puts that outline on every text."],
+		tip = L["None and Slug keep each text's designed outline; the others outline every text. Slug is sharper."],
 	},
 	texture = {
 		kind = "string",
