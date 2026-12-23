@@ -7,7 +7,7 @@ local Frames = UF.Frames
 local HealthBar = UF.HealthBar
 local Pixel = AUI.Pixel
 local Test = UF.Test
-local TwoInk = UF.TwoInk
+local BarText = UF.BarText
 
 -- A named cast bar's font sizes, how far its texts stay from the bar's ends and from each other, and the width kept free
 -- for the time, in units. The time cannot be measured: 40 units hold `55.5`, the widest it is below a minute.
@@ -19,8 +19,7 @@ local TIME_WIDTH = 40
 -- What a named cast bar's name reads: the source, a middle dot and the spell.
 local NAME_FORMAT = "%s \194\183 %s"
 
--- The stripes over the fill of a cast that cannot be interrupted, and how opaque their black is. On the Target's fill the
--- dark ink keeps a contrast of 4.7 to 1 on them.
+-- The stripes over the fill of a cast that cannot be interrupted, and how opaque their black is.
 local HATCH = [[Interface\AddOns\AeonUI_UnitFrames\Media\Textures\Hatch]]
 local HATCH_ALPHA = 0.25
 
@@ -52,9 +51,9 @@ local TEST_TIME = "1.5"
 ---@class UFNamedCastBar : UFCastBar
 ---@field prefix string? what the name starts with: the bar's source; the name is the spell alone without one
 ---@field instant boolean? whether every cast appears at once
----@field name UFTwoInkText
----@field time UFTwoInkText written by the client, through the bindings
----@field bindings table[] the client's duration text bindings, one per copy of the time
+---@field name FontString
+---@field time FontString written by the client, through the binding
+---@field binding table the client's duration text binding of the time
 ---@field hatch Texture
 ---@field castID number? the cast on screen; nil while there is none and when the client gives none
 ---@field notInterruptible boolean whether that cast could not be interrupted as it appeared; may be secret
@@ -101,7 +100,7 @@ function CastBar:Create(feature, frame, root, color)
 	bar.UpdatePips = UpdatePips
 
 	if feature.BuildCastBar then
-		feature:BuildCastBar(bar, color)
+		feature:BuildCastBar(bar)
 	end
 
 	-- The bar and the unit frame may both hide, in either order, and the frame also without a cast.
@@ -307,22 +306,19 @@ local function ReadCast(unit)
 	return channelID, (UnitChannelDuration(unit))
 end
 
----Has the client write what is left of a duration into both copies of the time, or ends that and empties them.
+---Has the client write what is left of a duration into the time, or ends that and empties it.
 ---@param bar UFNamedCastBar
 ---@param duration LuaDurationObject?
 local function SetCastTime(bar, duration)
-	for _, binding in ipairs(bar.bindings) do
-		if duration then
-			binding:SetDuration(duration)
-			binding:SetEnabled(true)
-			-- Not left to the client's next tick, which would draw the last cast's time until then.
-			binding:UpdateFontString()
-		else
-			binding:SetEnabled(false)
-		end
-	end
+	local binding = bar.binding
 
-	if not duration then
+	if duration then
+		binding:SetDuration(duration)
+		binding:SetEnabled(true)
+		-- Not left to the client's next tick, which would draw the last cast's time until then.
+		binding:UpdateFontString()
+	else
+		binding:SetEnabled(false)
 		bar.time:SetText("")
 	end
 end
@@ -394,19 +390,20 @@ local function ChangeInterruptible(bar, _, _, notInterruptible)
 	end
 end
 
----Makes a cast bar a named one: adds its texts and hatch. They share two clip frames: the hatch covers the whole bar and
----is cut at the end of the fill, so its stripes stand still while the bar fills. A feature calls it from `BuildCastBar`.
+---Makes a cast bar a named one: adds its texts and hatch. The hatch covers the whole bar and its frame cuts it at the end
+---of the fill, so its stripes stand still while the bar fills. A feature calls it from `BuildCastBar`.
 ---@param bar UFCastBar
 ---@param prefix string? what the name starts with; the name is the spell alone without one
----@param color number[] the bar's fill
 ---@param size number? the name's font size, in units; 22 without one
 ---@param instant boolean? whether every cast appears at once, also one that cannot be interrupted
-function CastBar:BuildNamed(bar, prefix, color, size, instant)
+function CastBar:BuildNamed(bar, prefix, size, instant)
 	---@cast bar UFNamedCastBar
 	local root = bar.root
-	local clips = TwoInk:CreateClips(bar)
-	local hatch = Pixel:Texture(clips.fill, "BACKGROUND")
+	local fill = CreateFrame("Frame", nil, bar)
+	local hatch = Pixel:Texture(fill, "BACKGROUND")
 
+	fill:SetAllPoints(bar:GetStatusBarTexture())
+	fill:SetClipsChildren(true)
 	hatch:SetAllPoints(bar)
 	hatch:SetHorizTile(true)
 	hatch:SetVertTile(true)
@@ -414,24 +411,19 @@ function CastBar:BuildNamed(bar, prefix, color, size, instant)
 	hatch:SetVertexColor(0, 0, 0)
 	bar.border:Mask(hatch, true)
 
-	local name = TwoInk:Create(bar, size or NAME_SIZE, "LEFT", SPACING, clips)
-	local time = TwoInk:Create(bar, TIME_SIZE, "RIGHT", -SPACING, clips)
+	local name = BarText:Create(bar, size or NAME_SIZE, "LEFT", SPACING)
+	local time = BarText:Create(bar, TIME_SIZE, "RIGHT", -SPACING)
+	local binding = C_DurationUtil.CreateDurationTextBinding()
 
-	name:EndAt(bar, -(SPACING + TIME_WIDTH + SPACING), "LEFT")
-	name:SetFillColor(color[1], color[2], color[3])
-	time:SetFillColor(color[1], color[2], color[3])
+	-- The texts over the hatch.
+	BarText:Holder(bar):SetFrameLevel(fill:GetFrameLevel() + 1)
+	BarText:EndAt(name, bar, -(SPACING + TIME_WIDTH + SPACING), "LEFT")
+	binding:SetFormatter(timeFormatter)
+	binding:SetFontString(time)
+	binding:SetEnabled(false)
 
-	bar.prefix, bar.hatch, bar.name, bar.time, bar.bindings = prefix, hatch, name, time, {}
+	bar.prefix, bar.hatch, bar.name, bar.time, bar.binding = prefix, hatch, name, time, binding
 	bar.notInterruptible, bar.instant = false, instant
-
-	for index, copy in ipairs({ time.onFill, time.onEmpty }) do
-		local binding = C_DurationUtil.CreateDurationTextBinding()
-
-		binding:SetFormatter(timeFormatter)
-		binding:SetFontString(copy)
-		binding:SetEnabled(false)
-		bar.bindings[index] = binding
-	end
 
 	if not instant then
 		-- A cast that can be interrupted has full alpha whatever the value.

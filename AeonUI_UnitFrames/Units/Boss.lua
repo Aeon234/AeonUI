@@ -7,7 +7,7 @@ local Frames = UF.Frames
 local HealthBar = UF.HealthBar
 local Pixel = AUI.Pixel
 local Test = UF.Test
-local TwoInk = UF.TwoInk
+local BarText = UF.BarText
 
 -- How many boss frames there are, and what lies between two of them, in layout pixels.
 local COUNT = 5
@@ -107,7 +107,7 @@ AUI.Pages:Add({
 ---Writes the unit's name.
 ---@param frame UFBossFrame
 local function UpdateName(frame)
-	UF:WriteName(frame.Health.name --[[@as UFTwoInkText]], frame.__unit)
+	UF:WriteName(frame.Health.name --[[@as FontString]], frame.__unit)
 end
 
 ---Writes the power percent, which may be secret and goes to the client unread, and hides it for a unit whose maximum
@@ -250,15 +250,14 @@ function Boss:Build(frame)
 
 	local body = CreateFrame("Frame", nil, frame)
 	local health = HealthBar:Create(body --[[@as UFUnitFrame]])
-	local clips = TwoInk:CreateClips(health)
-	local name = TwoInk:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING, clips, ROW_OFFSET)
+	local name = BarText:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING, ROW_OFFSET)
 	local percent, target = health:CreateFontString(nil, "OVERLAY"), health:CreateFontString(nil, "OVERLAY")
 	local marker = health:CreateTexture(nil, "OVERLAY")
 	local outlined = AUI.Fonts:Get(TEXT_SIZE, "OUTLINE")
 
-	name:EndAt(health, -(TEXT_SPACING + TARGET_WIDTH + TEXT_SPACING), "LEFT", ROW_OFFSET)
+	BarText:EndAt(name, health, -(TEXT_SPACING + TARGET_WIDTH + TEXT_SPACING), "LEFT", ROW_OFFSET)
 	health.name = name
-	health.text = TwoInk:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING, clips, -ROW_OFFSET)
+	health.text = BarText:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING, -ROW_OFFSET)
 	health.PostUpdate = HealthBar.WriteHealth
 
 	percent:SetFontObject(outlined)
@@ -289,9 +288,8 @@ function Boss:Build(frame)
 end
 
 ---@param bar UFCastBar
----@param color number[]
-function Boss:BuildCastBar(bar, color)
-	CastBar:BuildNamed(bar, nil, color, TEXT_SIZE, true)
+function Boss:BuildCastBar(bar)
+	CastBar:BuildNamed(bar, nil, TEXT_SIZE, true)
 end
 
 ---Follows a raid marker set or cleared, on the frames that show. A frame that shows later is updated then, and in test
@@ -344,7 +342,7 @@ function Boss:FillTest()
 		Test:FillBar(health, TEST_HEALTH)
 		HealthBar:SetColor(health, r, g, b)
 		health.text:SetFormattedText("%d | %d%%", TEST_HEALTH, TEST_HEALTH)
-		health.name--[[@as UFTwoInkText]]:SetFormattedText("%s %d", BOSS, index)
+		health.name--[[@as FontString]]:SetFormattedText("%s %d", BOSS, index)
 		frame.percent:SetFormattedText("%d%%", TEST_POWER)
 		frame.percent:Show()
 		frame.target:SetFormattedText(TARGET_FORMAT, PLAYER)

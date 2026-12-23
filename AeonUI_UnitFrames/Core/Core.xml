@@ -4,7 +4,7 @@
 	<Script file="Eventless.lua" />
 	<Script file="Frames.lua" />
 	<Script file="FadeRule.lua" />
-	<Script file="TwoInk.lua" />
+	<Script file="BarText.lua" />
 	<Script file="HealthBar.lua" />
 	<Script file="Test.lua" />
 	<Script file="CastBar.lua" />

@@ -99,9 +99,9 @@ function TargetTarget:Build(frame)
 	self.frame = frame
 
 	local health = HealthBar:Create(frame)
-	local name = UF.TwoInk:Create(health, NAME_SIZE, "LEFT", NAME_SPACING)
+	local name = UF.BarText:Create(health, NAME_SIZE, "LEFT", NAME_SPACING)
 
-	name:EndAt(health, -NAME_SPACING, "CENTER")
+	UF.BarText:EndAt(name, health, -NAME_SPACING, "CENTER")
 	health.text = name
 
 	frame:HookScript("OnHide", function()

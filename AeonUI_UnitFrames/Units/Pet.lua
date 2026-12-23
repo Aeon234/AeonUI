@@ -50,7 +50,7 @@ local settings = {
 ---The Pet Frame. The client's unit watch shows it while there is a pet, and oUF points it at the player while the player
 ---drives a vehicle. It is whole in combat, and otherwise follows its health by the fade rule's health sink.
 ---@class UFPet : UFFeature
----@field name UFTwoInkText? the unit's name, in the bar's middle
+---@field name FontString? the unit's name, in the bar's middle
 local Pet = AUI.Features:New("pet", settings) --[[@as UFPet]]
 UF.Pet = Pet
 Frames:Attach(Pet)
@@ -90,9 +90,9 @@ function Pet:Build(frame)
 	self.frame = frame
 
 	local health = HealthBar:Create(frame)
-	local name = UF.TwoInk:Create(health, NAME_SIZE, "LEFT", NAME_SPACING)
+	local name = UF.BarText:Create(health, NAME_SIZE, "LEFT", NAME_SPACING)
 
-	name:EndAt(health, -NAME_SPACING, "CENTER")
+	UF.BarText:EndAt(name, health, -NAME_SPACING, "CENTER")
 	health.text = name
 	health.PreUpdate = FadeRule:HealthSink(self, frame)
 	self.name = name

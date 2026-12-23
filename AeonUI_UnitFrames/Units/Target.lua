@@ -337,9 +337,8 @@ function Target:Build(frame)
 end
 
 ---@param bar UFCastBar
----@param color number[]
-function Target:BuildCastBar(bar, color)
-	CastBar:BuildNamed(bar, TARGET, color)
+function Target:BuildCastBar(bar)
+	CastBar:BuildNamed(bar, TARGET)
 end
 
 ---Writes the hanging row. An event may come before the frame is made or with no target: the row is then written with

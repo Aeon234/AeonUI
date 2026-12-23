@@ -6,7 +6,7 @@ local CastBar = UF.CastBar
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
 local Test = UF.Test
-local TwoInk = UF.TwoInk
+local BarText = UF.BarText
 
 -- The texts' font size, how far they stay from the bar's ends and from each other, and the width kept free for the
 -- percent, in units. The percent cannot be measured: 44 units hold `100%`.
@@ -56,7 +56,7 @@ local settings = {
 
 ---The Focus Frame. The client's unit watch shows it while there is a focus, always at full alpha.
 ---@class UFFocus : UFCastBarFeature
----@field name UFTwoInkText? the unit's name, at the bar's left end
+---@field name FontString? the unit's name, at the bar's left end
 local Focus = AUI.Features:New("focus", settings) --[[@as UFFocus]]
 UF.Focus = Focus
 Frames:Attach(Focus)
@@ -84,7 +84,7 @@ AUI.Pages:Add({
 ---@param bar UFHealthBar
 ---@param unit string
 local function UpdateHealth(bar, unit)
-	bar.text:SetFormattedText("%.0f%%", UnitHealthPercent(unit, true, CurveConstants.ScaleTo100))
+	bar.text:SetFormattedText("%.0f%%", UnitHealthPercent(unit, true, CurveConstants.ScaleTo100) --[[@as number]])
 end
 
 function Focus:Enable()
@@ -115,12 +115,10 @@ function Focus:Build(frame)
 	self.frame = frame
 
 	local health = HealthBar:Create(frame)
-	local clips = TwoInk:CreateClips(health)
-	local name = TwoInk:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING, clips)
+	local name = BarText:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING)
 
-	name:EndAt(health, -(TEXT_SPACING + PERCENT_WIDTH + TEXT_SPACING), "LEFT")
-	health.name = name
-	health.text = TwoInk:Create(health, TEXT_SIZE, "RIGHT", -TEXT_SPACING, clips)
+	BarText:EndAt(name, health, -(TEXT_SPACING + PERCENT_WIDTH + TEXT_SPACING), "LEFT")
+	health.text = BarText:Create(health, TEXT_SIZE, "RIGHT", -TEXT_SPACING)
 	health.PostUpdate = UpdateHealth
 	self.name = name
 
@@ -134,9 +132,8 @@ function Focus:Build(frame)
 end
 
 ---@param bar UFCastBar
----@param color number[]
-function Focus:BuildCastBar(bar, color)
-	CastBar:BuildNamed(bar, FOCUS, color)
+function Focus:BuildCastBar(bar)
+	CastBar:BuildNamed(bar, FOCUS)
 end
 
 ---Writes the name. An event may come before the frame is made or with no focus: the name is then written with the

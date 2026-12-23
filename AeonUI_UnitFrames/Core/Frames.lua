@@ -14,8 +14,7 @@ local oUF = UF.oUF
 ---@field Place fun(self: UFFeature) places the frame now, or when combat ends
 ---@field PlaceNow fun(self: UFFeature) places the frame and lays out its parts, when there is one
 ---@field SetTest fun(self: UFFeature, on: boolean) shows the frame with sample content, or gives it back to the game
----@field BuildCastBar fun(self: UFFeature, bar: UFCastBar, color: number[])? adds the parts that only this feature's
----cast bar has; `color` is the bar's fill
+---@field BuildCastBar fun(self: UFFeature, bar: UFCastBar)? adds the parts that only this feature's cast bar has
 ---@field SetOn fun(self: UFFeature, on: boolean) brings the frame, and what goes with it, to on or off
 ---@field FillTest fun(self: UFFeature) writes the frame's sample content, for test mode
 

@@ -1,12 +1,12 @@
 local AUI, UF = AeonUI, select(2, ...)
 
-local TwoInk = UF.TwoInk
+local BarText = UF.BarText
 
 ---A frame's health bar, which oUF's Health element fills.
 ---@class UFHealthBar : StatusBar
 ---@field border AUIBorder the border around it, on the unit frame itself
----@field text UFTwoInkText the health text, or the one the frame has in its place
----@field name UFTwoInkText? a second text on the bar, which takes its ink with `text`
+---@field text FontString the health text, or the one the frame has in its place
+---@field name FontString? a second text on the bar
 ---@field edge Frame? holds the low-health edge; its alpha is secret and is never read back
 ---@field colorReaction boolean has oUF register `UNIT_FACTION`
 ---@field UpdateColor fun(frame: UFUnitFrame, event: string)
@@ -97,7 +97,7 @@ function HealthBar.WriteHealth(bar, unit)
 	bar.text:SetFormattedText(
 		"%s | %.0f%%",
 		AbbreviateNumbers(UnitHealth(unit)),
-		UnitHealthPercent(unit, true, CurveConstants.ScaleTo100)
+		UnitHealthPercent(unit, true, CurveConstants.ScaleTo100) --[[@as number]]
 	)
 
 	local edge = bar.edge
@@ -169,8 +169,7 @@ end
 
 ---Creates a frame's health bar with its backing, border and health text; an art border cuts the corners of the backing
 ---and the fill. The caller sets it as the frame's `Health` after everything that can fail, since oUF registers events
----for a widget it finds, also on a frame whose build raised an error. Without a point the bar has no health text, and
----the caller sets another as its `text` before that.
+---for a widget it finds, also on a frame whose build raised an error. Without a point the bar has no health text.
 ---@param frame UFUnitFrame
 ---@param point FramePoint? the point of the bar the text's own same point is held at
 ---@param x number? how far right of it the text is, in units
@@ -190,7 +189,7 @@ function HealthBar:Create(frame, point, x, lowHealth)
 
 	if point then
 		---@cast x -nil
-		bar.text = TwoInk:Create(bar, TEXT_SIZE, point, x)
+		bar.text = BarText:Create(bar, TEXT_SIZE, point, x)
 		bar.PostUpdate = HealthBar.WriteHealth
 	end
 
@@ -210,18 +209,13 @@ function HealthBar.ClearColor(frame)
 	HealthBar:SetColor(frame.Health, 1, 1, 1)
 end
 
----Colors a bar's fill and has its texts choose the ink over it. The color may be secret.
+---Colors a bar's fill. The color may be secret.
 ---@param bar UFHealthBar
 ---@param r number
 ---@param g number
 ---@param b number
 function HealthBar:SetColor(bar, r, g, b)
 	bar:SetStatusBarColor(r, g, b)
-	bar.text:SetFillColor(r, g, b)
-
-	if bar.name then
-		bar.name:SetFillColor(r, g, b)
-	end
 end
 
 ---Draws the bar's border, which follows the default, and keeps the bar clear of it. Needed after the frame was sized,
