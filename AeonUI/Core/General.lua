@@ -25,7 +25,7 @@ AUI.General = General
 local function Follow(setting)
 	local db = AUI.db.general
 
-	Border:SetDefault(db.border, db.color, db.shadow)
+	Border:SetDefault(db.border, db.color, db.artColor, db.shadow)
 
 	-- Another style has other insets, which each feature keeps its content clear of. When all settings were resolved the
 	-- store has the features follow.
@@ -40,11 +40,13 @@ General.settings = AUI.Store:Declare("general", {
 		kind = "color",
 		default = { 0, 0, 0 },
 		label = EMBLEM_BORDER_COLOR,
-		tip = L["Tints the 1 Pixel and 2 Pixels borders. Forever and Thin have their own color."],
-		-- An art style has its own color.
-		off = function()
-			return Border:IsArt(AUI.db.general.border)
-		end,
+		tip = L["Tints the 1 Pixel and 2 Pixels borders."],
+	},
+	artColor = {
+		kind = "color",
+		default = Border.artColor,
+		label = L["Forever and Thin Color"],
+		tip = L["Tints the Forever and Thin borders."],
 	},
 	shadow = { kind = "boolean", default = false, label = L["Shadow"] },
 }, Follow)
@@ -75,5 +77,5 @@ AUI.Pages:Add({
 	group = GENERAL,
 	label = GENERAL,
 	glyph = "questlog-icon-setting",
-	rows = { General.settings.border, General.settings.color, General.settings.shadow },
+	rows = { General.settings.border, General.settings.color, General.settings.artColor, General.settings.shadow },
 })

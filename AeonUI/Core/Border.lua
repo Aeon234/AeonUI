@@ -65,9 +65,6 @@ local ART = {
 -- How many of the owner's units a texel of an art style's image is drawn at.
 local TEXEL = 0.5
 
--- The color an art style is drawn in, whatever color is asked for.
-local ART_COLOR = { 132 / 255, 105 / 255, 82 / 255 }
-
 -- How wide a mask image's corners are, in texels. The client draws a mask's image by the owner's units, a unit a
 -- texel, whatever scale the mask is given, so each cut has an image of its own.
 local MASK_MARGIN = 10
@@ -98,13 +95,19 @@ local BorderMeta = { __index = BorderMethods }
 ---@class AUIBorderDefault
 ---@field style AUIBorderStyle
 ---@field color number[]? a line style's color; black when nil
+---@field artColor number[]? an art style's color; the factory's `artColor` when nil
 ---@field shadow boolean whether it has a shadow
 
 ---Creates borders, lays every one of them out again when the pixel grid moves and keeps the default.
 ---@class AUIBorderFactory
 ---@field list AUIBorder[] every border, in creation order
 ---@field default AUIBorderDefault
-local Border = { list = {}, default = { style = "LINE_1", shadow = false } }
+---@field artColor number[] the color an art style is drawn in while none is asked for
+local Border = {
+	list = {},
+	default = { style = "LINE_1", shadow = false },
+	artColor = { 132 / 255, 105 / 255, 82 / 255 },
+}
 AUI.Border = Border
 
 ---Creates the four lines on the owner, above its own textures. The top and bottom lines span its width and are
@@ -274,22 +277,16 @@ function Border:Refresh()
 	end
 end
 
----Returns whether a style is drawn from an image, in the image's own color.
----@param style AUIBorderStyle
----@return boolean
-function Border:IsArt(style)
-	return ART[style] ~= nil
-end
-
----Keeps the default style, color and shadow, and draws every border that follows the default again. A border's insets
+---Keeps the default style, colors and shadow, and draws every border that follows the default again. A border's insets
 ---may change with it, so whoever keeps content clear of such a border lays that content out again.
 ---@param style AUIBorderStyle
----@param color number[]? `{ r, g, b }` or `{ r, g, b, a }`, each from 0 to 1; black when nil
+---@param color number[]? a line style's: `{ r, g, b }` or `{ r, g, b, a }`, each from 0 to 1; black when nil
+---@param artColor number[]? an art style's, as `color`; the factory's `artColor` when nil
 ---@param shadow boolean
-function Border:SetDefault(style, color, shadow)
+function Border:SetDefault(style, color, artColor, shadow)
 	local default, list = self.default, self.list
 
-	default.style, default.color, default.shadow = style, color, shadow
+	default.style, default.color, default.artColor, default.shadow = style, color, artColor, shadow
 
 	for index = 1, #list do
 		local border = list[index]
@@ -300,13 +297,15 @@ function Border:SetDefault(style, color, shadow)
 	end
 end
 
----Draws a style: a line style in a color, an art style in its own. It ends what `Follow` began. An owner whose shorter
+---Draws a style: a line style in one color, an art style in another. It ends what `Follow` began. An owner whose shorter
 ---side is under an art style's least, as the owner is sized now, gets a line 1 layout pixel thick in its place; a caller
 ---that sizes the owner applies the style again. Only textures and masks change, no frame, so it is written to be called
 ---in combat lockdown, also for a protected owner.
 ---@param style AUIBorderStyle? a line 1 layout pixel thick when nil
----@param color number[]? `{ r, g, b }` or `{ r, g, b, a }`, each from 0 to 1; black when nil
-function BorderMethods:Apply(style, color)
+---@param color number[]? a line's, also one drawn in an art style's place: `{ r, g, b }` or `{ r, g, b, a }`, each from 0
+---to 1; black when nil
+---@param artColor number[]? an art style's, as `color`; the factory's `artColor` when nil
+function BorderMethods:Apply(style, color, artColor)
 	style = style or "LINE_1"
 	self.follows = nil
 
@@ -350,8 +349,10 @@ function BorderMethods:Apply(style, color)
 	SetCut(self, art)
 
 	if art then
-		self:SetColor(ART_COLOR[1], ART_COLOR[2], ART_COLOR[3], 1)
-	elseif color then
+		color = artColor or Border.artColor
+	end
+
+	if color then
 		self:SetColor(color[1], color[2], color[3], color[4] or 1)
 	else
 		self:SetColor(0, 0, 0, 1)
@@ -364,14 +365,14 @@ function BorderMethods:Apply(style, color)
 	self:Layout()
 end
 
----Draws the default's color and shadow, in the default's style or in a style of the owner's own, and again each time
+---Draws the default's colors and shadow, in the default's style or in a style of the owner's own, and again each time
 ---the default changes. As `Apply`, it draws a line on an owner too small for an art style, as the owner is sized now.
 ---@param style string? a style, or `DEFAULT` or nil for the default's
 function BorderMethods:Follow(style)
 	local default = Border.default
 
 	style = style or "DEFAULT"
-	self:Apply(style == "DEFAULT" and default.style or style --[[@as AUIBorderStyle]], default.color)
+	self:Apply(style == "DEFAULT" and default.style or style --[[@as AUIBorderStyle]], default.color, default.artColor)
 	self.follows = style
 	self:SetShadowShown(default.shadow)
 end

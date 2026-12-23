@@ -77,12 +77,13 @@ L["Height"] = "Height"
 -- A frame's position as one setting (settings pages)
 L["Position"] = "Position"
 
--- The General page's row that the client has no word for (General)
+-- The General page's rows that the client has no word for (General)
+L["Forever and Thin Color"] = "Forever and Thin Color"
 L["Shadow"] = "Shadow"
 
--- The tooltips of the Border Color row and of a frame's own Border row (General)
-L["Tints the 1 Pixel and 2 Pixels borders. Forever and Thin have their own color."] =
-	"Tints the 1 Pixel and 2 Pixels borders. Forever and Thin have their own color."
+-- The tooltips of the two color rows and of a frame's own Border row (General)
+L["Tints the 1 Pixel and 2 Pixels borders."] = "Tints the 1 Pixel and 2 Pixels borders."
+L["Tints the Forever and Thin borders."] = "Tints the Forever and Thin borders."
 L["Default follows the border chosen for every frame."] = "Default follows the border chosen for every frame."
 
 -- The border styles (General)

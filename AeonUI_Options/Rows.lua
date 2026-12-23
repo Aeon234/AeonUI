@@ -49,6 +49,8 @@ local TEXT_SCROLL_BAR = 18
 local SWATCH_WIDTH = 46
 local SWATCH_HEIGHT = 20
 local SWATCH_LINE = 1
+-- Half a step of a color's 255 levels: two colors nearer than that in every part are the same color.
+local COLOR_STEP = 1 / 510
 
 -- How wide a choice's dropdown and a name's box are, and how tall the box is, in units.
 local CHOICE_WIDTH = 200
@@ -469,8 +471,8 @@ BUILDERS.color = function(row)
 				local r, g, b = ColorPickerFrame:GetColorRGB()
 				local now = Store:Get(setting)
 
-				-- The picker also reports the color it opens with.
-				if r ~= now[1] or g ~= now[2] or b ~= now[3] then
+				-- The picker also reports the color it opens with, which may come back rounded.
+				if math.max(math.abs(r - now[1]), math.abs(g - now[2]), math.abs(b - now[3])) > COLOR_STEP then
 					Write(row, { r, g, b })
 				end
 			end,

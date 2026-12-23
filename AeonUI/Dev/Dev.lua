@@ -826,7 +826,7 @@ local function PrintBorder(border, frame)
 end
 
 ---`border 1`, `border 2`, `border forever`, `border thin` and `border none` apply a style to the test frame's border, in
----black or in a color typed after it (`border 2 1,0,0`), which an art style does not take, and move the fill inside
+---black or in a color typed after it (`border 2 1,0,0`), an art style in its own without one, and move the fill inside
 ---the insets the border reports.
 ---`border color 1,0,0` tints the border with no layout. Each, like `border` alone, then prints the border.
 ---@param rest string
@@ -845,7 +845,7 @@ Dev.commands.border = function(rest)
 	local style, color = BORDER_STYLES[word], ParseColor(text)
 
 	if style and (color or text == "") then
-		border:Apply(style, color)
+		border:Apply(style, color, color)
 		Feature:Inset()
 	elseif word == "color" and color then
 		border:SetColor(color[1], color[2], color[3], color[4] or 1)
