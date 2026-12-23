@@ -59,6 +59,12 @@ local NAME_HEIGHT = 20
 local LIST_HEIGHT = 400
 local FACE_SIZE = 12
 
+-- A choice's texture sample behind its name: how opaque it is, where it starts right of the entry's mark and what it
+-- keeps free of the entry's other edges, in units. The menu gives every entry the widest one's width.
+local SAMPLE_ALPHA = 0.6
+local SAMPLE_LEFT = 18
+local SAMPLE_INSET = 2
+
 ---What every row of a page shares, and the controls of the rows that are no settings: those of the Profiles page.
 ---@class AUIOptionsRows
 ---@field spacing number what lies between two rows, in units
@@ -323,12 +329,31 @@ local function Face(file)
 	return font
 end
 
+---Draws a choice's texture behind its name in a menu entry. The menu takes the texture back as it closes.
+---@param button table the menu's entry
+---@param asset string|number a file or an atlas
+---@param isAtlas boolean?
+local function ShowSample(button, asset, isAtlas)
+	local sample = button:AttachTexture()
+
+	if isAtlas then
+		sample:SetAtlas(asset)
+	else
+		sample:SetTexture(asset)
+	end
+
+	sample:SetDrawLayer("BACKGROUND")
+	sample:SetAlpha(SAMPLE_ALPHA)
+	sample:SetPoint("TOPLEFT", SAMPLE_LEFT, -SAMPLE_INSET)
+	sample:SetPoint("BOTTOMRIGHT", -SAMPLE_INSET, SAMPLE_INSET)
+end
+
 -- A string with a list: a dropdown of what the list holds as it opens, which scrolls when it is long. With a face,
--- each choice is shown in its own font. The base's dropdown hands out neither its menu nor its entries, which this one
--- needs for both.
+-- each choice is shown in its own font, and with a sample over its texture. The base's dropdown hands out neither its
+-- menu nor its entries, which this one needs for all three.
 BUILDERS.string = function(row)
 	local setting = row.setting
-	local list, face = setting.list, setting.face
+	local list, face, sample = setting.list, setting.face, setting.sample
 
 	if not list then
 		error("AeonUI: there is no settings row for a string without a list.")
@@ -356,6 +381,16 @@ BUILDERS.string = function(row)
 					-- The menu has fitted the entry to its name in its own font.
 					button.fontString:SetFontObject(Face(face(choice)))
 					button.fontString:SetTextToFit(choice)
+				end)
+			end
+
+			if sample then
+				radio:AddInitializer(function(button)
+					local asset, isAtlas = sample(choice)
+
+					if asset then
+						ShowSample(button, asset, isAtlas)
+					end
 				end)
 			end
 		end

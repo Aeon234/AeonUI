@@ -34,6 +34,16 @@ end
 local Look = {}
 UF.Look = Look
 
+---Returns the fill a Bar Texture name stands for: one of the client's atlases, or a file LibSharedMedia has.
+---@param name string
+---@return (string|number)? asset nil for a name nobody has
+---@return boolean isAtlas
+function Look:BarTexture(name)
+	local atlas = ATLASES[name]
+
+	return atlas or LSM:Fetch(LSM.MediaType.STATUSBAR, name, true), atlas ~= nil
+end
+
 ---Has the fonts and the bars follow the group: after a write, and when all settings were resolved again.
 ---@param setting AUISetting? the setting written; nil when all were resolved
 local function Follow(setting)
@@ -48,7 +58,7 @@ local function Follow(setting)
 	end
 
 	if not setting or setting == settings.texture then
-		UF.HealthBar:SetTexture(ATLASES[db.texture] or LSM:Fetch(LSM.MediaType.STATUSBAR, db.texture, true))
+		UF.HealthBar:SetTexture((Look:BarTexture(db.texture)))
 	end
 end
 
@@ -83,6 +93,9 @@ Look.settings = AUI.Store:Declare("unitframes", {
 		kind = "string",
 		default = "Solid",
 		label = L["Bar Texture"],
+		sample = function(name)
+			return Look:BarTexture(name)
+		end,
 		-- LibSharedMedia's textures and the client's own, by name.
 		list = function()
 			local names = {}

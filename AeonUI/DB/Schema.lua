@@ -21,6 +21,8 @@ local L = AUI.L
 ---@field off (fun(): boolean)? whether the setting does nothing as things are, so its row is grayed
 ---@field list (fun(): string[])? what a string's row offers, read each time its list opens; any text is still accepted
 ---@field face (fun(choice: string): string)? the font file a choice of that list is shown in
+---@field sample (fun(choice: string): (string|number)?, boolean?)? the texture a choice of that list is shown over: a
+---file, or an atlas with true; nothing for a choice without one
 ---@field maxLength integer? the longest string accepted
 ---@field apply string? the feature method that applies this setting; the feature's `Apply` when absent
 ---@field path string[] the keys from the group id down to this setting, set when the tree is declared
