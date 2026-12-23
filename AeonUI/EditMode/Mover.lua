@@ -327,7 +327,7 @@ function MoverMixin:Paint()
 		local left, _, top = border:Insets()
 
 		fill:SetColorTexture(BLUE[1], BLUE[2], BLUE[3], FILL_OUTLINE_ALPHA)
-		label:SetFontObject(AUI.Fonts:Get(TAG_SIZE))
+		label:SetFontObject(AUI.Fonts:Get(TAG_SIZE, nil, true))
 		label:SetTextColor(0, 0, 0)
 		label:SetPoint("TOPLEFT", self, "TOPLEFT", left + TAG_SPACING, -top)
 		tag:SetColorTexture(color[1], color[2], color[3])

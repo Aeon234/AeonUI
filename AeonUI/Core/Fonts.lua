@@ -14,13 +14,15 @@ local ALPHABETS = {
 ---@field font Font
 ---@field size number
 ---@field outline string? the family's own font flags
+---@field keeps boolean? whether it keeps its own outline whatever every family is given
 
 ---The font families of AeonUI's text, which a font string takes with `SetFontObject`. The client draws a whole text in
 ---one member of its family, so a text with a Korean letter is drawn in the client's own font.
 ---@class AUIFonts
 ---@field families table<string, AUIFontFamily> the families `Get` has made, by their global names
 ---@field file string? the file of the members the shipped font has letters for; the shipped font while nil
----@field outline string? the font flags every family has in place of its own; each has its own while nil
+---@field outline string? the font flags every family that does not keep its own has in its place; each has its own
+---while nil
 ---@field slug boolean? whether every family is drawn with the client's slug rendering
 local Fonts = { families = {} }
 AUI.Fonts = Fonts
@@ -51,9 +53,10 @@ end
 ---while slug rendering is on.
 ---@param self AUIFonts
 ---@param own string? the family's own font flags
+---@param keeps boolean? whether the family keeps its own outline
 ---@return string
-local function Flags(self, own)
-	local flags = self.outline or own
+local function Flags(self, own, keeps)
+	local flags = not keeps and self.outline or own
 
 	if self.slug then
 		return flags and "SLUG, " .. flags or "SLUG"
@@ -66,16 +69,18 @@ end
 ---the outline and the rendering `Set` was last given, when it was given any.
 ---@param size number
 ---@param outline string? the client's font flags, such as `OUTLINE`; no outline when nil
+---@param keeps boolean? whether the family keeps that outline whatever `Set` gives: for a text in dark ink, which a
+---dark outline would fill in
 ---@return Font
-function Fonts:Get(size, outline)
-	local name = "AeonUIFont" .. size .. (outline or "")
+function Fonts:Get(size, outline, keeps)
+	local name = "AeonUIFont" .. size .. (outline or "") .. (keeps and "Own" or "")
 	local family = self.families[name]
 
 	if not family then
 		-- The media paths load after this file, so the path is read here.
-		local font = self:Create(name, self.file or AUI.Media.font, size, Flags(self, outline))
+		local font = self:Create(name, self.file or AUI.Media.font, size, Flags(self, outline, keeps))
 
-		family = { font = font, size = size, outline = outline }
+		family = { font = font, size = size, outline = outline, keeps = keeps }
 		self.families[name] = family
 	end
 
@@ -100,7 +105,7 @@ end
 ---so every text follows. The members for Korean and Chinese keep the client's file and take the rest. A file the client
 ---cannot load is not taken, and the shipped font is.
 ---@param file string? a font file; the shipped font when nil
----@param outline string? font flags every family has in place of its own; each has its own when nil
+---@param outline string? font flags every family that does not keep its own has in its place; each has its own when nil
 ---@param slug boolean? whether every family is drawn with the client's slug rendering, beside its outline
 function Fonts:Set(file, outline, slug)
 	if file and not Loads(file) then
@@ -116,7 +121,7 @@ function Fonts:Set(file, outline, slug)
 	self.file, self.outline, self.slug = file, outline, slug
 
 	for _, family in pairs(self.families) do
-		local flags = Flags(self, family.outline)
+		local flags = Flags(self, family.outline, family.keeps)
 
 		for _, alphabet in ipairs(ALPHABETS) do
 			local member = family.font:GetFontObjectForAlphabet(alphabet.name)

@@ -63,7 +63,7 @@ local function ShowTag(self, label)
 		back:SetColorTexture(AUI.blue[1], AUI.blue[2], AUI.blue[3])
 		AUI.Border:Create(tag):Apply()
 		self.text = tag:CreateFontString(nil, "OVERLAY")
-		self.text:SetFontObject(AUI.Fonts:Get(TAG_FONT))
+		self.text:SetFontObject(AUI.Fonts:Get(TAG_FONT, nil, true))
 		self.text:SetTextColor(0, 0, 0)
 		self.text:SetPoint("CENTER")
 		self.tag = tag
