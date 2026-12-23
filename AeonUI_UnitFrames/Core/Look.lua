@@ -6,7 +6,7 @@ local LSM = LibStub("LibSharedMedia-3.0")
 
 -- The font flags of each outline choice that has an outline, and the choices with slug rendering. `NONE` and `SLUG`
 -- leave every text the outline the design gives it.
-local FLAGS = { OUTLINE = "OUTLINE", THICK = "OUTLINE, THICK", SLUG_OUTLINE = "OUTLINE", SLUG_THICK = "OUTLINE, THICK" }
+local FLAGS = { OUTLINE = "OUTLINE", THICK = "THICKOUTLINE", SLUG_OUTLINE = "OUTLINE", SLUG_THICK = "THICKOUTLINE" }
 local SLUG = { SLUG = true, SLUG_OUTLINE = true, SLUG_THICK = true }
 
 -- The client's own bar art, by the name the Bar Texture list shows it under: the atlases its unit frames fill their
