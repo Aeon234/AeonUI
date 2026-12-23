@@ -76,7 +76,7 @@ Look.settings = AUI.Store:Declare("unitframes", {
 	},
 	outline = {
 		kind = "choice",
-		default = "NONE",
+		default = "SLUG_OUTLINE",
 		values = { "NONE", "OUTLINE", "THICK", "SLUG", "SLUG_OUTLINE", "SLUG_THICK" },
 		names = {
 			NONE = NONE,
