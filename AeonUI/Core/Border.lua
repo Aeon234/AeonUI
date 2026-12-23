@@ -58,6 +58,7 @@ local ART = {
 		least = 24,
 		mask = "maskThin",
 		innerMask = "maskThinInner",
+		shadow = { media = "shadowThin", margin = 35, reach = 16, scale = SHADOW_SIZE / 16 },
 	},
 }
 

@@ -16,6 +16,7 @@ local PATH = [[Interface\AddOns\AeonUI\Media\]]
 ---@field maskThin string a square with cut corners, which cuts a backing to the Thin border's corners
 ---@field maskThinInner string the same for a fill
 ---@field shadowForever string the Forever border's shadow, which follows its cut corners, 34 x 34
+---@field shadowThin string the Thin border's shadow, which follows its cut corners, 72 x 72
 ---@field logo string the infinity symbol, 64 x 64, with the margin a minimap button trims
 local Media = {
 	font = PATH .. [[Fonts\Expressway.ttf]],
@@ -27,6 +28,7 @@ local Media = {
 	maskThin = PATH .. [[Textures\MaskThin]],
 	maskThinInner = PATH .. [[Textures\MaskThinInner]],
 	shadowForever = PATH .. [[Textures\ShadowForever]],
+	shadowThin = PATH .. [[Textures\ShadowThin]],
 	logo = PATH .. [[Textures\Logo]],
 }
 AUI.Media = Media
