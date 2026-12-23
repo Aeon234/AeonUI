@@ -19,7 +19,7 @@ local FLAT = [[Interface\Buttons\WHITE8X8]]
 ---Creates health bars, and every other bar with their fill.
 ---@class UFHealthBarFactory
 ---@field bars StatusBar[] every bar `CreateBar` has made
----@field texture string the file of every bar's fill; the flat one until `SetTexture` gives another
+---@field texture string the file or the atlas of every bar's fill; the flat one until `SetTexture` gives another
 local HealthBar = { bars = {}, texture = FLAT }
 UF.HealthBar = HealthBar
 
@@ -138,7 +138,7 @@ function HealthBar:CreateBacking(frame)
 	return backing
 end
 
----Creates a status bar with the fill every bar has, which is white until it is colored.
+---Creates a status bar with the fill every bar has. The flat fill is white until it is colored.
 ---@param parent Frame
 ---@return StatusBar
 function HealthBar:CreateBar(parent)
@@ -150,9 +150,9 @@ function HealthBar:CreateBar(parent)
 	return bar
 end
 
----Gives every bar another fill, now and for the bars made later. A bar keeps its texture object, with its color and its
----masks.
----@param file string? the flat fill when nil
+---Gives every bar another fill, now and for the bars made later. It goes through the bar, which crops a file and an
+---atlas to its value alike; the bar keeps its texture object, with its color and its masks.
+---@param file string? a file or an atlas; the flat fill when nil
 function HealthBar:SetTexture(file)
 	file = file or FLAT
 
@@ -163,7 +163,7 @@ function HealthBar:SetTexture(file)
 	self.texture = file
 
 	for _, bar in ipairs(self.bars) do
-		bar:GetStatusBarTexture():SetTexture(file)
+		bar:SetStatusBarTexture(file)
 	end
 end
 

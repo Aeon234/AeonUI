@@ -9,6 +9,24 @@ local LSM = LibStub("LibSharedMedia-3.0")
 local FLAGS = { OUTLINE = "OUTLINE", THICK = "OUTLINE, THICK", SLUG_OUTLINE = "OUTLINE", SLUG_THICK = "OUTLINE, THICK" }
 local SLUG = { SLUG = true, SLUG_OUTLINE = true, SLUG_THICK = true }
 
+-- The client's own bar art, by the name the Bar Texture list shows it under: the atlases its unit frames fill their
+-- power bars with. `PowerBarColor` names an atlas for a power outright, or the last part of the one on the Player
+-- Frame. A power with several fills, as Stagger, names none and is left out, and so is an atlas this client does not
+-- have.
+---@type table<string, string>
+local ATLASES = {}
+
+for token, info in pairs(PowerBarColor) do
+	local element = info.atlasElementName
+	local atlas = info.atlas or element and "UI-HUD-UnitFrame-Player-PortraitOff-Bar-" .. element
+
+	-- The table has each power under its number too.
+	if type(token) == "string" and atlas and C_Texture.GetAtlasInfo(atlas) then
+		-- `RUNIC_POWER` is listed as Blizzard Runic Power.
+		ATLASES["Blizzard " .. token:gsub("_", " "):lower():gsub("%f[%a]%a", string.upper)] = atlas
+	end
+end
+
 ---The `unitframes` settings group, which no feature owns: the font, the outline and the bar texture every unit frame
 ---shares.
 ---@class UFLook
@@ -21,8 +39,8 @@ UF.Look = Look
 local function Follow(setting)
 	local db, settings = AUI.db.unitframes, Look.settings
 
-	-- A name the library does not have gives nothing here, which is the shipped font and the flat fill. The default font
-	-- is the shipped file itself, whichever addon holds its name.
+	-- A name nobody has gives nothing here, which is the shipped font and the flat fill. The default font is the shipped
+	-- file itself, whichever addon holds its name.
 	if setting ~= settings.texture then
 		local font = db.font ~= settings.font.default and LSM:Fetch(LSM.MediaType.FONT, db.font, true) or nil
 
@@ -30,7 +48,7 @@ local function Follow(setting)
 	end
 
 	if not setting or setting == settings.texture then
-		UF.HealthBar:SetTexture(LSM:Fetch(LSM.MediaType.STATUSBAR, db.texture, true))
+		UF.HealthBar:SetTexture(ATLASES[db.texture] or LSM:Fetch(LSM.MediaType.STATUSBAR, db.texture, true))
 	end
 end
 
@@ -65,8 +83,21 @@ Look.settings = AUI.Store:Declare("unitframes", {
 		kind = "string",
 		default = "Solid",
 		label = L["Bar Texture"],
+		-- LibSharedMedia's textures and the client's own, by name.
 		list = function()
-			return LSM:List(LSM.MediaType.STATUSBAR)
+			local names = {}
+
+			for index, name in ipairs(LSM:List(LSM.MediaType.STATUSBAR)) do
+				names[index] = name
+			end
+
+			for name in pairs(ATLASES) do
+				names[#names + 1] = name
+			end
+
+			table.sort(names)
+
+			return names
 		end,
 	},
 }, Follow)
