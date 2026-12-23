@@ -65,6 +65,12 @@ local SAMPLE_ALPHA = 0.6
 local SAMPLE_LEFT = 18
 local SAMPLE_INSET = 2
 
+-- The chosen texture's sample behind the closed dropdown's name: where it starts from the dropdown's top left corner,
+-- and how far above the arrow's bottom edge it ends, at the arrow's left edge. In units.
+local CHOSEN_LEFT = 6
+local CHOSEN_TOP = 4
+local CHOSEN_BOTTOM = 9
+
 ---What every row of a page shares, and the controls of the rows that are no settings: those of the Profiles page.
 ---@class AUIOptionsRows
 ---@field spacing number what lies between two rows, in units
@@ -329,6 +335,20 @@ local function Face(file)
 	return font
 end
 
+---Gives a sample its image.
+---@param sample Texture
+---@param asset string|number a file or an atlas
+---@param isAtlas boolean?
+local function SetSample(sample, asset, isAtlas)
+	if isAtlas then
+		sample:SetAtlas(asset --[[@as string]])
+	else
+		sample:SetTexture(asset)
+		-- The whole file, after an atlas, which is a part of its file.
+		sample:SetTexCoord(0, 1, 0, 1)
+	end
+end
+
 ---Draws a choice's texture behind its name in a menu entry. The menu takes the texture back as it closes.
 ---@param button table the menu's entry
 ---@param asset string|number a file or an atlas
@@ -336,12 +356,7 @@ end
 local function ShowSample(button, asset, isAtlas)
 	local sample = button:AttachTexture()
 
-	if isAtlas then
-		sample:SetAtlas(asset)
-	else
-		sample:SetTexture(asset)
-	end
-
+	SetSample(sample, asset, isAtlas)
 	sample:SetDrawLayer("BACKGROUND")
 	sample:SetAlpha(SAMPLE_ALPHA)
 	sample:SetPoint("TOPLEFT", SAMPLE_LEFT, -SAMPLE_INSET)
@@ -349,8 +364,9 @@ local function ShowSample(button, asset, isAtlas)
 end
 
 -- A string with a list: a dropdown of what the list holds as it opens, which scrolls when it is long. With a face,
--- each choice is shown in its own font, and with a sample over its texture. The base's dropdown hands out neither its
--- menu nor its entries, which this one needs for all three.
+-- each choice is shown in its own font. With a sample, each is shown over its texture, and so is the chosen one's name
+-- on the closed dropdown. The base's dropdown hands out neither its menu nor its entries, which this one needs for all
+-- three.
 BUILDERS.string = function(row)
 	local setting = row.setting
 	local list, face, sample = setting.list, setting.face, setting.sample
@@ -399,10 +415,30 @@ BUILDERS.string = function(row)
 	dropdown:SetWidth(CHOICE_WIDTH)
 	row.controls = { dropdown }
 
+	-- The chosen texture, between the dropdown's art and its name.
+	local chosen
+
+	if sample then
+		chosen = dropdown:CreateTexture(nil, "ARTWORK")
+		chosen:SetAlpha(SAMPLE_ALPHA)
+		chosen:SetPoint("TOPLEFT", CHOSEN_LEFT, -CHOSEN_TOP)
+		chosen:SetPoint("BOTTOMRIGHT", dropdown.Arrow, "BOTTOMLEFT", 0, CHOSEN_BOTTOM)
+	end
+
 	return function(value)
 		-- A name that is not in the list, as one from another computer, still shows.
 		dropdown:SetDefaultText(value)
 		dropdown:Update()
+
+		if chosen and sample then
+			local asset, isAtlas = sample(value)
+
+			if asset then
+				SetSample(chosen, asset, isAtlas)
+			end
+
+			chosen:SetShown(asset ~= nil)
+		end
 	end
 end
 
