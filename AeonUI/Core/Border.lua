@@ -44,8 +44,8 @@ local ART = {
 		media = "borderForever",
 		margin = 24,
 		outset = 6,
-		inset = 2,
-		least = 20,
+		inset = 3,
+		least = 22,
 		mask = "maskForever",
 		innerMask = "maskForeverInner",
 		shadow = { media = "shadowForever", margin = 16, reach = 9, scale = 1 },
@@ -70,7 +70,7 @@ local ART_COLOR = { 132 / 255, 105 / 255, 82 / 255 }
 
 -- How wide a mask image's corners are, in texels. The client draws a mask's image by the owner's units, a unit a
 -- texel, whatever scale the mask is given, so each cut has an image of its own.
-local MASK_MARGIN = 9
+local MASK_MARGIN = 10
 
 ---A frame's border. It lies inside the owner's bounds, so the owner's size is the outer size, and the content keeps
 ---clear of it by `Insets`. The lines are sharp when the owner's edges are on whole physical pixels, as placement

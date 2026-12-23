@@ -8,6 +8,10 @@ The border's sources are `Tools/Art/ForeverMinimal.tga`, the art with its own da
 Black stays black. The inner shadow fades to nothing 4 texels inside the band, and the art's dark middle is not kept.
 The shadow's source is `Tools/Art/ForeverMinimalShadow-4.tga`.
 
+The band is the art's with 2 texels of its middle put in along the middle, on the sides and across the cut corners
+alike: 6 texels where the art has 4. Everything outside the middle stays where it is, so the outline and the corners
+keep their size, and everything inside it moves in.
+
 Each result is an uncompressed 32-bit TGA that `AUI.Border` has the client cut into nine parts, and is the source's
 four corners alone, set together: the client shrinks an image it cuts into nine parts when the image is larger than the
 region it is drawn in, so the image is no larger than its corners need. Between the corners the source's sides do not
@@ -17,6 +21,7 @@ Needs Pillow.
 """
 
 import io
+import math
 import pathlib
 import sys
 from collections import deque
@@ -35,6 +40,13 @@ SHADOW_CORNER = 17
 NATIVE = (110, 89, 71)
 FADE = 4
 NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+# The middle of the band: this many texels from a side, and, across a cut corner, where a point's distances from the two
+# sides add up to this many texels.
+BAND_MIDDLE = 8
+CORNER_MIDDLE = 26
+# How many texels of the band's middle are put in, and how many points a side a texel of the result is made from.
+EXTRA = 2
+SAMPLES = 16
 
 
 def fade_depths(full, band):
@@ -91,8 +103,56 @@ def tintable_art():
     return art
 
 
+def thicker(art):
+    """Returns the art with `EXTRA` texels of the band's middle put in along the middle."""
+    root = math.sqrt(2)
+    result = {}
+
+    for y in range(SIZE):
+        for x in range(SIZE):
+            red = green = blue = alpha = 0
+
+            for row in range(SAMPLES):
+                for column in range(SAMPLES):
+                    px, py = x + (column + 0.5) / SAMPLES, y + (row + 0.5) / SAMPLES
+                    # The point's distances from the nearest two sides, so one corner's rule serves all four.
+                    across, down = min(px, SIZE - px), min(py, SIZE - py)
+                    # How far inside the middle the point lies, by the side or the cut corner it is nearest to.
+                    by_side, by_top = across - BAND_MIDDLE, down - BAND_MIDDLE
+                    by_corner = (across + down - CORNER_MIDDLE) / root
+                    depth = min(by_side, by_top, by_corner)
+                    # The point takes what the art has that much nearer the middle: the middle itself within the
+                    # texels put in, and what lay `EXTRA` texels further out beyond them.
+                    pull = min(max(depth, 0), EXTRA)
+
+                    if depth == by_corner:
+                        across -= pull / root
+                        down -= pull / root
+                    elif depth == by_side:
+                        across -= pull
+                    else:
+                        down -= pull
+
+                    source = art[
+                        min(SIZE - 1, int(across if px < SIZE / 2 else SIZE - across)),
+                        min(SIZE - 1, int(down if py < SIZE / 2 else SIZE - down)),
+                    ]
+                    red += source[0] * source[3]
+                    green += source[1] * source[3]
+                    blue += source[2] * source[3]
+                    alpha += source[3]
+
+            if alpha:
+                result[x, y] = (round(red / alpha), round(green / alpha), round(blue / alpha),
+                                round(alpha / SAMPLES ** 2))
+            else:
+                result[x, y] = (0, 0, 0, 0)
+
+    return result
+
+
 def build_shaded():
-    art = tintable_art()
+    art = thicker(tintable_art())
     image = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     pixels = image.load()
 

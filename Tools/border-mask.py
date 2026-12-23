@@ -12,23 +12,26 @@ covered by its share.
 
 The cuts are where an art border's band is cut across a corner, measured in the border's image and halved, since the
 border is drawn half a unit a texel: under the middle of the band for what lies under the border, along the band's
-inner edge for what keeps clear of it.
+inner edge for what keeps clear of it. The Forever border's band is its art's with texels put in along the middle
+(`Tools/forever-border.py`), which moves the inner edge that many texels in, square to the cut, and the middle half as
+many.
 
 Needs nothing beyond Python's standard library.
 """
 
+import math
 import pathlib
 import struct
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TEXTURES = ROOT / "AeonUI" / "Media" / "Textures"
-SIZE = 19
+SIZE = 21
 
 # Each mask's cut, in units.
 CUTS = {
-    "MaskForever.tga": 7,
-    "MaskForeverInner.tga": 8.5,
+    "MaskForever.tga": (14 + math.sqrt(2)) / 2,
+    "MaskForeverInner.tga": (17 + 2 * math.sqrt(2)) / 2,
     "MaskThin.tga": 6,
     "MaskThinInner.tga": 8,
 }
