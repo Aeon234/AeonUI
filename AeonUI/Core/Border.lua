@@ -9,17 +9,19 @@ local Pixel = AUI.Pixel
 local PIXELS = { LINE_1 = 1, LINE_2 = 2, NONE = 0 }
 
 ---An art style: one image with a band along its sides and cut corners, which the client cuts into nine parts. It is
----drawn with the band's outer edge on the owner's edge, so what the image has outside its band lies outside the owner.
+---drawn `TEXEL` of the owner's units a texel, with the band's outer edge on the owner's edge, so what the image has
+---outside its band lies outside the owner. The client shrinks an image it cuts into nine parts when the image is
+---larger than the region it is drawn in, so every such image is its corners alone.
 ---@class AUIBorderArt
 ---@field media string the image's key in `AUI.Media`
 ---@field margin number how wide the image's corners are, in texels; between them its sides do not change
 ---@field outset number how far the band's outer edge lies inside the image, in texels
----@field band number the band's width, in texels
----@field pixels number the band's width, in layout pixels
----@field least number the shortest side of an owner the image's corners fit on, in texels
----@field cut number how far from the owner's corner, along each side, the diagonal under the middle of the band's cut
----corner meets the side, in texels
----@field innerCut number the same for the diagonal along the band's inner edge
+---@field inset number the band's width, in the owner's units
+---@field least number the shortest side of an owner that takes the style, in the owner's units: none of the style's
+---images is larger than its region from it, and a shorter owner takes a line
+---@field mask string the key in `AUI.Media` of the image that cuts what lies under the border: the owner's rectangle
+---with each corner cut under the middle of the band's cut corner
+---@field innerMask string the same for what keeps clear of the border, cut along the band's inner edge
 ---@field shadow AUIBorderShadow? the glow along its own outline; the square one without
 
 ---The image a shadow is drawn with, which the client cuts into nine parts.
@@ -27,8 +29,7 @@ local PIXELS = { LINE_1 = 1, LINE_2 = 2, NONE = 0 }
 ---@field media string the image's key in `AUI.Media`
 ---@field margin number how wide the image's corners are, in texels
 ---@field reach number how far the image reaches outside the owner, in texels
----@field scale number? the owner's units a texel, for an image that is not scaled with a rim
----@field texels number? how many of the rim's texels one of its own covers, for an art style's
+---@field scale number the owner's units a texel
 
 -- How far the square shadow reaches outside the owner, in the owner's units, and how opaque a shadow's black is.
 local SHADOW_SIZE = 4
@@ -41,24 +42,34 @@ local SQUARE_SHADOW = { media = "glow", margin = 16, reach = 16, scale = SHADOW_
 local ART = {
 	FOREVER = {
 		media = "borderForever",
-		margin = 26,
+		margin = 24,
 		outset = 6,
-		band = 4,
-		pixels = 2,
-		least = 40,
-		cut = 14,
-		innerCut = 17,
-		shadow = { media = "shadowForever", margin = 16, reach = 9, texels = 2 },
+		inset = 2,
+		least = 20,
+		mask = "maskForever",
+		innerMask = "maskForeverInner",
+		shadow = { media = "shadowForever", margin = 16, reach = 9, scale = 1 },
 	},
-	THIN = { media = "borderThin", margin = 28, outset = 14, band = 6, pixels = 3, least = 48, cut = 12, innerCut = 16 },
+	THIN = {
+		media = "borderThin",
+		margin = 28,
+		outset = 14,
+		inset = 3,
+		least = 24,
+		mask = "maskThin",
+		innerMask = "maskThinInner",
+	},
 }
+
+-- How many of the owner's units a texel of an art style's image is drawn at.
+local TEXEL = 0.5
 
 -- The color an art style is drawn in, whatever color is asked for.
 local ART_COLOR = { 132 / 255, 105 / 255, 82 / 255 }
 
--- The mask's image: a square whose corners are `MASK_MARGIN` texels wide and cut `MASK_CUT` texels along each side.
-local MASK_MARGIN = 28
-local MASK_CUT = 24
+-- How wide a mask image's corners are, in texels. The client draws a mask's image by the owner's units, a unit a
+-- texel, whatever scale the mask is given, so each cut has an image of its own.
+local MASK_MARGIN = 9
 
 ---A frame's border. It lies inside the owner's bounds, so the owner's size is the outer size, and the content keeps
 ---clear of it by `Insets`. The lines are sharp when the owner's edges are on whole physical pixels, as placement
@@ -73,7 +84,7 @@ local MASK_CUT = 24
 ---@field masked table<Texture, integer>? the textures an art style cuts the corners of, with the mask of each: 1 under
 ---the band, 2 inside it
 ---@field masks MaskTexture[]? the two masks, created by the first art style drawn while a texture is masked
----@field cut boolean? whether the masks are on the textures
+---@field cutBy AUIBorderArt? the art style whose masks are on the textures
 ---@field inset number how far the border reaches in from each edge, in the owner's units, as last laid out
 ---@field shadow Frame? the frame that holds the shadow, created by the first `SetShadowShown` that shows it
 ---@field glow Texture? the shadow's one texture
@@ -135,18 +146,9 @@ local function CreateShadow(border)
 	return host
 end
 
----Returns how many of the owner's units one texel of an art style's image is drawn at, so that its band is a whole
----number of physical pixels wide.
----@param border AUIBorder
----@param art AUIBorderArt
----@return number
-local function Texel(border, art)
-	return Pixel:Count(art.pixels, border.owner) / art.band
-end
-
 ---Draws the shadow with the image of the border's style: the square glow, which reaches `SHADOW_SIZE` units outside the
----owner, or an art style's own, which follows its cut corners. The glow follows the owner's size by its anchors. The
----square glow follows the owner's scale by its units; an art style's is scaled with the rim, here and in `Layout`.
+---owner, or an art style's own, which follows its cut corners. The glow follows the owner's size by its anchors and
+---its scale by its units, so it is not laid out again.
 ---@param border AUIBorder one with a shadow
 local function DrawShadow(border)
 	local art = ART[border.style]
@@ -165,14 +167,13 @@ local function DrawShadow(border)
 	glow:SetTextureSliceMargins(margin, margin, margin, margin)
 	-- The client draws a margin one unit per texel. The scale makes a texel that many of the owner's units, and the
 	-- glow's offsets are in its own scaled units.
-	-- An image without a scale of its own is an art style's.
-	glow:SetScale(shadow.scale or shadow.texels --[[@as number]] * Texel(border, art --[[@as AUIBorderArt]]))
+	glow:SetScale(shadow.scale)
 	glow:SetPoint("TOPLEFT", host, "TOPLEFT", -reach, reach)
 	glow:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", reach, -reach)
 end
 
 ---Gives an art style's image to the border's rim, which it creates on the owner above its own textures. The rim follows
----the owner's size by its anchors; `Layout` scales it.
+---the owner's size by its anchors and its scale by its units, so it is not laid out again.
 ---@param border AUIBorder
 ---@param art AUIBorderArt
 local function DrawRim(border, art)
@@ -186,12 +187,14 @@ local function DrawRim(border, art)
 
 	rim:SetTexture(AUI.Media[art.media])
 	rim:SetTextureSliceMargins(margin, margin, margin, margin)
-	-- The offsets are in the rim's own scaled units, which are texels.
+	-- The client draws a margin one unit per texel. The scale makes one of the rim's own units a texel, and its offsets
+	-- are in those units.
+	rim:SetScale(TEXEL)
 	rim:SetPoint("TOPLEFT", owner, "TOPLEFT", -outset, outset)
 	rim:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", outset, -outset)
 end
 
----Creates one of a border's two masks: the owner's rectangle with its corners cut. `Layout` scales it to the cut.
+---Creates one of a border's two masks: the owner's rectangle, which `SetCut` gives an image with cut corners.
 ---@param owner Frame
 ---@return MaskTexture
 local function CreateMask(owner)
@@ -201,20 +204,27 @@ local function CreateMask(owner)
 	mask:SetTexelSnappingBias(0)
 	-- A masked texture draws nothing while its mask's image is still loading.
 	mask:SetBlockingLoadsRequested(true)
-	mask:SetTexture(AUI.Media.borderMask)
-	mask:SetTextureSliceMargins(MASK_MARGIN, MASK_MARGIN, MASK_MARGIN, MASK_MARGIN)
 	mask:SetAllPoints(owner)
 
 	return mask
 end
 
----Puts the masks on the border's masked textures or takes them off, and creates them when they are first needed.
----@param border AUIBorder
----@param cut boolean whether the style drawn is an art style
-local function SetCut(border, cut)
-	local masked = border.masked
+---Gives one of a border's masks an image, which the client cuts into nine parts.
+---@param mask MaskTexture
+---@param file string
+local function DrawMask(mask, file)
+	mask:SetTexture(file)
+	mask:SetTextureSliceMargins(MASK_MARGIN, MASK_MARGIN, MASK_MARGIN, MASK_MARGIN)
+end
 
-	if not masked or cut == (border.cut or false) then
+---Has an art style's two masks on the border's masked textures, or none. The masks are created when they are first
+---needed, and are off the textures while they are given another image.
+---@param border AUIBorder
+---@param art AUIBorderArt? the art style drawn; nil for any other
+local function SetCut(border, art)
+	local masked, cutBy = border.masked, border.cutBy
+
+	if not masked or art == cutBy then
 		return
 	end
 
@@ -225,13 +235,20 @@ local function SetCut(border, cut)
 		border.masks = masks
 	end
 
-	border.cut = cut
+	border.cutBy = art
 
-	for texture, index in pairs(masked) do
-		if cut then
-			texture:AddMaskTexture(masks[index])
-		else
+	if cutBy then
+		for texture, index in pairs(masked) do
 			texture:RemoveMaskTexture(masks[index])
+		end
+	end
+
+	if art then
+		DrawMask(masks[1], AUI.Media[art.mask])
+		DrawMask(masks[2], AUI.Media[art.innerMask])
+
+		for texture, index in pairs(masked) do
+			texture:AddMaskTexture(masks[index])
 		end
 	end
 end
@@ -301,7 +318,7 @@ function BorderMethods:Apply(style, color)
 
 	if art then
 		-- A size that is read back may be a hair under the one that was set.
-		if math.min(owner:GetWidth(), owner:GetHeight()) < art.least * Texel(self, art) - 0.01 then
+		if math.min(owner:GetWidth(), owner:GetHeight()) < art.least - 0.01 then
 			style, art, pixels = "LINE_1", nil, PIXELS.LINE_1
 		end
 	end
@@ -329,7 +346,7 @@ function BorderMethods:Apply(style, color)
 		self.rim:SetShown(art ~= nil)
 	end
 
-	SetCut(self, art ~= nil)
+	SetCut(self, art)
 
 	if art then
 		self:SetColor(ART_COLOR[1], ART_COLOR[2], ART_COLOR[3], 1)
@@ -394,12 +411,11 @@ function BorderMethods:Mask(texture, inside)
 
 	masked[texture] = inside and 2 or 1
 
-	if self.cut then
+	if self.cutBy then
 		-- An art style that cut the textures made the masks.
 		texture:AddMaskTexture((self.masks --[[@as MaskTexture[] ]])[masked[texture]])
-	elseif ART[self.style] then
-		SetCut(self, true)
-		self:Layout()
+	else
+		SetCut(self, ART[self.style])
 	end
 end
 
@@ -415,31 +431,16 @@ function BorderMethods:Insets()
 	return inset, inset, inset, inset
 end
 
----Sizes the lines, or an art style's band, to whole physical pixels. Needed after the owner's scale changes; the lines
----and the image follow its size by their anchors. Only the owner's effective scale is read.
+---Sizes the lines to whole physical pixels. Needed after the owner's scale changes; the lines follow its size by their
+---anchors. Only the owner's effective scale is read. An art style's image is drawn at a fixed `TEXEL` units a texel
+---and its masks a unit a texel, so neither is laid out, and its band is a whole number of pixels only where `inset`
+---units are.
 function BorderMethods:Layout()
 	local owner = self.owner
 	local art = ART[self.style]
 
 	if art then
-		local band = Pixel:Count(art.pixels, owner)
-		local texel = band / art.band
-		local rim, masks = self.rim --[[@as Texture]], self.masks
-		local shadow = art.shadow
-
-		-- The client draws the image one unit per texel. The scale makes its band `band` of the owner's units.
-		rim:SetScale(texel)
-
-		if shadow and self.shadowArt == shadow then
-			(self.glow --[[@as Texture]]):SetScale(shadow.texels --[[@as number]] * texel)
-		end
-
-		if masks then
-			masks[1]:SetScale(art.cut * texel / MASK_CUT)
-			masks[2]:SetScale(art.innerCut * texel / MASK_CUT)
-		end
-
-		self.inset = band
+		self.inset = art.inset
 
 		return
 	end

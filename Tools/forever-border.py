@@ -1,14 +1,17 @@
-"""Builds the Forever border's art from the Forever Minimal art.
+"""Builds the Forever border's two images from the Forever Minimal art.
 
-    python Tools/forever-border.py          write AeonUI/Media/Textures/BorderForever.tga
-    python Tools/forever-border.py --check  change nothing; fail if it is missing or stale
+    python Tools/forever-border.py          write BorderForever.tga and ShadowForever.tga in AeonUI/Media/Textures
+    python Tools/forever-border.py --check  change nothing; fail if one is missing or stale
 
-The sources are `Tools/Art/ForeverMinimal.tga`, the art with its own dark middle, and `ForeverMinimalBand.tga`, the same
-art with everything inside its band cleared.
+The border's sources are `Tools/Art/ForeverMinimal.tga`, the art with its own dark middle, and
+`ForeverMinimalBand.tga`, the same art with everything inside its band cleared. The band is made white for tinting.
+Black stays black. The inner shadow fades to nothing 4 texels inside the band, and the art's dark middle is not kept.
+The shadow's source is `Tools/Art/ForeverMinimalShadow-4.tga`.
 
-The result is an uncompressed 32-bit TGA in the art's own 110-texel layout, which `AUI.Border` has the client cut into
-nine parts. The band is white for tinting. Black stays black. The inner shadow fades to nothing 4 texels inside the
-band, and the art's dark middle is not kept.
+Each result is an uncompressed 32-bit TGA that `AUI.Border` has the client cut into nine parts, and is the source's
+four corners alone, set together: the client shrinks an image it cuts into nine parts when the image is larger than the
+region it is drawn in, so the image is no larger than its corners need. Between the corners the source's sides do not
+change.
 
 Needs Pillow.
 """
@@ -22,9 +25,13 @@ from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ART = ROOT / "Tools" / "Art"
-SHADED = ROOT / "AeonUI" / "Media" / "Textures" / "BorderForever.tga"
+TEXTURES = ROOT / "AeonUI" / "Media" / "Textures"
 
 SIZE = 110
+# How wide a corner is kept: one texel past where a side stops changing, which is texel 24 for the border, within a
+# level of 255, and texel 16 for the shadow.
+BORDER_CORNER = 25
+SHADOW_CORNER = 17
 NATIVE = (110, 89, 71)
 FADE = 4
 NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -93,24 +100,43 @@ def build_shaded():
         for x in range(SIZE):
             pixels[x, y] = art[x, y]
 
+    return corners(image, BORDER_CORNER)
+
+
+def corners(image, corner):
+    """Returns the TGA bytes of an image's four corners, each `corner` texels square, set together."""
+    width, height = image.size
+    cut = Image.new("RGBA", (2 * corner, 2 * corner), (0, 0, 0, 0))
+
+    for column, left in ((0, 0), (1, width - corner)):
+        for row, top in ((0, 0), (1, height - corner)):
+            cut.paste(image.crop((left, top, left + corner, top + corner)), (column * corner, row * corner))
+
     buffer = io.BytesIO()
-    image.save(buffer, format="TGA")
+    cut.save(buffer, format="TGA")
 
     return buffer.getvalue()
 
 
 def main():
-    data = build_shaded()
+    check = "--check" in sys.argv[1:]
+    shadow = Image.open(ART / "ForeverMinimalShadow-4.tga").convert("RGBA")
+    stale = []
 
-    if "--check" in sys.argv[1:]:
-        if not SHADED.exists() or SHADED.read_bytes() != data:
-            print(f"stale or missing: {SHADED.name}")
-            sys.exit(1)
+    for name, data in (("BorderForever.tga", build_shaded()), ("ShadowForever.tga", corners(shadow, SHADOW_CORNER))):
+        path = TEXTURES / name
 
-        print("forever border: current")
-    else:
-        SHADED.write_bytes(data)
-        print("forever border: written")
+        if check:
+            if not path.exists() or path.read_bytes() != data:
+                stale.append(name)
+        else:
+            path.write_bytes(data)
+
+    if stale:
+        print("stale or missing: " + ", ".join(stale))
+        sys.exit(1)
+
+    print("forever border: current" if check else "forever border: written")
 
 
 if __name__ == "__main__":

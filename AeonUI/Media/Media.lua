@@ -9,17 +9,23 @@ local PATH = [[Interface\AddOns\AeonUI\Media\]]
 ---@class AUIMedia
 ---@field font string Expressway, the font of AeonUI's text
 ---@field glow string the glow a border's shadow is drawn with, laid out for the client's nine-slice
----@field borderForever string the Forever border: a white band with cut corners and a shadow inside it, 110 x 110
----@field borderThin string the Thin border: a rim with cut corners, 128 x 128
----@field borderMask string a square with cut corners, which cuts a backing and a fill to an art border's corners
----@field shadowForever string the Forever border's shadow, which follows its cut corners, 67 x 67
+---@field borderForever string the Forever border: a white band with cut corners and a shadow inside it, 50 x 50
+---@field borderThin string the Thin border: a rim with cut corners, 58 x 58
+---@field maskForever string a square with cut corners, which cuts a backing to the Forever border's corners
+---@field maskForeverInner string the same for a fill, which keeps clear of the border
+---@field maskThin string a square with cut corners, which cuts a backing to the Thin border's corners
+---@field maskThinInner string the same for a fill
+---@field shadowForever string the Forever border's shadow, which follows its cut corners, 34 x 34
 ---@field logo string the infinity symbol, 64 x 64, with the margin a minimap button trims
 local Media = {
 	font = PATH .. [[Fonts\Expressway.ttf]],
 	glow = PATH .. [[Textures\Glow]],
 	borderForever = PATH .. [[Textures\BorderForever]],
 	borderThin = PATH .. [[Textures\BorderThin]],
-	borderMask = PATH .. [[Textures\BorderMask]],
+	maskForever = PATH .. [[Textures\MaskForever]],
+	maskForeverInner = PATH .. [[Textures\MaskForeverInner]],
+	maskThin = PATH .. [[Textures\MaskThin]],
+	maskThinInner = PATH .. [[Textures\MaskThinInner]],
 	shadowForever = PATH .. [[Textures\ShadowForever]],
 	logo = PATH .. [[Textures\Logo]],
 }

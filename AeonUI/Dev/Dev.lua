@@ -720,7 +720,7 @@ end
 ---Prints a border: its style, the insets in units and in physical pixels and how many borders exist, and, while lines
 ---are shown, the frame's rectangle and each line's in physical pixels, marked whole or FRACTIONAL and inside or OUTSIDE
 ---the frame, and the lines' color. For an art style: the image's rectangle in physical pixels, how far it reaches past
----the frame's left edge, its scale, and whether the masks are on.
+---the frame's left edge, the region it is drawn in with its scale, and whether the masks are on.
 ---@param border AUIBorder
 ---@param frame Frame the border's owner
 local function PrintBorder(border, frame)
@@ -766,7 +766,14 @@ local function PrintBorder(border, frame)
 			)
 		end
 
-		AUI:Print("border: a texel is %.4f units; masks on %s", rim:GetScale(), tostring(border.cut or false))
+		-- The client shrinks an image with more texels a side than its region has of these units.
+		AUI:Print(
+			"border: image region %.1f x %.1f of its own units, %.4f of the frame's each; masks on %s",
+			rim:GetWidth(),
+			rim:GetHeight(),
+			rim:GetScale(),
+			tostring(border.cutBy ~= nil)
+		)
 
 		return
 	end
