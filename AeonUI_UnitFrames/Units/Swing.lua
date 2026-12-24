@@ -22,6 +22,18 @@ local HEIGHT = 31
 -- A row's fill, the Player Cast Bar's: #D6D6D6.
 local COLOR = { 214 / 255, 214 / 255, 214 / 255 }
 
+-- The main-hand row's fill while a next-swing attack is queued, #FFB333, and Cleave's own, #F77070.
+local QUEUE_COLOR = { 1, 179 / 255, 51 / 255 }
+local CLEAVE_COLOR = { 247 / 255, 112 / 255, 112 / 255 }
+
+-- The next-swing attacks of each class that has them, by the spell ID of their first rank, each with the fill it gives:
+-- Heroic Strike and Cleave, Maul, Raptor Strike.
+local NEXT_SWING = {
+	WARRIOR = { [78] = QUEUE_COLOR, [845] = CLEAVE_COLOR },
+	DRUID = { [6807] = QUEUE_COLOR },
+	HUNTER = { [2973] = QUEUE_COLOR },
+}
+
 -- How long a row stays full after its swing has landed, in seconds.
 local GRACE = 0.25
 
@@ -71,11 +83,16 @@ local settings = {
 ---@field byKind table<number, UFSwingRow> the rows by swing type
 ---@field active integer how many rows have a swing that runs or has just landed
 ---@field testing boolean? whether the rows show sample content
+---@field shown boolean? whether the root shows
+---@field class string? the player's class, once it could be read
+---@field attacks table<string, number[]>? the class's next-swing attacks by name, each with the fill it gives; nil for a
+---class without one
+---@field color number[] the main-hand row's fill
 ---@field cast Frame? the Player Cast Bar's root, once that bar is made
 ---@field watching boolean? whether that root has the hooks
 local Swing = AUI.Features:New("swing", settings) --[[@as UFSwing]]
 UF.Swing = Swing
-Swing.rows, Swing.byKind, Swing.active = {}, {}, 0
+Swing.rows, Swing.byKind, Swing.active, Swing.color = {}, {}, 0, COLOR
 
 AUI.Pages:Add({
 	id = "swing",
@@ -172,6 +189,35 @@ local function Restart(row, speed)
 	end
 end
 
+---Gives the main-hand row a fill, unless it has it.
+---@param color number[]
+local function Paint(color)
+	if color ~= Swing.color then
+		Swing.color = color
+		Swing.rows[1].bar:SetStatusBarColor(color[1], color[2], color[3])
+	end
+end
+
+---Returns spells by name, which the ranks of a spell share.
+---@param byId table<number, number[]>? the spells by spell ID, each with a fill
+---@return table<string, number[]>? byName nil when the client knows none of them
+local function LearnNames(byId)
+	local byName
+
+	if byId then
+		for id, color in pairs(byId) do
+			local name = C_Spell.GetSpellName(id)
+
+			if name then
+				byName = byName or {}
+				byName[name] = color
+			end
+		end
+	end
+
+	return byName
+end
+
 ---Begins the swings that run again, each at its weapon's speed.
 ---@param main number? the three speeds, as `UnitAttackSpeed` returns them
 ---@param off number?
@@ -226,6 +272,7 @@ function Swing:Enable()
 	end
 
 	FollowCast()
+	self:WatchClass()
 	self:UpdateShown()
 end
 
@@ -234,6 +281,7 @@ function Swing:Disable()
 		End(row)
 	end
 
+	self.shown = false
 	self.root:Hide()
 end
 
@@ -264,6 +312,39 @@ function Swing:Build()
 	end
 end
 
+---Learns what the player's class adds to the rows: for one with next-swing attacks, the main-hand row follows the
+---queued attack. A class that cannot be read is asked for again the next time the feature is turned on.
+function Swing:WatchClass()
+	if not self.class then
+		local _, class = UnitClass("player")
+
+		class = AUI:Readable(class)
+
+		if not class then
+			return
+		end
+
+		self.class = class
+		self.attacks = LearnNames(NEXT_SWING[class])
+	end
+end
+
+---Follows what colors a row while the rows show, and nothing of it while they are hidden: the action bar's state, for a
+---class with next-swing attacks.
+---@param shown boolean
+function Swing:WatchRows(shown)
+	local owner = self.owner
+
+	if self.attacks then
+		if shown then
+			owner:On("ACTIONBAR_UPDATE_STATE", self.ReadQueue)
+			self:ReadQueue()
+		else
+			owner:Off("ACTIONBAR_UPDATE_STATE")
+		end
+	end
+end
+
 ---Places the root at once, also in combat, since nothing of it is protected, and lays the rows out under one another
 ---in whole physical pixels, each bar clear of its border.
 function Swing:Place()
@@ -284,9 +365,15 @@ function Swing:Place()
 end
 
 ---Shows the root in combat, while a swing runs or has just landed, and in test mode. Combat is read from the unit, as
----the fade rule reads it.
+---the fade rule reads it. What colors a row is followed only while the root shows.
 function Swing:UpdateShown()
-	self.root:SetShown(self.testing or self.active > 0 or FadeRule:InCombat())
+	local shown = self.testing or self.active > 0 or FadeRule:InCombat()
+
+	if shown ~= self.shown then
+		self.shown = shown
+		self.root:SetShown(shown)
+		self:WatchRows(shown)
+	end
 end
 
 ---Follows a swing the player has begun. In test mode the rows keep their sample content.
@@ -308,6 +395,27 @@ function Swing:OnSwing(_, seconds, kind)
 	if idle then
 		self:UpdateShown()
 	end
+
+	-- The swing before it may have taken the queued attack with it.
+	if self.attacks and row == self.rows[1] then
+		self:ReadQueue()
+	end
+end
+
+---Gives the main-hand row the fill of the next-swing attack that is queued, or its own. It runs with the action bar's
+---state and with a main-hand swing.
+function Swing:ReadQueue()
+	local color = COLOR
+
+	for name, own in pairs(self.attacks) do
+		if AUI:Readable(C_Spell.IsCurrentSpell(name)) then
+			color = own
+
+			break
+		end
+	end
+
+	Paint(color)
 end
 
 ---Begins the swings that run again when a weapon is moved into or out of its place, as Blizzard's swing timer does on
