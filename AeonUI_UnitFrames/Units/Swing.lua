@@ -64,8 +64,10 @@ local SEAL_BAR = {
 	direction = Enum.StatusBarTimerDirection.RemainingTime,
 }
 
--- A hunter's Auto Shot is a cast over the end of the ranged swing, which moving holds up: the cast's length in seconds,
--- and the color of its part of the ranged row while the player stands, #4DD959, and moves, #F23333.
+-- A hunter's Auto Shot and the Shoot of a wand are a cast over the end of the ranged swing, which moving holds up: the
+-- classes that have one, the cast's length in seconds, and the color of its part of the ranged row while the player
+-- stands, #4DD959, and moves, #F23333.
+local SHOT_CLASSES = { HUNTER = true, PRIEST = true, MAGE = true, WARLOCK = true }
 local SHOT_CAST = 0.5
 local STANDING_COLOR = { 77 / 255, 217 / 255, 89 / 255, 0.6 }
 local MOVING_COLOR = { 242 / 255, 51 / 255, 51 / 255, 0.6 }
@@ -117,8 +119,8 @@ local settings = {
 ---@field ends number? when the running swing lands, as `GetTime` counts; nil while the row is empty
 ---@field due number? when the row's timer is to act, as `GetTime` counts; nil while none is set
 ---@field OnTimer fun() what the row's timer calls
----@field window StatusBar? on a hunter's ranged row: the part of the swing that is Auto Shot's cast, shown while a
----swing runs
+---@field window StatusBar? on the ranged row of a class whose shot is a cast: the part of the swing that is the cast,
+---shown while a swing runs
 
 ---The Swing Timer, on Forever: a row each for the main hand, the off hand and the ranged weapon, in fixed places under
 ---one root. A row fills over its weapon's swing and is empty between swings and without a weapon. A paladin has the
@@ -136,6 +138,7 @@ local settings = {
 ---class without one
 ---@field seal UFSwingSeal? a paladin's seal row; nil for another class
 ---@field color number[] the main-hand row's fill
+---@field shot number? a hunter's ranged speed as it was last read
 ---@field cast Frame? the Player Cast Bar's root, once that bar is made
 ---@field watching boolean? whether that root has the hooks
 local Swing = AUI.Features:New("swing", settings) --[[@as UFSwing]]
@@ -260,7 +263,7 @@ local function Paint(color)
 	end
 end
 
----Colors the Auto Shot window by whether the player moves.
+---Colors the shot's window by whether the player moves.
 ---@param window StatusBar
 ---@param moving boolean
 local function PaintWindow(window, moving)
@@ -269,7 +272,7 @@ local function PaintWindow(window, moving)
 	window:SetStatusBarColor(color[1], color[2], color[3], color[4])
 end
 
----Creates the Auto Shot window over a row's bar, hidden: a bar of its own that fills from the end the swing lands on.
+---Creates the shot's window over a row's bar, hidden: a bar of its own that fills from the end the swing lands on.
 ---@param row UFSwingRow
 ---@return StatusBar
 local function CreateWindow(row)
@@ -391,6 +394,25 @@ local function RestartAll(main, off, ranged)
 	Restart(rows[3], ranged)
 end
 
+---Keeps a hunter's ranged speed while it can be read, for a melee swing in a fight that makes it secret.
+---@param speed number? the third of the speeds `UnitAttackSpeed` returns
+local function KeepRanged(_, _, speed)
+	Swing.shot = AUI:Readable(speed, Swing.shot)
+end
+
+---Begins the ranged row's swing again, running or not: at the ranged weapon's speed; while that speed is secret, at the
+---length of the row's last swing or else at the speed last read; and not at all without a ranged weapon.
+---@param speed number? the third of the speeds `UnitAttackSpeed` returns
+local function BeginRanged(_, _, speed)
+	local row = Swing.rows[3]
+
+	speed = AUI:Readable(speed, row.seconds or Swing.shot)
+
+	if speed and speed > 0 then
+		Start(row, speed)
+	end
+end
+
 ---Hides the main-hand row while the Player Cast Bar shows, which lies in its place. It also runs as that bar's root
 ---shows and hides: a hook cannot be taken off again, so it does nothing while the feature is off.
 local function FollowCast()
@@ -472,8 +494,8 @@ end
 
 ---Learns what the player's class adds to the rows, once: for one with next-swing attacks, the main-hand row follows the
 ---queued attack; a paladin has the seal row in the place of the off-hand and the ranged row, whose swings are then not
----followed; a hunter's ranged row shows Auto Shot's cast. A class that cannot be read is asked for again the next time
----the feature is turned on.
+---followed; the ranged row of a hunter and of a class with a wand shows the shot's cast. A class that cannot be read is
+---asked for again the next time the feature is turned on.
 function Swing:WatchClass()
 	if not self.class then
 		local _, class = UnitClass("player")
@@ -494,14 +516,18 @@ function Swing:WatchClass()
 			rows[3]:Hide()
 			byKind[ROWS[2].kind], byKind[ROWS[3].kind] = nil, nil
 			self.seal = CreateSeal(self.root, rows[2], rows[3])
-		elseif class == "HUNTER" then
+		elseif SHOT_CLASSES[class] then
 			self.rows[3].window = CreateWindow(self.rows[3])
 		end
+	end
+
+	if self.class == "HUNTER" then
+		KeepRanged(UnitAttackSpeed("player"))
 	end
 end
 
 ---Follows what colors a row while the rows show, and nothing of it while they are hidden: the action bar's state, for a
----class with next-swing attacks, and a hunter's moves.
+---class with next-swing attacks, and the moves of a class whose shot is a cast.
 ---@param shown boolean
 function Swing:WatchRows(shown)
 	local owner, window = self.owner, self.rows[3].window
@@ -584,9 +610,18 @@ function Swing:OnSwing(_, seconds, kind)
 		self:UpdateShown()
 	end
 
+	if row ~= self.rows[1] then
+		return
+	end
+
 	-- The swing before it may have taken the queued attack with it.
-	if self.attacks and row == self.rows[1] then
+	if self.attacks then
 		self:ReadQueue()
+	end
+
+	-- A hunter's melee swing holds Auto Shot back by a whole ranged swing, and the client reports no ranged swing for it.
+	if self.class == "HUNTER" then
+		BeginRanged(UnitAttackSpeed("player"))
 	end
 end
 
@@ -618,6 +653,10 @@ end
 ---Begins the swings that run again when a weapon is moved into or out of its place, as Blizzard's swing timer does on
 ---the same event.
 function Swing:OnWeaponChanged()
+	if self.class == "HUNTER" then
+		KeepRanged(UnitAttackSpeed("player"))
+	end
+
 	if self.active == 0 then
 		return
 	end
