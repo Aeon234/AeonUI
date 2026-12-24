@@ -6,6 +6,7 @@ local CastBar = UF.CastBar
 local FadeRule = UF.FadeRule
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
+local Absorbs = UF.Absorbs
 local Test = UF.Test
 
 -- The cast bar's fill, #D6D6D6.
@@ -46,6 +47,7 @@ local settings = {
 		apply = "Place",
 	},
 	border = AUI.General:FrameBorder("Place"),
+	absorbs = Absorbs:Setting(),
 	castbar = CastBar:Settings(413, 17),
 }
 
@@ -57,6 +59,7 @@ local settings = {
 local Player = AUI.Features:New("player", settings) --[[@as UFPlayer]]
 UF.Player = Player
 Frames:Attach(Player)
+Absorbs:Attach(Player)
 CastBar:Attach(Player, "AeonUIPlayerCastBar", CAST_COLOR)
 Player.auraRows = {}
 
@@ -71,7 +74,14 @@ AUI.Pages:Add({
 		{
 			id = "frame",
 			label = L["Frame"],
-			rows = { settings.enabled, settings.position, settings.width, settings.height, settings.border },
+			rows = {
+				settings.enabled,
+				settings.position,
+				settings.width,
+				settings.height,
+				settings.border,
+				settings.absorbs,
+			},
 		},
 		CastBar:Tab(settings.castbar),
 		{ id = "auras", label = BUFFOPTIONS_LABEL, rows = Player.auraRows },
@@ -117,6 +127,7 @@ function Player:Build(frame)
 	local ammo = UF.Ammo and UF.Ammo:Build(frame)
 
 	frame.Health = HealthBar:Create(frame, "RIGHT", -6, true)
+	Absorbs:Build(self, frame, frame.Health)
 	frame.Health.PreUpdate = FadeRule:HealthSink(self, frame)
 	-- Also after a loading screen and when the frame shows.
 	frame.PostUpdate = function()
@@ -147,6 +158,8 @@ end
 ---fight replaces the earlier one.
 ---@param on boolean
 function Player:SetOn(on)
+	-- A setting may have changed while the frame was off. A frame still to be made has no bar yet.
+	Absorbs.Sync(self)
 	Frames:Toggle(self, "player", "AeonUIPlayer", on)
 	-- The setting may have changed while the frame was off or still to be made.
 	self:ToggleCastBarNow()
@@ -159,6 +172,7 @@ function Player:FillTest()
 	local health, cast = frame.Health, frame.Castbar
 
 	Test:FillBar(health, TEST_HEALTH)
+	Absorbs:FillTest(health)
 	health.text:SetFormattedText("%d | %d%%", TEST_HEALTH, TEST_HEALTH)
 	-- The low-health edge shows from 40% down.
 	health.edge--[[@as Frame]]:SetAlpha(0)

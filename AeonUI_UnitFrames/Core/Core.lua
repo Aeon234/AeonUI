@@ -6,6 +6,7 @@
 ---@field BarText UFBarText
 ---@field HealthBar UFHealthBarFactory
 ---@field CastBar UFCastBarFactory
+---@field Absorbs UFAbsorbs
 ---@field Auras UFAuras
 ---@field Test UFTest
 ---@field Player UFPlayer

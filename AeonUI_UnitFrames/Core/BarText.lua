@@ -2,14 +2,16 @@ local AUI, UF = AeonUI, select(2, ...)
 
 ---Creates the texts on a status bar: white, on one frame that clips them to the bar.
 ---@class UFBarText
-local BarText = {}
+---@field level integer how many frame levels over a health bar its holder lies, with what else lies over the bar's parts
+local BarText = { level = 5 }
 UF.BarText = BarText
 
 -- The frame that holds each bar's texts.
 ---@type table<StatusBar, Frame>
 local holders = {}
 
----Returns the frame that holds a bar's texts, a level above the bar, made on the first request.
+---Returns the frame that holds a bar's texts, made on the first request a level above the bar. A health bar raises it
+---to `level`.
 ---@param bar StatusBar
 ---@return Frame
 function BarText:Holder(bar)

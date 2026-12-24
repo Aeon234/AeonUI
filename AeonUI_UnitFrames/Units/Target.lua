@@ -5,6 +5,7 @@ local L = AUI.L
 local CastBar = UF.CastBar
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
+local Absorbs = UF.Absorbs
 local Pixel = AUI.Pixel
 local Test = UF.Test
 
@@ -81,6 +82,7 @@ local settings = {
 		apply = "Place",
 	},
 	border = AUI.General:FrameBorder("Place"),
+	absorbs = Absorbs:Setting(),
 	castbar = CastBar:Settings(545, 26),
 	auras = {
 		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true, apply = "ToggleAuras" },
@@ -103,6 +105,7 @@ local settings = {
 local Target = AUI.Features:New("target", settings) --[[@as UFTarget]]
 UF.Target = Target
 Frames:Attach(Target)
+Absorbs:Attach(Target)
 CastBar:Attach(Target, "AeonUITargetCastBar", CAST_COLOR)
 
 AUI.Pages:Add({
@@ -116,7 +119,14 @@ AUI.Pages:Add({
 		{
 			id = "frame",
 			label = L["Frame"],
-			rows = { settings.enabled, settings.position, settings.width, settings.height, settings.border },
+			rows = {
+				settings.enabled,
+				settings.position,
+				settings.width,
+				settings.height,
+				settings.border,
+				settings.absorbs,
+			},
 		},
 		CastBar:Tab(settings.castbar),
 		{
@@ -184,8 +194,8 @@ end
 local function CreatePower(frame)
 	local bar = HealthBar:CreateBar(frame) --[[@as UFPowerBar]]
 
-	-- Above the health bar, one level over the frame, and its text, two levels over it.
-	bar:SetFrameLevel(frame:GetFrameLevel() + 3)
+	-- Above the health bar, one level over the frame, and its texts, `BarText.level` over that.
+	bar:SetFrameLevel(frame:GetFrameLevel() + UF.BarText.level + 2)
 
 	local backing = HealthBar:CreateBacking(bar)
 	local line = Pixel:Texture(bar)
@@ -221,13 +231,15 @@ local function LayoutPower(frame)
 end
 
 ---Creates the hanging row: the level tag at the left, and the name in the rest of the width, where the client cuts it.
----They are regions of the health bar, so they lie over its fill and the border, and under the health text.
+---They are regions of the health bar's overlay, so they lie over its fill, its parts and the border, and under the health
+---text.
 ---@param frame UFUnitFrame
 ---@param bar UFHealthBar
 ---@return FontString level
 ---@return FontString name
 local function CreateRow(frame, bar)
-	local level, name = bar:CreateFontString(nil, "OVERLAY"), bar:CreateFontString(nil, "OVERLAY")
+	local overlay = HealthBar:Overlay(bar)
+	local level, name = overlay:CreateFontString(nil, "OVERLAY"), overlay:CreateFontString(nil, "OVERLAY")
 	local family = AUI.Fonts:Get(ROW_SIZE, "OUTLINE")
 
 	-- Held at one point, so it is as wide as its text.
@@ -313,6 +325,7 @@ function Target:Build(frame)
 
 	local power = CreatePower(frame)
 	local health = HealthBar:Create(frame, "LEFT", 6)
+	Absorbs:Build(self, frame, health)
 	local border = health.border
 
 	-- The strip lies along the health bar's bottom, where an art border cuts the corners.
@@ -373,6 +386,8 @@ end
 ---fight replaces the earlier one.
 ---@param on boolean
 function Target:SetOn(on)
+	-- A setting may have changed while the frame was off. A frame still to be made has no bar yet.
+	Absorbs.Sync(self)
 	Frames:Toggle(self, "target", "AeonUITarget", on)
 	-- The settings may have changed while the frame was off or still to be made.
 	self:ToggleCastBarNow()
@@ -444,6 +459,7 @@ function Target:FillTest()
 	local r, g, b = frame.colors.reaction[2]:GetRGB()
 
 	Test:FillBar(health, TEST_HEALTH)
+	Absorbs:FillTest(health)
 	HealthBar:SetColor(health, r, g, b)
 	health.text:SetFormattedText("%d | %d%%", TEST_HEALTH, TEST_HEALTH)
 

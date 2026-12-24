@@ -5,6 +5,7 @@ local L = AUI.L
 local FadeRule = UF.FadeRule
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
+local Absorbs = UF.Absorbs
 local Test = UF.Test
 
 -- The name's font size, and how far it stays from each end of the bar, in units.
@@ -48,6 +49,7 @@ local settings = {
 		apply = "Place",
 	},
 	border = AUI.General:FrameBorder("Place"),
+	absorbs = Absorbs:Setting(),
 }
 
 ---Target of Target. The client's unit watch shows it while the target has a target. It is whole in combat and faded out
@@ -57,6 +59,7 @@ local settings = {
 local TargetTarget = AUI.Features:New("targettarget", settings) --[[@as UFTargetTarget]]
 UF.TargetTarget = TargetTarget
 Frames:Attach(TargetTarget)
+Absorbs:Attach(TargetTarget)
 
 AUI.Pages:Add({
 	id = "targettarget",
@@ -65,7 +68,14 @@ AUI.Pages:Add({
 	glyph = "UI-HUD-UnitFrame-Target-HighLevelTarget_Icon",
 	gate = settings.enabled,
 	test = { "targettarget", "target" },
-	rows = { settings.enabled, settings.position, settings.width, settings.height, settings.border },
+	rows = {
+		settings.enabled,
+		settings.position,
+		settings.width,
+		settings.height,
+		settings.border,
+		settings.absorbs,
+	},
 })
 
 -- One function for every ticker.
@@ -99,6 +109,7 @@ function TargetTarget:Build(frame)
 	self.frame = frame
 
 	local health = HealthBar:Create(frame)
+	Absorbs:Build(self, frame, health)
 	local name = UF.BarText:Create(health, NAME_SIZE, "LEFT", NAME_SPACING)
 
 	UF.BarText:EndAt(name, health, -NAME_SPACING, "CENTER")
@@ -158,6 +169,8 @@ end
 ---fight replaces the earlier one.
 ---@param on boolean
 function TargetTarget:SetOn(on)
+	-- A setting may have changed while the frame was off. A frame still to be made has no bar yet.
+	Absorbs.Sync(self)
 	Frames:Toggle(self, "targettarget", "AeonUITargetTarget", on)
 	-- A frame without a unit gets no update, and its fade is to be over before it first shows.
 	self:UpdateFade()
@@ -171,6 +184,7 @@ function TargetTarget:FillTest()
 	local r, g, b = frame.colors.reaction[5]:GetRGB()
 
 	Test:FillBar(health, TEST_HEALTH)
+	Absorbs:FillTest(health)
 	HealthBar:SetColor(health, r, g, b)
 	health.text:SetText(PLAYER)
 end

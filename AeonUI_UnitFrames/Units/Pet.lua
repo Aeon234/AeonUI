@@ -5,6 +5,7 @@ local L = AUI.L
 local FadeRule = UF.FadeRule
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
+local Absorbs = UF.Absorbs
 local Test = UF.Test
 
 -- The name's font size, and how far it stays from each end of the bar, in units.
@@ -45,6 +46,7 @@ local settings = {
 		apply = "Place",
 	},
 	border = AUI.General:FrameBorder("Place"),
+	absorbs = Absorbs:Setting(),
 }
 
 ---The Pet Frame. The client's unit watch shows it while there is a pet, and oUF points it at the player while the player
@@ -54,6 +56,7 @@ local settings = {
 local Pet = AUI.Features:New("pet", settings) --[[@as UFPet]]
 UF.Pet = Pet
 Frames:Attach(Pet)
+Absorbs:Attach(Pet)
 
 AUI.Pages:Add({
 	id = "pet",
@@ -62,7 +65,14 @@ AUI.Pages:Add({
 	glyph = "WildBattlePetCapturable",
 	gate = settings.enabled,
 	test = { "pet" },
-	rows = { settings.enabled, settings.position, settings.width, settings.height, settings.border },
+	rows = {
+		settings.enabled,
+		settings.position,
+		settings.width,
+		settings.height,
+		settings.border,
+		settings.absorbs,
+	},
 })
 
 function Pet:Enable()
@@ -90,6 +100,7 @@ function Pet:Build(frame)
 	self.frame = frame
 
 	local health = HealthBar:Create(frame)
+	Absorbs:Build(self, frame, health)
 	local name = UF.BarText:Create(health, NAME_SIZE, "LEFT", NAME_SPACING)
 	local happiness = UF.Happiness and UF.Happiness:Build(frame, health)
 
@@ -143,6 +154,8 @@ end
 ---fight replaces the earlier one.
 ---@param on boolean
 function Pet:SetOn(on)
+	-- A setting may have changed while the frame was off. A frame still to be made has no bar yet.
+	Absorbs.Sync(self)
 	Frames:Toggle(self, "pet", "AeonUIPet", on)
 end
 
@@ -154,6 +167,7 @@ function Pet:FillTest()
 	local r, g, b = frame.colors.reaction[5]:GetRGB()
 
 	Test:FillBar(health, TEST_HEALTH)
+	Absorbs:FillTest(health)
 	HealthBar:SetColor(health, r, g, b)
 	health.text:SetText(PET)
 

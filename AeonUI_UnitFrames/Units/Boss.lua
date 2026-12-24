@@ -5,6 +5,7 @@ local L = AUI.L
 local CastBar = UF.CastBar
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
+local Absorbs = UF.Absorbs
 local Pixel = AUI.Pixel
 local Test = UF.Test
 local BarText = UF.BarText
@@ -72,6 +73,7 @@ local settings = {
 		apply = "Place",
 	},
 	border = AUI.General:FrameBorder("Place"),
+	absorbs = Absorbs:Setting(),
 }
 
 ---A boss frame: the health bar with two rows of text, over its cast bar, which keeps its place while there is no cast.
@@ -92,6 +94,7 @@ local settings = {
 local Boss = AUI.Features:New("boss", settings) --[[@as UFBoss]]
 UF.Boss = Boss
 Frames:Attach(Boss)
+Absorbs:Attach(Boss)
 Boss.frames = {}
 
 AUI.Pages:Add({
@@ -101,7 +104,14 @@ AUI.Pages:Add({
 	glyph = "nameplates-icon-elite-gold",
 	gate = settings.enabled,
 	test = { "boss" },
-	rows = { settings.enabled, settings.position, settings.width, settings.height, settings.border },
+	rows = {
+		settings.enabled,
+		settings.position,
+		settings.width,
+		settings.height,
+		settings.border,
+		settings.absorbs,
+	},
 })
 
 ---Writes the unit's name.
@@ -250,15 +260,17 @@ function Boss:Build(frame)
 
 	local body = CreateFrame("Frame", nil, frame)
 	local health = HealthBar:Create(body --[[@as UFUnitFrame]])
+	Absorbs:Build(self, frame, health)
 	local name = BarText:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING, ROW_OFFSET)
-	local percent, target = health:CreateFontString(nil, "OVERLAY"), health:CreateFontString(nil, "OVERLAY")
-	local marker = health:CreateTexture(nil, "OVERLAY")
+	local overlay = HealthBar:Overlay(health)
+	local percent, target = overlay:CreateFontString(nil, "OVERLAY"), overlay:CreateFontString(nil, "OVERLAY")
+	local marker = overlay:CreateTexture(nil, "OVERLAY")
 	local outlined = AUI.Fonts:Get(TEXT_SIZE, "OUTLINE")
 
 	BarText:EndAt(name, health, -(TEXT_SPACING + TARGET_WIDTH + TEXT_SPACING), "LEFT", ROW_OFFSET)
 	health.name = name
 	health.text = BarText:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING, -ROW_OFFSET)
-	health.PostUpdate = HealthBar.WriteHealth
+	health.Write = HealthBar.WriteHealth
 
 	percent:SetFontObject(outlined)
 	percent:SetTextColor(PERCENT_COLOR[1], PERCENT_COLOR[2], PERCENT_COLOR[3])
@@ -310,6 +322,8 @@ end
 ---fight replaces the earlier one.
 ---@param on boolean
 function Boss:SetOn(on)
+	-- A setting may have changed while the frame was off. A frame still to be made has no bar yet.
+	Absorbs.Sync(self)
 	Frames:ToggleMembers(self, "boss", "AeonUIBoss", COUNT, on)
 end
 
@@ -340,6 +354,7 @@ function Boss:FillTest()
 		local r, g, b = frame.colors.reaction[2]:GetRGB()
 
 		Test:FillBar(health, TEST_HEALTH)
+		Absorbs:FillTest(health)
 		HealthBar:SetColor(health, r, g, b)
 		health.text:SetFormattedText("%d | %d%%", TEST_HEALTH, TEST_HEALTH)
 		health.name--[[@as FontString]]:SetFormattedText("%s %d", BOSS, index)

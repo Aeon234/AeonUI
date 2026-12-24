@@ -50,7 +50,7 @@ function Happiness:Build(frame, health)
 		return nil
 	end
 
-	local icon = health:CreateTexture(nil, "OVERLAY")
+	local icon = UF.HealthBar:Overlay(health):CreateTexture(nil, "OVERLAY")
 
 	icon:SetSize(SIZE, SIZE)
 	icon:SetPoint("LEFT", health, "LEFT", SPACING, 0)

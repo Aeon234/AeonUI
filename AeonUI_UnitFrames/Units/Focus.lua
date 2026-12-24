@@ -5,6 +5,7 @@ local L = AUI.L
 local CastBar = UF.CastBar
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
+local Absorbs = UF.Absorbs
 local Test = UF.Test
 local BarText = UF.BarText
 
@@ -51,6 +52,7 @@ local settings = {
 		apply = "Place",
 	},
 	border = AUI.General:FrameBorder("Place"),
+	absorbs = Absorbs:Setting(),
 	castbar = CastBar:Settings(573, 26),
 }
 
@@ -60,6 +62,7 @@ local settings = {
 local Focus = AUI.Features:New("focus", settings) --[[@as UFFocus]]
 UF.Focus = Focus
 Frames:Attach(Focus)
+Absorbs:Attach(Focus)
 CastBar:Attach(Focus, "AeonUIFocusCastBar", CAST_COLOR)
 
 AUI.Pages:Add({
@@ -73,14 +76,21 @@ AUI.Pages:Add({
 		{
 			id = "frame",
 			label = L["Frame"],
-			rows = { settings.enabled, settings.position, settings.width, settings.height, settings.border },
+			rows = {
+				settings.enabled,
+				settings.position,
+				settings.width,
+				settings.height,
+				settings.border,
+				settings.absorbs,
+			},
 		},
 		CastBar:Tab(settings.castbar),
 	},
 })
 
----Writes how many percent of its maximum the unit's health is. It is secret and goes to the client unread. oUF calls it
----with every update of the element.
+---Writes how many percent of its maximum the unit's health is. It is secret and goes to the client unread. It is the
+---health bar's `Write`.
 ---@param bar UFHealthBar
 ---@param unit string
 local function UpdateHealth(bar, unit)
@@ -115,11 +125,12 @@ function Focus:Build(frame)
 	self.frame = frame
 
 	local health = HealthBar:Create(frame)
+	Absorbs:Build(self, frame, health)
 	local name = BarText:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING)
 
 	BarText:EndAt(name, health, -(TEXT_SPACING + PERCENT_WIDTH + TEXT_SPACING), "LEFT")
 	health.text = BarText:Create(health, TEXT_SIZE, "RIGHT", -TEXT_SPACING)
-	health.PostUpdate = UpdateHealth
+	health.Write = UpdateHealth
 	self.name = name
 
 	frame.PreUpdate = HealthBar.ClearColor
@@ -149,6 +160,8 @@ end
 ---fight replaces the earlier one.
 ---@param on boolean
 function Focus:SetOn(on)
+	-- A setting may have changed while the frame was off. A frame still to be made has no bar yet.
+	Absorbs.Sync(self)
 	Frames:Toggle(self, "focus", "AeonUIFocus", on)
 	-- The setting may have changed while the frame was off or still to be made.
 	self:ToggleCastBarNow()
@@ -164,6 +177,7 @@ function Focus:FillTest()
 	local r, g, b = frame.colors.reaction[2]:GetRGB()
 
 	Test:FillBar(health, TEST_HEALTH)
+	Absorbs:FillTest(health)
 	HealthBar:SetColor(health, r, g, b)
 	health.text:SetFormattedText("%d%%", TEST_HEALTH)
 	name:SetText(FOCUS)
