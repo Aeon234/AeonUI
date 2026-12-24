@@ -77,7 +77,8 @@ L["Height"] = "Height"
 -- A frame's position as one setting (settings pages)
 L["Position"] = "Position"
 
--- The General page's rows that the client has no word for (General)
+-- The General page's first header, and its rows that the client has no word for (General)
+L["Borders"] = "Borders"
 L["Forever and Thin Color"] = "Forever and Thin Color"
 L["Shadow"] = "Shadow"
 

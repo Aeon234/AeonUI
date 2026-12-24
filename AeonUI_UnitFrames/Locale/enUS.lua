@@ -11,8 +11,7 @@ L["Target Auras"] = "Target Auras"
 -- The first tab of a unit frame's settings page (Units)
 L["Frame"] = "Frame"
 
--- The page of what every unit frame shares, and its rows (Look)
-L["Global Settings"] = "Global Settings"
+-- The rows of what every unit frame shares, on the General page (Look)
 L["Font"] = "Font"
 L["Bar Texture"] = "Bar Texture"
 L["Thick Outline"] = "Thick Outline"

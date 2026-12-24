@@ -17,6 +17,8 @@ local NAMES = {
 ---The `general` settings group, which no feature owns: the border every frame has that names none of its own.
 ---@class AUIGeneral
 ---@field settings table the group's declared tree
+---@field rows (AUISetting|AUIPageHeader)[] the General page's rows; an addon adds its sections after the base's
+---@field test string[] the ids of the features the page puts in test mode; an addon adds its own
 local General = {}
 AUI.General = General
 
@@ -72,10 +74,20 @@ function General:FrameBorder(apply)
 	} --[[@as AUISetting]]
 end
 
+General.rows = {
+	{ header = L["Borders"] },
+	General.settings.border,
+	General.settings.color,
+	General.settings.artColor,
+	General.settings.shadow,
+}
+General.test = {}
+
 AUI.Pages:Add({
 	id = "general",
 	group = GENERAL,
 	label = GENERAL,
 	glyph = "questlog-icon-setting",
-	rows = { General.settings.border, General.settings.color, General.settings.artColor, General.settings.shadow },
+	test = General.test,
+	rows = General.rows,
 })

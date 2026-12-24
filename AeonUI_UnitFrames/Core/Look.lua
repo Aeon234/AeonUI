@@ -115,11 +115,15 @@ Look.settings = AUI.Store:Declare("unitframes", {
 	},
 }, Follow)
 
-AUI.Pages:Add({
-	id = "unitframes",
-	group = UNITFRAME_LABEL,
-	label = L["Global Settings"],
-	glyph = "GM-icon-settings",
-	test = { "player", "target", "targettarget", "focus", "pet", "boss" },
-	rows = { Look.settings.font, Look.settings.outline, Look.settings.texture },
-})
+-- The group's sections of the General page, which is in test mode for every unit frame while it is open.
+local rows, test = AUI.General.rows, AUI.General.test
+
+rows[#rows + 1] = { header = LOCALE_TEXT_LABEL }
+rows[#rows + 1] = Look.settings.font
+rows[#rows + 1] = Look.settings.outline
+rows[#rows + 1] = { header = HUD_EDIT_MODE_SETTING_ENCOUNTER_EVENTS_TYPE_BARS }
+rows[#rows + 1] = Look.settings.texture
+
+for _, id in ipairs({ "player", "target", "targettarget", "focus", "pet", "boss" }) do
+	test[#test + 1] = id
+end
