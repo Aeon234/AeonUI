@@ -12,6 +12,8 @@ Locale\Locale.xml
 Core\Core.xml
 Units\Units.xml
 Units\Swing.lua [AllowLoadGameType forever, camelot][ExcludeLoadGameType standard]
+Units\Ammo.lua [AllowLoadGameType forever, camelot][ExcludeLoadGameType standard]
+Units\Happiness.lua [AllowLoadGameType forever, camelot][ExcludeLoadGameType standard]
 
 #@do-not-package@
 Dev\Dev.lua

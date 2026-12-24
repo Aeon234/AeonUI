@@ -91,6 +91,7 @@ function Pet:Build(frame)
 
 	local health = HealthBar:Create(frame)
 	local name = UF.BarText:Create(health, NAME_SIZE, "LEFT", NAME_SPACING)
+	local happiness = UF.Happiness and UF.Happiness:Build(frame, health)
 
 	UF.BarText:EndAt(name, health, -NAME_SPACING, "CENTER")
 	health.text = name
@@ -102,7 +103,12 @@ function Pet:Build(frame)
 	frame.PostUpdate = function()
 		self:UpdateName()
 		self:UpdateFade()
+
+		if happiness then
+			happiness:Update()
+		end
 	end
+
 	-- Named last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
 	frame.Health = health
 end
@@ -150,4 +156,8 @@ function Pet:FillTest()
 	Test:FillBar(health, TEST_HEALTH)
 	HealthBar:SetColor(health, r, g, b)
 	health.text:SetText(PET)
+
+	if UF.Happiness then
+		UF.Happiness:FillTest()
+	end
 end

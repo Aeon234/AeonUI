@@ -87,6 +87,12 @@ function Player:Enable()
 	owner:On("PLAYER_REGEN_DISABLED", self.UpdateFade)
 	owner:On("PLAYER_REGEN_ENABLED", self.UpdateFade)
 	owner:On("PLAYER_TARGET_CHANGED", self.UpdateFade)
+
+	-- Its events ended as the frame was turned off, and a frame that is still on from before gets no update.
+	if UF.Ammo then
+		UF.Ammo:Update()
+	end
+
 	owner:AfterCombat(self.SetOn, true)
 	-- A frame that is still on from before gets no update.
 	self:UpdateFade()
@@ -107,11 +113,18 @@ end
 function Player:Build(frame)
 	-- Kept at once, so the frame can be turned off when a later line raises an error.
 	self.frame = frame
+
+	local ammo = UF.Ammo and UF.Ammo:Build(frame)
+
 	frame.Health = HealthBar:Create(frame, "RIGHT", -6, true)
 	frame.Health.PreUpdate = FadeRule:HealthSink(self, frame)
 	-- Also after a loading screen and when the frame shows.
 	frame.PostUpdate = function()
 		self:UpdateFade()
+
+		if ammo then
+			ammo:Update()
+		end
 	end
 end
 

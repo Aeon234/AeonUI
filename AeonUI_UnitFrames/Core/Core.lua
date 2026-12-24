@@ -17,6 +17,8 @@
 ---@field Buffs UFAuraBar
 ---@field Debuffs UFAuraBar
 ---@field Swing UFSwing? the Swing Timer; nil where its file does not load, which is on Retail
+---@field Ammo UFAmmo? the ammo text; nil on Retail
+---@field Happiness UFHappiness? the pet's mood icon; nil on Retail
 ---@field WriteName fun(self: UF, text: FontString, unit: string)
 local AUI, UF = AeonUI, select(2, ...)
 
