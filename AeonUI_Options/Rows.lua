@@ -33,10 +33,9 @@ local CONTROL_LEFT = -80
 
 local RESET_SIZE = 16
 
--- How wide a number's slider is, with its two buttons, and a position's dropdowns and boxes are, in units.
+-- How wide a slider is, with its two buttons, and each dropdown of a position is, in units.
 local SLIDER_WIDTH = 200
 local POINT_WIDTH = 116
-local OFFSET_WIDTH = 48
 
 -- What lies between two parts of one control, and what a box's art takes at its left beyond its own width, in units.
 local GAP = 5
@@ -228,6 +227,7 @@ end
 ---@field display fun(value: any) shows a value in the control
 ---@field controls table[] the parts of the control that take input; each has `SetEnabled`
 ---@field reset Button
+---@field label FontString the row's label; a row of several lines places it on its first
 local RowMixin = {}
 Options.RowMixin = RowMixin
 
@@ -503,11 +503,57 @@ local function FindSize(position)
 	end
 end
 
+---Returns how far under a row's top edge the middle of one of its lines lies, as a negative offset.
+---@param line integer
+---@return number
+local function LineY(line)
+	return -(HEIGHT / 2 + (line - 1) * (HEIGHT + Rows.spacing))
+end
+
+---Places a label on one of a row's lines, between the bounds a one-line row's label has.
+---@param label FontString
+---@param row Frame
+---@param line integer
+local function PlaceLabel(label, row, line)
+	local y = LineY(line)
+
+	label:ClearAllPoints()
+	label:SetPoint("LEFT", row, "TOPLEFT", LABEL_LEFT, y)
+	label:SetPoint("RIGHT", row, "TOP", RESET_LEFT - GAP, y)
+end
+
+-- A position is one row of three lines: its anchor, then each offset with a slider and a box.
 BUILDERS.position = function(row)
 	local setting = row.setting
+	-- What each offset's slider reads of a setting. shortcut: the bounds are the screen's as the row is built; rebuild
+	-- them if a resolution change is ever seen to matter.
+	local screenWidth = math.floor(Pixel:LayoutWidth() + 0.5)
+	local limits = {
+		[3] = { min = -screenWidth, max = screenWidth, step = 1 },
+		[4] = { min = -Pixel.layoutHeight, max = Pixel.layoutHeight, step = 1 },
+	}
+	-- Set while the sliders are given the stored offsets. A slider reports a value it was given, and cannot hold one
+	-- outside its bounds. That value is not the user's and is not written.
+	local showing = false
 
 	local function GetPosition()
 		return Store:Get(setting)
+	end
+
+	---@param index integer where the offset is in a position: 3 for X, 4 for Y
+	---@return MinimalSliderWithSteppersTemplate
+	local function CreateSlider(index)
+		return Controls:Slider(row, limits[index] --[[@as AUISetting]], function(value)
+			if showing then
+				return
+			end
+
+			local position = GetPosition()
+			local new = { position[1], position[2], position[3], position[4] }
+
+			new[index] = value
+			Write(row, new)
+		end, true)
 	end
 
 	local point, relativePoint, x, y = Controls:Position(row, GetPosition, function(newPoint, newRelativePoint)
@@ -525,22 +571,48 @@ BUILDERS.position = function(row)
 	end, function(newX, newY)
 		local position = GetPosition()
 
+		-- A typed offset is held inside its slider's bounds. The other one is kept as it is stored.
+		if newX ~= position[3] then
+			newX = math.max(limits[3].min, math.min(limits[3].max, newX))
+		end
+
+		if newY ~= position[4] then
+			newY = math.max(limits[4].min, math.min(limits[4].max, newY))
+		end
+
 		Write(row, { position[1], position[2], newX, newY })
 	end)
+	local xSlider, ySlider = CreateSlider(3), CreateSlider(4)
 
-	point:SetPoint("LEFT", row, "CENTER", CONTROL_LEFT, 0)
+	row.label:SetText(L["Anchor"])
+	PlaceLabel(row.label, row, 1)
+	PlaceLabel(Rows:Label(row, L["X Offset"]), row, 2)
+	PlaceLabel(Rows:Label(row, L["Y Offset"]), row, 3)
+	row:SetHeight(3 * HEIGHT + 2 * Rows.spacing)
+
+	row.reset:ClearAllPoints()
+	row.reset:SetPoint("LEFT", row, "TOP", RESET_LEFT, LineY(1))
+
+	point:SetPoint("LEFT", row, "TOP", CONTROL_LEFT, LineY(1))
 	point:SetWidth(POINT_WIDTH)
 	relativePoint:SetPoint("LEFT", CreatePartLabel(row, L["To"], point), "RIGHT", GAP, 0)
 	relativePoint:SetWidth(POINT_WIDTH)
-	x:SetPoint("LEFT", CreatePartLabel(row, L["X"], relativePoint), "RIGHT", GAP + BOX_ART, 0)
-	x:SetWidth(OFFSET_WIDTH)
-	y:SetPoint("LEFT", CreatePartLabel(row, L["Y"], x), "RIGHT", GAP + BOX_ART, 0)
-	y:SetWidth(OFFSET_WIDTH)
-	row.controls = { point, relativePoint, x, y }
+
+	xSlider:SetPoint("LEFT", row, "TOP", CONTROL_LEFT, LineY(2))
+	xSlider:SetWidth(SLIDER_WIDTH)
+	x:SetPoint("LEFT", xSlider, "RIGHT", GAP + BOX_ART, 0)
+	ySlider:SetPoint("LEFT", row, "TOP", CONTROL_LEFT, LineY(3))
+	ySlider:SetWidth(SLIDER_WIDTH)
+	y:SetPoint("LEFT", ySlider, "RIGHT", GAP + BOX_ART, 0)
+	row.controls = { point, relativePoint, xSlider, x, ySlider, y }
 
 	return function(value)
 		point:Update()
 		relativePoint:Update()
+		showing = true
+		xSlider:SetValue(value[3])
+		ySlider:SetValue(value[4])
+		showing = false
 		x:SetText(value[3])
 		y:SetText(value[4])
 	end
@@ -578,7 +650,7 @@ function RowMixin:Init(setting, write)
 	local reset = CreateFrame("Button", nil, self)
 
 	self.setting, self.write, self.reset = setting, write, reset
-	Rows:Label(self, setting.label --[[@as string]])
+	self.label = Rows:Label(self, setting.label --[[@as string]])
 
 	reset:SetSize(RESET_SIZE, RESET_SIZE)
 	reset:SetPoint("LEFT", self, "CENTER", RESET_LEFT, 0)

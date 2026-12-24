@@ -9,6 +9,11 @@ L["Profile: %s"] = "Profile: %s"
 -- Beside a found setting that is on several pages: how many places it has, and those pages (Search)
 L["%d places: %s"] = "%d places: %s"
 
+-- The three lines of a position's row (Rows)
+L["Anchor"] = "Anchor"
+L["X Offset"] = "X Offset"
+L["Y Offset"] = "Y Offset"
+
 -- The page of the profiles and its tabs (Profiles)
 L["Profiles"] = "Profiles"
 L["Profile"] = "Profile"
