@@ -17,7 +17,9 @@ local NAMES = {
 ---The `general` settings group, which no feature owns: the border every frame has that names none of its own.
 ---@class AUIGeneral
 ---@field settings table the group's declared tree
----@field rows (AUISetting|AUIPageHeader)[] the General page's rows; an addon adds its sections after the base's
+---@field rows (AUISetting|AUIPageHeader)[] the rows of the General page's first tab; an addon adds its sections after
+---the base's
+---@field tabs AUIPageTab[] the General page's tabs; an addon adds its own after the base's
 ---@field test string[] the ids of the features the page puts in test mode; an addon adds its own
 local General = {}
 AUI.General = General
@@ -81,6 +83,7 @@ General.rows = {
 	General.settings.artColor,
 	General.settings.shadow,
 }
+General.tabs = { { id = "look", label = L["Look"], rows = General.rows } }
 General.test = {}
 
 AUI.Pages:Add({
@@ -89,5 +92,5 @@ AUI.Pages:Add({
 	label = GENERAL,
 	glyph = "questlog-icon-setting",
 	test = General.test,
-	rows = General.rows,
+	tabs = General.tabs,
 })
