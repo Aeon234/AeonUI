@@ -115,6 +115,16 @@ function Player:Build(frame)
 	end
 end
 
+---Has the Swing Timer follow the cast bar, which lies over its main-hand row.
+---@param bar UFCastBar
+function Player:BuildCastBar(bar)
+	local swing = UF.Swing
+
+	if swing then
+		swing:WatchCastBar(bar.root)
+	end
+end
+
 ---Follows combat and the target.
 function Player:UpdateFade()
 	FadeRule:Follow(self, FadeRule:InCombat() or UnitExists("target"))

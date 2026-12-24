@@ -6,7 +6,7 @@
   "flavors": ["retail"],
 
   "globals": {
-    "read": ["LibStub", "SlashCmdList", "StaticPopupDialogs", "UISpecialFrames", "WOW_PROJECT_CAMELOT", "ClickCastFrames", "MODEL", "AuraContainerItemEnchantmentSlot"],
+    "read": ["LibStub", "SlashCmdList", "StaticPopupDialogs", "UISpecialFrames", "WOW_PROJECT_CAMELOT", "ClickCastFrames", "MODEL", "AuraContainerItemEnchantmentSlot", "SWING_TIMER_LABEL", "HUD_EDIT_MODE_SWING_TIMER_LABEL"],
     "write": ["AeonUI*", "SLASH_AEONUI*", "SlashCmdList", "GetMinimapShape", "BINDING_HEADER_AEONUI", "BINDING_NAME_AEONUI_*", "ClickCastFrames"]
   },
 

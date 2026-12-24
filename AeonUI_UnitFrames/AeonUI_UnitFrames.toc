@@ -11,6 +11,7 @@ Libs\embeds.xml
 Locale\Locale.xml
 Core\Core.xml
 Units\Units.xml
+Units\Swing.lua [AllowLoadGameType forever, camelot][ExcludeLoadGameType standard]
 
 #@do-not-package@
 Dev\Dev.lua
