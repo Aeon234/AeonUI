@@ -34,6 +34,12 @@ local NEXT_SWING = {
 	HUNTER = { [2973] = QUEUE_COLOR },
 }
 
+-- A hunter's Auto Shot is a cast over the end of the ranged swing, which moving holds up: the cast's length in seconds,
+-- and the color of its part of the ranged row while the player stands, #4DD959, and moves, #F23333.
+local SHOT_CAST = 0.5
+local STANDING_COLOR = { 77 / 255, 217 / 255, 89 / 255, 0.6 }
+local MOVING_COLOR = { 242 / 255, 51 / 255, 51 / 255, 0.6 }
+
 -- How long a row stays full after its swing has landed, in seconds.
 local GRACE = 0.25
 
@@ -73,6 +79,8 @@ local settings = {
 ---@field ends number? when the running swing lands, as `GetTime` counts; nil while the row is empty
 ---@field due number? when the row's timer is to act, as `GetTime` counts; nil while none is set
 ---@field OnTimer fun() what the row's timer calls
+---@field window StatusBar? on a hunter's ranged row: the part of the swing that is Auto Shot's cast, shown while a
+---swing runs
 
 ---The Swing Timer, on Forever: a row each for the main hand, the off hand and the ranged weapon, in fixed places under
 ---one root. A row fills over its weapon's swing and is empty between swings and without a weapon. The root shows in
@@ -115,6 +123,10 @@ local function End(row)
 	-- A range and a value in place of the swing's duration.
 	row.bar:SetMinMaxValues(0, 1)
 	row.bar:SetValue(0)
+
+	if row.window then
+		row.window:Hide()
+	end
 end
 
 ---Sets a row's timer.
@@ -156,10 +168,20 @@ end
 ---@param seconds number the swing's length, above zero
 local function Start(row, seconds)
 	local ends = GetTime() + seconds
-	local duration = row.duration
+	local duration, window = row.duration, row.window
 
 	if not row.ends then
 		Swing.active = Swing.active + 1
+	end
+
+	-- The client sizes the cast's share of the swing. A swing shorter than the cast is all cast.
+	if window then
+		if seconds ~= row.seconds then
+			window:SetMinMaxValues(0, seconds)
+			window:SetValue(SHOT_CAST)
+		end
+
+		window:Show()
 	end
 
 	row.seconds, row.ends = seconds, ends
@@ -196,6 +218,28 @@ local function Paint(color)
 		Swing.color = color
 		Swing.rows[1].bar:SetStatusBarColor(color[1], color[2], color[3])
 	end
+end
+
+---Colors the Auto Shot window by whether the player moves.
+---@param window StatusBar
+---@param moving boolean
+local function PaintWindow(window, moving)
+	local color = moving and MOVING_COLOR or STANDING_COLOR
+
+	window:SetStatusBarColor(color[1], color[2], color[3], color[4])
+end
+
+---Creates the Auto Shot window over a row's bar, hidden: a bar of its own that fills from the end the swing lands on.
+---@param row UFSwingRow
+---@return StatusBar
+local function CreateWindow(row)
+	local window = HealthBar:CreateBar(row.bar)
+
+	window:Hide()
+	window:SetAllPoints(row.bar)
+	window:SetReverseFill(true)
+
+	return window
 end
 
 ---Returns spells by name, which the ranks of a spell share.
@@ -313,7 +357,8 @@ function Swing:Build()
 end
 
 ---Learns what the player's class adds to the rows: for one with next-swing attacks, the main-hand row follows the
----queued attack. A class that cannot be read is asked for again the next time the feature is turned on.
+---queued attack, and a hunter's ranged row shows Auto Shot's cast. A class that cannot be read is asked for again the
+---next time the feature is turned on.
 function Swing:WatchClass()
 	if not self.class then
 		local _, class = UnitClass("player")
@@ -326,14 +371,18 @@ function Swing:WatchClass()
 
 		self.class = class
 		self.attacks = LearnNames(NEXT_SWING[class])
+
+		if class == "HUNTER" then
+			self.rows[3].window = CreateWindow(self.rows[3])
+		end
 	end
 end
 
 ---Follows what colors a row while the rows show, and nothing of it while they are hidden: the action bar's state, for a
----class with next-swing attacks.
+---class with next-swing attacks, and a hunter's moves.
 ---@param shown boolean
 function Swing:WatchRows(shown)
-	local owner = self.owner
+	local owner, window = self.owner, self.rows[3].window
 
 	if self.attacks then
 		if shown then
@@ -342,6 +391,19 @@ function Swing:WatchRows(shown)
 		else
 			owner:Off("ACTIONBAR_UPDATE_STATE")
 		end
+	end
+
+	if not window then
+		return
+	end
+
+	if shown then
+		owner:On("PLAYER_STARTED_MOVING", self.OnMoving)
+		owner:On("PLAYER_STOPPED_MOVING", self.OnMoving)
+		PaintWindow(window, IsPlayerMoving())
+	else
+		owner:Off("PLAYER_STARTED_MOVING")
+		owner:Off("PLAYER_STOPPED_MOVING")
 	end
 end
 
@@ -416,6 +478,15 @@ function Swing:ReadQueue()
 	end
 
 	Paint(color)
+end
+
+---Follows the player as they begin and end a move.
+---@param event string
+function Swing:OnMoving(event)
+	local window = self.rows[3].window
+	---@cast window -nil
+
+	PaintWindow(window, event == "PLAYER_STARTED_MOVING")
 end
 
 ---Begins the swings that run again when a weapon is moved into or out of its place, as Blizzard's swing timer does on
