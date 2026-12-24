@@ -34,6 +34,36 @@ local NEXT_SWING = {
 	HUNTER = { [2973] = QUEUE_COLOR },
 }
 
+-- A paladin's seals: each with the color of its bar on the seal row, and the spell IDs of its ranks, the first of which
+-- names it.
+local SEALS = {
+	-- Righteousness, #F2D966
+	{
+		color = { 242 / 255, 217 / 255, 102 / 255 },
+		ids = { 20154, 21084, 20287, 20288, 20289, 20290, 20291, 20292, 20293, 27155 },
+	},
+	-- The Crusader, #F28C33
+	{ color = { 242 / 255, 140 / 255, 51 / 255 }, ids = { 21082, 20162, 20305, 20306, 20307, 20308, 27158 } },
+	-- Command, #BF59F2
+	{ color = { 191 / 255, 89 / 255, 242 / 255 }, ids = { 20375, 20915, 20918, 20919, 20920, 27170 } },
+	-- Justice, #99A6BF
+	{ color = { 153 / 255, 166 / 255, 191 / 255 }, ids = { 20164 } },
+	-- Light, #FFF2B3
+	{ color = { 1, 242 / 255, 179 / 255 }, ids = { 20165, 20347, 20348, 20349, 27160 } },
+	-- Wisdom, #59A6FF
+	{ color = { 89 / 255, 166 / 255, 1 }, ids = { 20166, 20356, 20357, 27166 } },
+	-- Fury, #F24033
+	{ color = { 242 / 255, 64 / 255, 51 / 255 }, ids = { 1311649, 1311656, 20163, 20419, 20421, 20422, 20423 } },
+	-- Martyrdom, #E666B3
+	{ color = { 230 / 255, 102 / 255, 179 / 255 }, ids = { 407798 } },
+}
+
+-- A seal's bar runs down with the seal's time left, which the client writes.
+local SEAL_BAR = {
+	interpolation = Enum.StatusBarInterpolation.Immediate,
+	direction = Enum.StatusBarTimerDirection.RemainingTime,
+}
+
 -- A hunter's Auto Shot is a cast over the end of the ranged swing, which moving holds up: the cast's length in seconds,
 -- and the color of its part of the ranged row while the player stands, #4DD959, and moves, #F23333.
 local SHOT_CAST = 0.5
@@ -71,9 +101,17 @@ local settings = {
 	},
 }
 
+---A bordered frame of the Swing Timer with its backing and its bar.
+---@class UFSwingBar : Frame
+---@field bar StatusBar the fill; its `border` is the frame's
+
+---A paladin's seal row, in the place of the off-hand and the ranged row. Its own bar is empty but for test mode's
+---sample; while a seal is up the client shows that seal's bar over it.
+---@class UFSwingSeal : UFSwingBar
+---@field container UFAuraContainer the client's, with a slot for each seal
+
 ---One row of the Swing Timer: a bordered frame whose bar the client fills over the length of a swing.
----@class UFSwingRow : Frame
----@field bar StatusBar the fill; its `border` is the row's
+---@class UFSwingRow : UFSwingBar
 ---@field duration LuaDurationObject the running swing's, which the bar follows
 ---@field seconds number? the length of the row's last swing
 ---@field ends number? when the running swing lands, as `GetTime` counts; nil while the row is empty
@@ -83,18 +121,20 @@ local settings = {
 ---swing runs
 
 ---The Swing Timer, on Forever: a row each for the main hand, the off hand and the ranged weapon, in fixed places under
----one root. A row fills over its weapon's swing and is empty between swings and without a weapon. The root shows in
----combat and while a swing runs.
+---one root. A row fills over its weapon's swing and is empty between swings and without a weapon. A paladin has the
+---main-hand row and, in the place of the other two, a row for the seal that is up. The root shows in combat and while
+---a swing runs.
 ---@class UFSwing : AUIFeature
 ---@field root Frame! created the first time the feature is on
 ---@field rows UFSwingRow[] from the top down
----@field byKind table<number, UFSwingRow> the rows by swing type
+---@field byKind table<number, UFSwingRow> the rows by swing type; a paladin's main-hand row alone
 ---@field active integer how many rows have a swing that runs or has just landed
 ---@field testing boolean? whether the rows show sample content
 ---@field shown boolean? whether the root shows
 ---@field class string? the player's class, once it could be read
 ---@field attacks table<string, number[]>? the class's next-swing attacks by name, each with the fill it gives; nil for a
 ---class without one
+---@field seal UFSwingSeal? a paladin's seal row; nil for another class
 ---@field color number[] the main-hand row's fill
 ---@field cast Frame? the Player Cast Bar's root, once that bar is made
 ---@field watching boolean? whether that root has the hooks
@@ -242,6 +282,83 @@ local function CreateWindow(row)
 	return window
 end
 
+---Creates a bordered frame with its backing and its bar, empty.
+---@param root Frame
+---@return UFSwingBar
+local function CreateRow(root)
+	local frame = CreateFrame("Frame", nil, root) --[[@as UFSwingBar]]
+	local bar = HealthBar:CreateBar(frame)
+
+	HealthBar:CreateBacking(frame)
+	bar--[[@as UFCastBar]].border = AUI.Border:Create(frame)
+	frame.bar = bar
+
+	return frame
+end
+
+---Creates a paladin's seal row, from the off-hand row's top edge to the ranged row's bottom edge. Each seal the client
+---knows has a slot of the client's aura container, whose button the client shows for as long as the player has a buff
+---with one of the seal's spell IDs. The button holds a bar in the seal's color, which the client runs down with the
+---buff's time left. So the row is empty without a seal, and addon code reads no aura and follows no event for it.
+---@param root Frame
+---@param off UFSwingRow
+---@param ranged UFSwingRow
+---@return UFSwingSeal
+local function CreateSeal(root, off, ranged)
+	local row = CreateRow(root) --[[@as UFSwingSeal]]
+	local bar = row.bar
+	local container = CreateFrame("AuraContainer", nil, bar, "CustomAuraContainerTemplate") --[[@as UFAuraContainer]]
+	local sample = SEALS[1].color
+
+	row:SetPoint("TOPLEFT", off, "TOPLEFT", 0, 0)
+	row:SetPoint("BOTTOMRIGHT", ranged, "BOTTOMRIGHT", 0, 0)
+	bar:SetStatusBarColor(sample[1], sample[2], sample[3])
+	bar:SetMinMaxValues(0, 1)
+	bar:SetValue(0)
+	-- A rectangle from the start, as an aura set's container has. In Blizzard's Edit Mode the client would read sample
+	-- auras in place of the player's, none of which is a seal.
+	container:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
+	container:SetSize(1, 1)
+	container:SetEditModePreviewEnabled(false)
+	container:SetUnit("player")
+
+	for index, seal in ipairs(SEALS) do
+		local color, ids = seal.color, {}
+		local name = C_Spell.GetSpellName(seal.ids[1])
+
+		-- A rank counts only under the seal's own name, so an ID that is another spell on this client brings no buff of
+		-- that spell into the seal's slot. A seal the client does not know has no name and no slot.
+		if name then
+			for _, id in ipairs(seal.ids) do
+				if C_Spell.GetSpellName(id) == name then
+					ids[id] = true
+				end
+			end
+
+			container:AddAuraSlot("seal" .. index, "HELPFUL", {
+				candidateFilters = { includeSpellIDs = ids },
+				-- The client denies addon code the button once auras are secret, so it is finished here.
+				initializeFrame = function(button)
+					local fill = HealthBar:CreateBar(button)
+
+					button:SetAllPoints(bar)
+					button:EnableMouse(false)
+					fill:SetAllPoints(bar)
+					fill:SetStatusBarColor(color[1], color[2], color[3])
+					-- Full, should the client not take the bar: the seal then shows for as long as it is up.
+					fill:SetMinMaxValues(0, 1)
+					fill:SetValue(1)
+					button:SetDurationBar(fill, SEAL_BAR)
+				end,
+			})
+		end
+	end
+
+	row.container = container
+
+	return row
+end
+
 ---Returns spells by name, which the ranks of a spell share.
 ---@param byId table<number, number[]>? the spells by spell ID, each with a fill
 ---@return table<string, number[]>? byName nil when the client knows none of them
@@ -342,13 +459,10 @@ function Swing:Build()
 	self.root = root
 
 	for index, spec in ipairs(ROWS) do
-		local row = CreateFrame("Frame", nil, root) --[[@as UFSwingRow]]
-		local bar = HealthBar:CreateBar(row)
+		local row = CreateRow(root) --[[@as UFSwingRow]]
 
-		HealthBar:CreateBacking(row)
-		bar--[[@as UFCastBar]].border = AUI.Border:Create(row)
-		bar:SetStatusBarColor(COLOR[1], COLOR[2], COLOR[3])
-		row.bar, row.duration = bar, C_DurationUtil.CreateDuration()
+		row.bar:SetStatusBarColor(COLOR[1], COLOR[2], COLOR[3])
+		row.duration = C_DurationUtil.CreateDuration()
 		row.OnTimer = function()
 			EndSwing(row)
 		end
@@ -356,9 +470,10 @@ function Swing:Build()
 	end
 end
 
----Learns what the player's class adds to the rows: for one with next-swing attacks, the main-hand row follows the
----queued attack, and a hunter's ranged row shows Auto Shot's cast. A class that cannot be read is asked for again the
----next time the feature is turned on.
+---Learns what the player's class adds to the rows, once: for one with next-swing attacks, the main-hand row follows the
+---queued attack; a paladin has the seal row in the place of the off-hand and the ranged row, whose swings are then not
+---followed; a hunter's ranged row shows Auto Shot's cast. A class that cannot be read is asked for again the next time
+---the feature is turned on.
 function Swing:WatchClass()
 	if not self.class then
 		local _, class = UnitClass("player")
@@ -372,7 +487,14 @@ function Swing:WatchClass()
 		self.class = class
 		self.attacks = LearnNames(NEXT_SWING[class])
 
-		if class == "HUNTER" then
+		if class == "PALADIN" then
+			local rows, byKind = self.rows, self.byKind
+
+			rows[2]:Hide()
+			rows[3]:Hide()
+			byKind[ROWS[2].kind], byKind[ROWS[3].kind] = nil, nil
+			self.seal = CreateSeal(self.root, rows[2], rows[3])
+		elseif class == "HUNTER" then
 			self.rows[3].window = CreateWindow(self.rows[3])
 		end
 	end
@@ -423,6 +545,10 @@ function Swing:Place()
 		row:SetHeight(height)
 		HealthBar:Inset(row, row.bar --[[@as UFCastBar]])
 		top = top + height + gap
+	end
+
+	if self.seal then
+		HealthBar:Inset(self.seal, self.seal.bar --[[@as UFCastBar]])
 	end
 end
 
@@ -508,9 +634,11 @@ function Swing:WatchCastBar(root)
 	FollowCast()
 end
 
----Shows each row half filled, or gives the rows back to the swings.
+---Shows each row half filled, or gives the rows back to the swings and the seal row to the client.
 ---@param on boolean
 function Swing:SetTest(on)
+	local seal = self.seal
+
 	self.testing = on or nil
 
 	for _, row in ipairs(self.rows) do
@@ -519,6 +647,12 @@ function Swing:SetTest(on)
 		if on then
 			Test:FillBar(row.bar, TEST_SWING)
 		end
+	end
+
+	if seal then
+		-- A container that is not enabled shows no aura, so the row's own bar is the sample.
+		seal.container:SetEnabled(not on)
+		Test:FillBar(seal.bar, on and TEST_SWING or 0)
 	end
 
 	self:UpdateShown()

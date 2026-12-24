@@ -50,6 +50,8 @@ timeFormatter:SetDesiredUnitCount(1)
 ---@class UFAuraContainer : Frame
 ---@field SetUnit fun(self: UFAuraContainer, unit: string)
 ---@field SetEnabled fun(self: UFAuraContainer, enabled: boolean) a container that is not enabled shows no aura
+---@field SetEditModePreviewEnabled fun(self: UFAuraContainer, enabled: boolean) whether Blizzard's Edit Mode fills it
+---with sample auras, which it does unless told otherwise
 ---@field SetFlowLayoutAnchorPoint fun(self: UFAuraContainer, point: string)
 ---@field SetFlowLayoutGrowthDirection fun(self: UFAuraContainer, horizontal: number, vertical: number)
 ---@field SetFlowLayoutMaximumLineSize fun(self: UFAuraContainer, size: number)
@@ -67,6 +69,8 @@ timeFormatter:SetDesiredUnitCount(1)
 ---@field SetIcon fun(self: UFAuraButton, texture: Texture)
 ---@field AddDispelTypeTexture fun(self: UFAuraButton, texture: Texture, options: table?)
 ---@field SetDurationText fun(self: UFAuraButton, text: FontString, options: table?)
+---@field SetDurationBar fun(self: UFAuraButton, bar: StatusBar, options: table?) has the client run a bar of the button's
+---own down or up with the aura's time
 ---@field SetApplicationCount fun(self: UFAuraButton, text: FontString, options: table?)
 ---@field SetCancelAuraButtons fun(self: UFAuraButton, clicks: string?)
 
