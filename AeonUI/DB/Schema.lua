@@ -23,6 +23,8 @@ local L = AUI.L
 ---@field face (fun(choice: string): string)? the font file a choice of that list is shown in
 ---@field sample (fun(choice: string): (string|number)?, boolean?)? the texture a choice of that list is shown over: a
 ---file, or an atlas with true; nothing for a choice without one
+---@field picture (fun(value: string): string|number, boolean, number[]?)? the square picture before a choice's name in
+---its list: a file, or an atlas with true, and the part of a file
 ---@field maxLength integer? the longest string accepted
 ---@field valid (fun(value: any): boolean)? a further test of a value its kind accepts; false refuses it
 ---@field apply string? the feature method that applies this setting; the feature's `Apply` when absent

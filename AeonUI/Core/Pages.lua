@@ -6,14 +6,19 @@ local AUI = select(2, ...)
 ---@field gate AUISetting? a boolean setting of that section; while it is off, the section's other rows are grayed. Such a
 ---section has a switch of its own, and neither the page's gate nor the tab's reaches its rows
 
----One thing the designer of a tab shows on its drawing of a frame, selects and moves.
+---One thing the designer of a tab shows on its drawing of a frame, selects and moves: a text, which has `GetRegion`, or
+---an icon, which has `icon` and `size`.
 ---@class AUIDesignerElement
 ---@field label string
 ---@field enabled AUISetting a boolean; while it is off, the element is not drawn and its rows are grayed
 ---@field position AUISetting a position against the frame the drawing shows
 ---@field width AUISetting? a number: the width of the box the element is cut in, 0 for none
+---@field size AUISetting? a number: the side of an icon, in units
+---@field line integer? the line of the strip the element's entry is on; the first without one
 ---@field rows AUISetting[] the settings shown for the element while it is selected, from the top
----@field GetRegion fun(): FontString? the element on the real frame, whose look the drawing copies; nil while it has none
+---@field GetRegion (fun(): FontString?)? a text on the real frame, whose look the drawing copies; nil while it has none
+---@field icon (fun(): string|number, boolean, number[]?)? what an icon is drawn from: a file, or an atlas with true,
+---and the part of a file
 
 ---What a tab with a designer shows in place of rows.
 ---@class AUIDesignerSpec
