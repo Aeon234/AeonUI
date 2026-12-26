@@ -23,8 +23,9 @@ local FILL_SHARE = 0.65
 local OUTLINE = { 1, 0.82, 0 }
 
 -- What lies between the band, the strip and the rows, the width of an element's button in the strip, and what lies
--- between a checkbox and its button and between two elements, in units.
+-- between a checkbox and its button, between two elements and between two lines of the strip, in units.
 local GAP = 8
+local LINE_GAP = 4
 local BUTTON_WIDTH = 84
 local CHECK_GAP = 2
 local ELEMENT_GAP = 8
@@ -47,11 +48,11 @@ local LINES = {
 	{ "TOPRIGHT", "BOTTOMRIGHT" },
 }
 
----One element of a designer: its text on the drawing, and its entry in the strip.
+---One element of a designer: its text or icon on the drawing, and its entry in the strip.
 ---@class AUIDesignerItem
 ---@field element AUIDesignerElement
----@field text FontString the element on the drawing
----@field hit Frame lies over the text and takes the mouse
+---@field region FontString|Texture the element on the drawing
+---@field hit Frame lies over it and takes the mouse
 ---@field outline Frame the line around it while it is selected
 ---@field check CheckButton
 ---@field button Button
@@ -162,12 +163,12 @@ local function CreateRows(body, strip, element, write)
 	return panel, rows
 end
 
----Draws an element as it looks on the real frame, at its stored place.
+---Draws a text as it looks on the real frame, at its stored place.
 ---@param item AUIDesignerItem
----@param region FontString the element on the real frame
+---@param region FontString the text on the real frame
 ---@param box Frame the drawing of the frame
-local function Draw(item, region, box)
-	local element, text = item.element, item.text
+local function DrawText(item, region, box)
+	local element, text = item.element, item.region --[[@as FontString]]
 	local position = Store:Get(element.position)
 	local file, size, flags = region:GetFont()
 
@@ -180,6 +181,21 @@ local function Draw(item, region, box)
 	text:SetText(region:GetText())
 	text:ClearAllPoints()
 	text:SetPoint(position[1], box, position[2], position[3], position[4])
+end
+
+---Draws an icon from what its element names, at its stored size and place.
+---@param item AUIDesignerItem
+---@param box Frame the drawing of the frame
+local function DrawIcon(item, box)
+	local element, icon = item.element, item.region --[[@as Texture]]
+	local position, size = Store:Get(element.position), Store:Get(element.size --[[@as AUISetting]])
+	local source = element.icon
+	---@cast source -nil
+
+	Options.Rows:SetArt(icon, source())
+	icon:SetSize(size, size)
+	icon:ClearAllPoints()
+	icon:SetPoint(position[1], box, position[2], position[3], position[4])
 end
 
 ---Creates a tab's designer in the tab's frame.
@@ -195,6 +211,11 @@ function Designer:Build(body, spec)
 	local items = {}
 	---@type AUIDesignerDrag
 	local drag = {}
+	-- The strip's lines, and the last element of each.
+	---@type Frame[]
+	local lines = {}
+	---@type AUIDesignerItem[]
+	local last = {}
 	local selected = 1
 	local Refresh
 
@@ -253,17 +274,17 @@ function Designer:Build(body, spec)
 		local position = drag.position
 		local x, y = Travel()
 
-		items[drag.index --[[@as integer]]].text:SetPoint(position[1], box, position[2], position[3] + x, position[4] + y)
+		items[drag.index --[[@as integer]]].region:SetPoint(position[1], box, position[2], position[3] + x, position[4] + y)
 	end
 
 	---Takes an element as the mouse button goes down on it.
 	---@param index integer
 	local function StartDrag(index)
 		local item = items[index]
-		local text = item.text
+		local region = item.region
 		-- A rectangle that follows a secret text may be secret too.
-		local left, bottom = AUI:Readable(text:GetLeft()), AUI:Readable(text:GetBottom())
-		local width, height = AUI:Readable(text:GetWidth()), AUI:Readable(text:GetHeight())
+		local left, bottom = AUI:Readable(region:GetLeft()), AUI:Readable(region:GetBottom())
+		local width, height = AUI:Readable(region:GetWidth()), AUI:Readable(region:GetHeight())
 
 		drag.index, drag.position, drag.left = index, Store:Get(item.element.position), nil
 		drag.x, drag.y = GetCursorPosition()
@@ -327,7 +348,8 @@ function Designer:Build(body, spec)
 	strip:SetPoint("TOPRIGHT", band, "BOTTOMRIGHT", 0, -GAP)
 
 	for index, element in ipairs(spec.elements) do
-		local text = box:CreateFontString(nil, "OVERLAY")
+		-- An icon lies under the texts, as on the real frame.
+		local region = element.icon and box:CreateTexture(nil, "ARTWORK") or box:CreateFontString(nil, "OVERLAY")
 		local hit = CreateFrame("Frame", nil, box)
 		local check = Controls:Checkbox(strip, function(checked)
 			Write(element.enabled, checked)
@@ -335,12 +357,23 @@ function Designer:Build(body, spec)
 		local button = Controls:Button(strip, element.label, function()
 			Select(index)
 		end)
-		local previous = items[index - 1]
+		local number = element.line or 1
+		local line, previous = lines[number], last[number]
 
-		text:SetWordWrap(false)
-		-- A font string takes no mouse.
-		hit:SetPoint("TOPLEFT", text, -HIT_PADDING, HIT_PADDING)
-		hit:SetPoint("BOTTOMRIGHT", text, HIT_PADDING, -HIT_PADDING)
+		if not line then
+			line = CreateFrame("Frame", nil, strip)
+			lines[number] = line
+		end
+
+		if not element.icon then
+			region--[[@as FontString]]:SetWordWrap(false)
+			-- A text lies over an icon, and takes the mouse where the two meet.
+			hit:SetFrameLevel(box:GetFrameLevel() + 2)
+		end
+
+		-- Neither a font string nor a texture takes the mouse.
+		hit:SetPoint("TOPLEFT", region, -HIT_PADDING, HIT_PADDING)
+		hit:SetPoint("BOTTOMRIGHT", region, HIT_PADDING, -HIT_PADDING)
 		hit:EnableMouse(true)
 		hit:SetScript("OnMouseDown", function(_, mouseButton)
 			Select(index)
@@ -356,22 +389,33 @@ function Designer:Build(body, spec)
 		if previous then
 			check:SetPoint("LEFT", previous.button, "RIGHT", ELEMENT_GAP, 0)
 		else
-			check:SetPoint("LEFT")
+			check:SetPoint("LEFT", line)
 		end
 
 		button:SetWidth(BUTTON_WIDTH)
 		button:SetPoint("LEFT", check, "RIGHT", CHECK_GAP, 0)
 		items[index] = {
 			element = element,
-			text = text,
+			region = region,
 			hit = hit,
 			outline = CreateOutline(hit),
 			check = check,
 			button = button,
 		}
+		last[number] = items[index]
 	end
 
-	strip:SetHeight(items[1].button:GetHeight())
+	local lineHeight = items[1].button:GetHeight()
+
+	for number, line in ipairs(lines) do
+		local top = (number - 1) * (lineHeight + LINE_GAP)
+
+		line:SetPoint("TOPLEFT", 0, -top)
+		line:SetPoint("TOPRIGHT", 0, -top)
+		line:SetHeight(lineHeight)
+	end
+
+	strip:SetHeight(#lines * lineHeight + (#lines - 1) * LINE_GAP)
 	-- The window closes as combat starts, also under a held element.
 	band:SetScript("OnHide", function()
 		StopDrag(false)
@@ -422,12 +466,14 @@ function Designer:Build(body, spec)
 		for index, item in ipairs(items) do
 			local element = item.element
 			local on = Store:Get(element.enabled) == true
-			local region = on and element.GetRegion() or nil
+			local region = on and element.GetRegion and element.GetRegion() or nil
+			-- An icon is drawn from its settings alone, so it shows before the real frame has it.
+			local shown = region ~= nil or (on and element.icon ~= nil)
 			local chosen = index == selected
 
 			item.check:SetChecked(on)
-			item.text:SetShown(region ~= nil)
-			item.hit:SetShown(region ~= nil)
+			item.region:SetShown(shown)
+			item.hit:SetShown(shown)
 			item.outline:SetShown(chosen)
 
 			if chosen then
@@ -437,7 +483,9 @@ function Designer:Build(body, spec)
 			end
 
 			if region then
-				Draw(item, region, box)
+				DrawText(item, region, box)
+			elseif shown then
+				DrawIcon(item, box)
 			end
 
 			if chosen and not item.panel then

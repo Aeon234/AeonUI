@@ -57,6 +57,11 @@ local CHOICE_WIDTH = 200
 local NAME_WIDTH = 195
 local NAME_HEIGHT = 20
 
+-- The side of the picture before a choice's name, in units, and the size a picture's file is taken to have where the
+-- client is told the part of it in pixels.
+local PICTURE_SIZE = 16
+local PICTURE_FILE = 4096
+
 -- How tall a string's list may be before it scrolls, and the size its choices are shown at in their own face, in units.
 local LIST_HEIGHT = 400
 local FACE_SIZE = 12
@@ -297,13 +302,49 @@ BUILDERS.number = function(row)
 	end
 end
 
+---Returns the names of a choice's values, each after its picture, which is the client's texture markup.
+---@param setting AUISetting a choice
+---@param picture fun(value: string): string|number, boolean, number[]? the setting's `picture`
+---@return table<string, string>
+local function PictureNames(setting, picture)
+	local names, given = {}, setting.names
+
+	for _, value in ipairs(setting.values --[[@as string[] ]]) do
+		local asset, isAtlas, coords = picture(value)
+		local markup
+
+		if isAtlas then
+			markup = CreateAtlasMarkup(asset --[[@as string]], PICTURE_SIZE, PICTURE_SIZE)
+		elseif coords then
+			markup = CreateTextureMarkup(
+				asset,
+				PICTURE_FILE,
+				PICTURE_FILE,
+				PICTURE_SIZE,
+				PICTURE_SIZE,
+				coords[1],
+				coords[2],
+				coords[3],
+				coords[4]
+			)
+		else
+			markup = CreateSimpleTextureMarkup(asset, PICTURE_SIZE)
+		end
+
+		names[value] = markup .. " " .. (given and given[value] or value)
+	end
+
+	return names
+end
+
 BUILDERS.choice = function(row)
 	local setting = row.setting
+	local picture = setting.picture
 	local dropdown = Rows:Choice(row, setting.values --[[@as string[] ]], function()
 		return Store:Get(setting)
 	end, function(value)
 		Write(row, value)
-	end, setting.names)
+	end, picture and PictureNames(setting, picture) or setting.names)
 
 	row.controls = { dropdown }
 
@@ -338,17 +379,23 @@ local function Face(file)
 	return font
 end
 
----Gives a sample its image.
----@param sample Texture
+---Gives a texture its image.
+---@param texture Texture
 ---@param asset string|number a file or an atlas
 ---@param isAtlas boolean?
-local function SetSample(sample, asset, isAtlas)
+---@param coords number[]? the part of a file: its left, right, top and bottom; the whole file without
+function Rows:SetArt(texture, asset, isAtlas, coords)
 	if isAtlas then
-		sample:SetAtlas(asset --[[@as string]])
+		texture:SetAtlas(asset --[[@as string]])
 	else
-		sample:SetTexture(asset)
-		-- The whole file, after an atlas, which is a part of its file.
-		sample:SetTexCoord(0, 1, 0, 1)
+		texture:SetTexture(asset)
+
+		-- The whole file also after an atlas, which is a part of its file.
+		if coords then
+			texture:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+		else
+			texture:SetTexCoord(0, 1, 0, 1)
+		end
 	end
 end
 
@@ -359,7 +406,7 @@ end
 local function ShowSample(button, asset, isAtlas)
 	local sample = button:AttachTexture()
 
-	SetSample(sample, asset, isAtlas)
+	Rows:SetArt(sample, asset, isAtlas)
 	sample:SetDrawLayer("BACKGROUND")
 	sample:SetAlpha(SAMPLE_ALPHA)
 	sample:SetPoint("TOPLEFT", SAMPLE_LEFT, -SAMPLE_INSET)
@@ -476,7 +523,7 @@ BUILDERS.string = function(row)
 			local asset, isAtlas = sample(value)
 
 			if asset then
-				SetSample(chosen, asset, isAtlas)
+				Rows:SetArt(chosen, asset, isAtlas)
 			end
 
 			chosen:SetShown(asset ~= nil)
