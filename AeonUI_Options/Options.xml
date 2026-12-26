@@ -1,6 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
 	<Script file="Rows.lua" />
 	<Script file="Page.lua" />
+	<Script file="Designer.lua" />
 	<Script file="Sidebar.lua" />
 	<Script file="Search.lua" />
 	<Script file="Profiles.lua" />

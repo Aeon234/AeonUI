@@ -160,7 +160,11 @@ function PageMixin:Init(page)
 			AUI.Test:Hide()
 		end
 
-		Store:Set(setting, value)
+		local ok, reason = Store:Set(setting, value)
+
+		if not ok and reason then
+			AUI:Print("%s", reason)
+		end
 
 		if gate then
 			Options.Window:ShowTest()
@@ -201,6 +205,8 @@ function PageMixin:Init(page)
 
 		if build then
 			part.refresh = build(part.body)
+		elseif tab.designer then
+			part.refresh = Options.Designer:Build(part.body, tab.designer)
 		end
 
 		if tab.gate then

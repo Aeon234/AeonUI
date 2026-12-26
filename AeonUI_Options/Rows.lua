@@ -2,6 +2,7 @@
 ---@field Rows AUIOptionsRows
 ---@field RowMixin AUIOptionsRow
 ---@field PageMixin AUIOptionsPage
+---@field Designer AUIOptionsDesigner
 ---@field Sidebar AUIOptionsSidebar
 ---@field Search AUIOptionsSearch
 ---@field Profiles AUIPage the window's own page; it names no group and is not in the base's list
@@ -365,6 +366,45 @@ local function ShowSample(button, asset, isAtlas)
 	sample:SetPoint("BOTTOMRIGHT", -SAMPLE_INSET, SAMPLE_INSET)
 end
 
+---A string without a list: a text box from where a row's control starts to the row's right end. The text is written
+---as the box loses focus, which Enter makes it do; Escape shows the stored text again. While the box has focus the row
+---leaves what is typed in it alone. A text the store refuses is replaced by the stored one.
+---@param row AUIOptionsRow
+---@return fun(value: string)
+local function BuildTextBox(row)
+	local setting = row.setting
+	local box = CreateFrame("EditBox", nil, row, "InputBoxTemplate")
+
+	box:SetHeight(NAME_HEIGHT)
+	box:SetPoint("LEFT", row, "CENTER", CONTROL_LEFT + BOX_ART, 0)
+	box:SetPoint("RIGHT", row, "RIGHT", -GAP, 0)
+	box:SetAutoFocus(false)
+
+	if setting.maxLength then
+		box:SetMaxLetters(setting.maxLength)
+	end
+
+	box:SetScript("OnEnterPressed", box.ClearFocus)
+	box:SetScript("OnEscapePressed", function()
+		box:SetText(Store:Get(setting))
+		box:ClearFocus()
+	end)
+	box:HookScript("OnEditFocusLost", function()
+		if box:GetText() ~= Store:Get(setting) then
+			Write(row, box:GetText())
+		end
+	end)
+	box:HookScript("OnHide", box.ClearFocus)
+	row.controls = { box }
+
+	return function(value)
+		if not box:HasFocus() then
+			box:SetText(value)
+			box:SetCursorPosition(0)
+		end
+	end
+end
+
 -- A string with a list: a dropdown of what the list holds as it opens, which scrolls when it is long. With a face,
 -- each choice is shown in its own font. With a sample, each is shown over its texture, and so is the chosen one's name
 -- on the closed dropdown. The base's dropdown hands out neither its menu nor its entries, which this one needs for all
@@ -374,7 +414,7 @@ BUILDERS.string = function(row)
 	local list, face, sample = setting.list, setting.face, setting.sample
 
 	if not list then
-		error("AeonUI: there is no settings row for a string without a list.")
+		return BuildTextBox(row)
 	end
 
 	local dropdown = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
