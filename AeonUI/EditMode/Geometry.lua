@@ -202,6 +202,64 @@ function Geometry:MoverCandidates(xs, ys, width, height, screenWidth, left, bott
 	AddMover(ys, height, Pixel.layoutHeight, bottom, otherHeight)
 end
 
+---Returns how a span is held against another along one axis: which of its ends, or its middle, at which of the other's,
+---and how far from there. A span wholly outside the other is held by its near end to the other's end. Otherwise both
+---are the third of the other its middle lies in.
+---@param low number the span's lower end, from the other's
+---@param size number the span's length
+---@param length number the other's length
+---@return number own where along the span it is held: 0, 0.5 or 1
+---@return number other where along the other
+---@return number offset whole
+local function Hold(low, size, length)
+	local high, middle = low + size, low + size / 2
+	local own, other = 0.5, 0.5
+
+	if high <= 0 then
+		own, other = 1, 0
+	elseif low >= length then
+		own, other = 0, 1
+	elseif middle < length / 3 then
+		own, other = 0, 0
+	elseif middle > length * 2 / 3 then
+		own, other = 1, 1
+	end
+
+	return own, other, math.floor(low + own * size - other * length + 0.5)
+end
+
+-- The names of the nine points, by where they lie across and up.
+local ACROSS = { [0] = "LEFT", [0.5] = "", [1] = "RIGHT" }
+local UP = { [0] = "BOTTOM", [0.5] = "", [1] = "TOP" }
+
+---@param across number
+---@param up number
+---@return string
+local function PointName(across, up)
+	local name = UP[up] .. ACROSS[across]
+
+	return name ~= "" and name or "CENTER"
+end
+
+---Returns the position that holds an element where it lies against a frame, both given from the frame's bottom left
+---corner: the anchor pair picked from where the element lies, and whole offsets.
+---@param left number
+---@param bottom number
+---@param width number
+---@param height number
+---@param frameWidth number
+---@param frameHeight number
+---@return string point
+---@return string relativePoint
+---@return number x
+---@return number y
+function Geometry:Pick(left, bottom, width, height, frameWidth, frameHeight)
+	local ownX, otherX, x = Hold(left, width, frameWidth)
+	local ownY, otherY, y = Hold(bottom, height, frameHeight)
+
+	return PointName(ownX, ownY), PointName(otherX, otherY), x, y
+end
+
 ---Returns the nearest place to snap to along one axis, the first one added when two are as near.
 ---@param edge number the frame's left or bottom edge
 ---@param list number[]
