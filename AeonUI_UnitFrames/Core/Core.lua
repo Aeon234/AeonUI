@@ -22,7 +22,7 @@
 ---@field Debuffs UFAuraBar
 ---@field Swing UFSwing? the Swing Timer; nil where its file does not load, which is on Retail
 ---@field Ammo UFAmmo? the ammo text; nil on Retail
----@field Happiness UFHappiness? the pet's mood icon; nil on Retail
+---@field Happiness UFHappiness? the pet's mood; nil on Retail
 local AUI, UF = AeonUI, select(2, ...)
 
 ---A unit frame: the secure button oUF spawns, with the fields and methods of oUF's that AeonUI uses.
@@ -33,7 +33,6 @@ local AUI, UF = AeonUI, select(2, ...)
 ---@field Health UFHealthBar!
 ---@field Power UFPowerBar? the Target Frame's
 ---@field Castbar UFCastBar? the cast bar, while its setting is on
----@field events table<string, function>? the unit events its feature has on it beside oUF's, registered while it is on
 ---@field PreUpdate fun(self: UFUnitFrame, event: string)? oUF calls it before an update of every element
 ---@field PostUpdate fun(self: UFUnitFrame, event: string)? oUF calls it after an update of every element
 ---@field Enable fun(self: UFUnitFrame) registers the unit watch, which shows the frame while its unit exists

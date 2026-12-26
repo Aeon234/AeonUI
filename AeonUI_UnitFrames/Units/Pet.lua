@@ -106,7 +106,7 @@ function Pet:Build(frame)
 	local health = HealthBar:Create(frame)
 	Absorbs:Build(self, frame, health)
 	Texts:Build(self, frame, health)
-	local happiness = UF.Happiness and UF.Happiness:Build(frame, health)
+	local happiness = UF.Happiness and UF.Happiness:Build(health)
 
 	health.PreUpdate = FadeRule:HealthSink(self, frame)
 

@@ -42,25 +42,6 @@ local CORE_EVENTS = {
 	UNIT_TARGETABLE_CHANGED = false,
 }
 
----Registers the unit events a feature has on its frame beside oUF's, or takes them off.
----@param frame UFUnitFrame
----@param on boolean
-local function SetOwnEvents(frame, on)
-	local events = frame.events
-
-	if not events then
-		return
-	end
-
-	for event, handler in pairs(events) do
-		if on then
-			frame:RegisterEvent(event, handler)
-		else
-			frame:UnregisterEvent(event, handler)
-		end
-	end
-end
-
 ---Shows the unit's tooltip and turns the frame's border white, whatever its style.
 ---@param frame UFUnitFrame
 local function OnEnter(frame)
@@ -104,7 +85,6 @@ function Frames:Spawn(feature, unit, name)
 
 	local frame = oUF:Spawn(unit, name)
 
-	SetOwnEvents(frame, true)
 	-- oUF updates a frame when it shows. This one was created shown.
 	frame:UpdateAllElements("Spawn")
 end
@@ -141,8 +121,6 @@ function Frames:SetOn(frame, on)
 			frame:RegisterEvent(event, handler, CORE_EVENTS[event])
 		end
 
-		SetOwnEvents(frame, true)
-
 		for _, name in ipairs(self.elements) do
 			self:SetElement(frame, name, true)
 		end
@@ -167,8 +145,6 @@ function Frames:SetOn(frame, on)
 			frame:UnregisterEvent(event, handler)
 		end
 	end
-
-	SetOwnEvents(frame, false)
 
 	for _, name in ipairs(self.elements) do
 		self:SetElement(frame, name, false)
