@@ -31,6 +31,13 @@ local function Tree()
 		anchor = { kind = "choice", default = "LEFT", values = { "LEFT", "CENTER", "RIGHT" } },
 		text = {
 			name = { kind = "string", default = "Test", maxLength = 8 },
+			code = {
+				kind = "string",
+				default = "a",
+				valid = function(value)
+					return value ~= "bad"
+				end,
+			},
 			color = { kind = "color", default = { 1, 1, 1 } },
 		},
 		position = { kind = "position", default = { "CENTER", "CENTER", 0, 0 } },
@@ -70,6 +77,7 @@ local cases = {
 	{ S.anchor, "CENTER", true }, { S.anchor, "TOP", false }, { S.anchor, 1, false }, { S.anchor, nil, false },
 	{ S.text.name, "", true }, { S.text.name, "12345678", true }, { S.text.name, "123456789", false },
 	{ S.text.name, 5, false },
+	{ S.text.code, "good", true }, { S.text.code, "bad", false }, { S.text.code, 5, false },
 	{ S.text.color, { 0, 0.5, 1 }, true }, { S.text.color, { 0, 0.5, 1, 0 }, true },
 	{ S.text.color, { 0, 0.5 }, false }, { S.text.color, { 0, 0.5, 1, 1, 1 }, false },
 	{ S.text.color, { 0, 0.5, 1.1 }, false }, { S.text.color, { 0, -0.1, 1 }, false },
@@ -130,6 +138,9 @@ Check("refusal has a reason", reason, "Must be at most 800.")
 Check("resolved unchanged by a refusal", db.width, 400)
 Check("saved unchanged by a refusal", root.profiles.Default.test.width, 400)
 Check("the registry is not told of a refusal", #AUI.Features.changed, 1)
+Check("a value the setting's own test refuses", select(2, Store:Set(S.text.code, "bad")), "Not a value this setting accepts.")
+Check("resolved unchanged by that refusal", db.text.code, "a")
+Check("a saved value that test refuses resolves to the default", Schema:Resolve(S, { text = { code = "bad" } }).text.code, "a")
 
 -- A false value is a change like any other.
 Store:Set(S.enabled, false)

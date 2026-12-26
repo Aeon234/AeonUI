@@ -24,6 +24,7 @@ local L = AUI.L
 ---@field sample (fun(choice: string): (string|number)?, boolean?)? the texture a choice of that list is shown over: a
 ---file, or an atlas with true; nothing for a choice without one
 ---@field maxLength integer? the longest string accepted
+---@field valid (fun(value: any): boolean)? a further test of a value its kind accepts; false refuses it
 ---@field apply string? the feature method that applies this setting; the feature's `Apply` when absent
 ---@field path string[] the keys from the group id down to this setting, set when the tree is declared
 
@@ -147,6 +148,10 @@ end
 ---@return string? reason why the value is refused
 function Schema:Check(setting, value)
 	local reason = REFUSALS[setting.kind](setting, value)
+
+	if not reason and setting.valid and not setting.valid(value) then
+		reason = L["Not a value this setting accepts."]
+	end
 
 	if reason then
 		return false, reason
