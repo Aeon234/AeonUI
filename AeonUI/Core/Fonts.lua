@@ -51,11 +51,10 @@ end
 
 ---Returns the font flags of a family: its own outline, or the one every family has in its place, and `SLUG` before it
 ---while slug rendering is on.
----@param self AUIFonts
 ---@param own string? the family's own font flags
 ---@param keeps boolean? whether the family keeps its own outline
 ---@return string
-local function Flags(self, own, keeps)
+function Fonts:Flags(own, keeps)
 	local flags = not keeps and self.outline or own
 
 	if self.slug then
@@ -78,7 +77,7 @@ function Fonts:Get(size, outline, keeps)
 
 	if not family then
 		-- The media paths load after this file, so the path is read here.
-		local font = self:Create(name, self.file or AUI.Media.font, size, Flags(self, outline, keeps))
+		local font = self:Create(name, self.file or AUI.Media.font, size, self:Flags(outline, keeps))
 
 		family = { font = font, size = size, outline = outline, keeps = keeps }
 		self.families[name] = family
@@ -121,7 +120,7 @@ function Fonts:Set(file, outline, slug)
 	self.file, self.outline, self.slug = file, outline, slug
 
 	for _, family in pairs(self.families) do
-		local flags = Flags(self, family.outline, family.keeps)
+		local flags = self:Flags(family.outline, family.keeps)
 
 		for _, alphabet in ipairs(ALPHABETS) do
 			local member = family.font:GetFontObjectForAlphabet(alphabet.name)

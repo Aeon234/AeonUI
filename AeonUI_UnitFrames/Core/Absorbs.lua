@@ -9,7 +9,7 @@ local Test = UF.Test
 -- The absorb's alpha.
 local DAMAGE_ALPHA = 0.8
 
--- How many frame levels over its health bar a part lies. The bar's texts lie `BarText.level` over it. The over-absorb's
+-- How many frame levels over its health bar a part lies. The frame's texts lie over every part. The over-absorb's
 -- bar lies one over its own.
 local DAMAGE_LEVEL = 1
 local OVER_LEVEL = 1

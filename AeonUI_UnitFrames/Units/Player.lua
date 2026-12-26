@@ -8,6 +8,7 @@ local Frames = UF.Frames
 local HealthBar = UF.HealthBar
 local Absorbs = UF.Absorbs
 local Test = UF.Test
+local Texts = UF.Texts
 
 -- The cast bar's fill, #D6D6D6.
 local CAST_COLOR = { 214 / 255, 214 / 255, 214 / 255 }
@@ -49,6 +50,7 @@ local settings = {
 	border = AUI.General:FrameBorder("Place"),
 	absorbs = Absorbs:Setting(),
 	castbar = CastBar:Settings(413, 17),
+	texts = Texts:Settings({ { tag = "[curhp:abbr] | [perhp]%", size = 24, point = "RIGHT", x = -6 } }),
 }
 
 ---The Player Frame. It is whole in combat and with a target, and otherwise follows its health by the fade rule's health
@@ -60,6 +62,7 @@ local Player = AUI.Features:New("player", settings) --[[@as UFPlayer]]
 UF.Player = Player
 Frames:Attach(Player)
 Absorbs:Attach(Player)
+Texts:Attach(Player, settings.texts)
 CastBar:Attach(Player, "AeonUIPlayerCastBar", CAST_COLOR)
 Player.auraRows = {}
 
@@ -83,6 +86,7 @@ AUI.Pages:Add({
 				settings.absorbs,
 			},
 		},
+		Texts:Tab(Player),
 		CastBar:Tab(settings.castbar),
 		{ id = "auras", label = BUFFOPTIONS_LABEL, rows = Player.auraRows },
 	},
@@ -117,6 +121,7 @@ function Player:Apply()
 	self:Place()
 	self:ToggleCastBar()
 	self:PlaceCastBar()
+	self:ApplyTexts()
 end
 
 ---@param frame UFUnitFrame
@@ -126,8 +131,9 @@ function Player:Build(frame)
 
 	local ammo = UF.Ammo and UF.Ammo:Build(frame)
 
-	frame.Health = HealthBar:Create(frame, "RIGHT", -6, true)
+	frame.Health = HealthBar:Create(frame, true)
 	Absorbs:Build(self, frame, frame.Health)
+	Texts:Build(self, frame, frame.Health)
 	frame.Health.PreUpdate = FadeRule:HealthSink(self, frame)
 	-- Also after a loading screen and when the frame shows.
 	frame.PostUpdate = function()
@@ -163,9 +169,10 @@ function Player:SetOn(on)
 	Frames:Toggle(self, "player", "AeonUIPlayer", on)
 	-- The setting may have changed while the frame was off or still to be made.
 	self:ToggleCastBarNow()
+	Texts.Sync(self)
 end
 
----Writes test mode's content: part health with its text, and half a cast while the cast bar is on.
+---Writes test mode's content: part health, the texts, and half a cast while the cast bar is on.
 function Player:FillTest()
 	local frame = self.frame
 	---@cast frame -nil
@@ -173,7 +180,7 @@ function Player:FillTest()
 
 	Test:FillBar(health, TEST_HEALTH)
 	Absorbs:FillTest(health)
-	health.text:SetFormattedText("%d | %d%%", TEST_HEALTH, TEST_HEALTH)
+	Texts.Sync(self)
 	-- The low-health edge shows from 40% down.
 	health.edge--[[@as Frame]]:SetAlpha(0)
 

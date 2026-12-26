@@ -7,10 +7,7 @@ local Frames = UF.Frames
 local HealthBar = UF.HealthBar
 local Absorbs = UF.Absorbs
 local Test = UF.Test
-
--- The name's font size, and how far it stays from each end of the bar, in units.
-local NAME_SIZE = 20
-local NAME_SPACING = 6
+local Texts = UF.Texts
 
 -- Test mode's content: health out of 100.
 local TEST_HEALTH = 65
@@ -47,16 +44,18 @@ local settings = {
 	},
 	border = AUI.General:FrameBorder("Place"),
 	absorbs = Absorbs:Setting(),
+	-- The name, in the frame's width less a margin on each side.
+	texts = Texts:Settings({ { tag = "[name]", size = 20, point = "CENTER", width = 120 } }),
 }
 
 ---The Pet Frame. The client's unit watch shows it while there is a pet, and oUF points it at the player while the player
 ---drives a vehicle. It is whole in combat, and otherwise follows its health by the fade rule's health sink.
 ---@class UFPet : UFFeature
----@field name FontString? the unit's name, in the bar's middle
 local Pet = AUI.Features:New("pet", settings) --[[@as UFPet]]
 UF.Pet = Pet
 Frames:Attach(Pet)
 Absorbs:Attach(Pet)
+Texts:Attach(Pet, settings.texts)
 
 AUI.Pages:Add({
 	id = "pet",
@@ -65,13 +64,20 @@ AUI.Pages:Add({
 	glyph = "WildBattlePetCapturable",
 	gate = settings.enabled,
 	test = { "pet" },
-	rows = {
-		settings.enabled,
-		settings.position,
-		settings.width,
-		settings.height,
-		settings.border,
-		settings.absorbs,
+	tabs = {
+		{
+			id = "frame",
+			label = L["Frame"],
+			rows = {
+				settings.enabled,
+				settings.position,
+				settings.width,
+				settings.height,
+				settings.border,
+				settings.absorbs,
+			},
+		},
+		Texts:Tab(Pet),
 	},
 })
 
@@ -80,12 +86,10 @@ function Pet:Enable()
 
 	Frames:Mover(self, settings, HUD_EDIT_MODE_PET_FRAME_LABEL)
 	owner:Test(self.SetTest)
-	owner:OnUnit("UNIT_NAME_UPDATE", self.UpdateName, "pet")
 	owner:On("PLAYER_REGEN_DISABLED", self.UpdateFade)
 	owner:On("PLAYER_REGEN_ENABLED", self.UpdateFade)
 	owner:AfterCombat(self.SetOn, true)
 	-- A frame that is still on from before gets no update.
-	self:UpdateName()
 	self:UpdateFade()
 end
 
@@ -101,18 +105,14 @@ function Pet:Build(frame)
 
 	local health = HealthBar:Create(frame)
 	Absorbs:Build(self, frame, health)
-	local name = UF.BarText:Create(health, NAME_SIZE, "LEFT", NAME_SPACING)
+	Texts:Build(self, frame, health)
 	local happiness = UF.Happiness and UF.Happiness:Build(frame, health)
 
-	UF.BarText:EndAt(name, health, -NAME_SPACING, "CENTER")
-	health.text = name
 	health.PreUpdate = FadeRule:HealthSink(self, frame)
-	self.name = name
 
 	frame.PreUpdate = HealthBar.ClearColor
 	-- Also after a loading screen, when the frame shows and when it changes between the pet and the player.
 	frame.PostUpdate = function()
-		self:UpdateName()
 		self:UpdateFade()
 
 		if happiness then
@@ -122,23 +122,6 @@ function Pet:Build(frame)
 
 	-- Named last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
 	frame.Health = health
-end
-
----Writes the name of the unit the frame shows. An event may come before the frame is made or with no pet: the name is
----then written with the frame's update as it shows. In test mode the frame keeps its sample content.
-function Pet:UpdateName()
-	local frame, name = self.frame, self.name
-
-	if not frame or not name or self.testing then
-		return
-	end
-
-	local unit = frame.__unit
-
-	-- Without the unit there is no name to write.
-	if UnitExists(unit) or UnitIsVisible(unit) then
-		UF:WriteName(name, unit)
-	end
 end
 
 ---Follows combat. A hidden frame is left as it is: the update it gets as it shows asks again.
@@ -157,9 +140,10 @@ function Pet:SetOn(on)
 	-- A setting may have changed while the frame was off. A frame still to be made has no bar yet.
 	Absorbs.Sync(self)
 	Frames:Toggle(self, "pet", "AeonUIPet", on)
+	Texts.Sync(self)
 end
 
----Writes test mode's content: part health and a name, in a friendly unit's color.
+---Writes test mode's content: part health in a friendly unit's color, and the texts.
 function Pet:FillTest()
 	local frame = self.frame
 	---@cast frame -nil
@@ -169,7 +153,7 @@ function Pet:FillTest()
 	Test:FillBar(health, TEST_HEALTH)
 	Absorbs:FillTest(health)
 	HealthBar:SetColor(health, r, g, b)
-	health.text:SetText(PET)
+	Texts.Sync(self)
 
 	if UF.Happiness then
 		UF.Happiness:FillTest()

@@ -55,6 +55,7 @@ local function Follow(setting)
 		local font = db.font ~= settings.font.default and LSM:Fetch(LSM.MediaType.FONT, db.font, true) or nil
 
 		AUI.Fonts:Set(font, FLAGS[db.outline], SLUG[db.outline])
+		UF.Texts:Refont()
 	end
 
 	if not setting or setting == settings.texture then

@@ -17,6 +17,7 @@ local oUF = UF.oUF
 ---@field BuildCastBar fun(self: UFFeature, bar: UFCastBar)? adds the parts that only this feature's cast bar has
 ---@field SetOn fun(self: UFFeature, on: boolean) brings the frame, and what goes with it, to on or off
 ---@field FillTest fun(self: UFFeature) writes the frame's sample content, for test mode
+---@field ApplyTexts fun(self: UFFeature) brings the frame's texts in line with their settings
 
 ---Spawns unit frames and turns them on and off. All of it is refused in combat lockdown, so a feature calls these
 ---through the combat queue.
@@ -247,6 +248,7 @@ end
 ---@param feature UFFeature
 local function Apply(feature)
 	feature:Place()
+	feature:ApplyTexts()
 end
 
 ---@param feature UFFeature
@@ -268,7 +270,8 @@ local function SetTest(feature, on)
 	UF.Test:Set(feature, on)
 end
 
----Gives a feature the four methods every unit frame's feature has: `Apply`, which places the frame; `Place`, which does
+---Gives a feature the four methods every unit frame's feature has: `Apply`, which places the frame and applies its
+---texts; `Place`, which does
 ---so now or when combat ends; `PlaceNow`; and `SetTest`. A feature with more to apply, lay out or show in test mode
 ---defines its own after this call.
 ---@param feature UFFeature

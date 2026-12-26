@@ -7,6 +7,8 @@
 ---@field HealthBar UFHealthBarFactory
 ---@field CastBar UFCastBarFactory
 ---@field Absorbs UFAbsorbs
+---@field Tags UFTags
+---@field Texts UFTexts
 ---@field Auras UFAuras
 ---@field Test UFTest
 ---@field Player UFPlayer
@@ -20,7 +22,6 @@
 ---@field Swing UFSwing? the Swing Timer; nil where its file does not load, which is on Retail
 ---@field Ammo UFAmmo? the ammo text; nil on Retail
 ---@field Happiness UFHappiness? the pet's mood icon; nil on Retail
----@field WriteName fun(self: UF, text: FontString, unit: string)
 local AUI, UF = AeonUI, select(2, ...)
 
 ---A unit frame: the secure button oUF spawns, with the fields and methods of oUF's that AeonUI uses.
@@ -43,18 +44,5 @@ local AUI, UF = AeonUI, select(2, ...)
 ---@field DisableElement fun(self: UFUnitFrame, name: string, unit: string?)
 ---@field IsElementEnabled fun(self: UFUnitFrame, name: string): boolean?
 ---@field UpdateAllElements fun(self: UFUnitFrame, event: string)
-
----Writes a unit's name, which may be secret and goes to the client unread. The second value is a surname on Forever
----and a realm on Retail, where it is left out.
----@param text FontString
----@param unit string
-function UF:WriteName(text, unit)
-	local name, surname = UnitName(unit)
-
-	-- A secret surname counts as one.
-	if AUI.isForever and type(surname) == "string" and (issecretvalue(surname) or surname ~= "") then
-		text:SetFormattedText("%s %s", name, surname)
-	else
-		text:SetText(name)
-	end
-end
+---@field Tag fun(self: UFUnitFrame, text: FontString, tag: string) has oUF write a text from a tag string
+---@field Untag fun(self: UFUnitFrame, text: FontString) takes a text's tag string and its events off

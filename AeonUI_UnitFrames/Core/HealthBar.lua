@@ -5,8 +5,6 @@ local BarText = UF.BarText
 ---A frame's health bar, which oUF's Health element fills.
 ---@class UFHealthBar : StatusBar
 ---@field border AUIBorder the border around it, on the unit frame itself
----@field text FontString the health text, or the one the frame has in its place
----@field name FontString? a second text on the bar
 ---@field edge Frame? holds the low-health edge; its alpha is secret and is never read back
 ---@field overlay Frame? what `Overlay` made
 ---@field HealingAll StatusBar? oUF's name for the incoming heals' bar, while that part is on
@@ -23,7 +21,6 @@ local BarText = UF.BarText
 ---@field colorReaction boolean has oUF register `UNIT_FACTION`
 ---@field UpdateColor fun(frame: UFUnitFrame, event: string)
 ---@field PreUpdate fun(bar: UFHealthBar, unit: string)? oUF calls it before each update; the frame's feature may set it
----@field Write fun(bar: UFHealthBar, unit: string)? writes the health text; nil for a bar without one
 ---@field PostUpdate fun(bar: UFHealthBar, unit: string, health: number, max: number) oUF calls it after each update
 
 -- A flat fill.
@@ -38,9 +35,6 @@ UF.HealthBar = HealthBar
 
 -- The backing's gray, #111111.
 local BACKING = 17 / 255
-
--- The health text's font size, in units.
-local TEXT_SIZE = 24
 
 -- The low-health edge's alpha by the share of health left: whole up to 35%, gone from 40%. The points at 0 and 1 cover
 -- every share, so nothing rests on what the client gives outside a curve's points.
@@ -110,35 +104,17 @@ local function UpdateColor(frame, event)
 	end
 end
 
----Writes the unit's health and how many percent of its maximum that is, and sets the low-health edge's alpha. All are
----secret and go to the client unread. It is the `Write` of a bar with this text.
----@param bar UFHealthBar
----@param unit string
-function HealthBar.WriteHealth(bar, unit)
-	bar.text:SetFormattedText(
-		"%s | %.0f%%",
-		AbbreviateNumbers(UnitHealth(unit)),
-		UnitHealthPercent(unit, true, CurveConstants.ScaleTo100) --[[@as number]]
-	)
-
-	local edge = bar.edge
-
-	if edge then
-		edge:SetAlpha(UnitHealthPercent(unit, true, EDGE_CURVE) --[[@as number]])
-	end
-end
-
----Writes what oUF's update leaves: the frame's health text, and all of the unit's absorbs on the bar that shows the part
----the health bar has no room for. The amounts are secret and go to the client unread.
+---Writes what oUF's update leaves: the low-health edge's alpha, and all of the unit's absorbs on the bar that shows the
+---part the health bar has no room for. Both are secret and go to the client unread.
 ---@param bar UFHealthBar
 ---@param unit string
 ---@param _ number
 ---@param max number the unit's maximum health
 local function PostUpdate(bar, unit, _, max)
-	local over = bar.overAbsorb
+	local over, edge = bar.overAbsorb, bar.edge
 
-	if bar.Write then
-		bar:Write(unit)
+	if edge then
+		edge:SetAlpha(UnitHealthPercent(unit, true, EDGE_CURVE) --[[@as number]])
 	end
 
 	if over then
@@ -208,8 +184,8 @@ function HealthBar:SetTexture(file)
 	end
 end
 
----Returns the frame that holds what a unit frame draws on its health bar besides the bar's texts: over the bar's parts,
----under the texts, and not clipped to the bar. Made on the first request.
+---Returns the frame that holds what a unit frame draws on its health bar besides its texts: over the bar's parts, under
+---the texts, and not clipped to the bar. Made on the first request.
 ---@param bar UFHealthBar
 ---@return Frame
 function HealthBar:Overlay(bar)
@@ -225,15 +201,13 @@ function HealthBar:Overlay(bar)
 	return overlay
 end
 
----Creates a frame's health bar with its backing, border and health text; an art border cuts the corners of the backing
----and the fill. The caller sets it as the frame's `Health` after everything that can fail, since oUF registers events
----for a widget it finds, also on a frame whose build raised an error. Without a point the bar has no health text.
+---Creates a frame's health bar with its backing and border; an art border cuts the corners of the backing and the fill.
+---The caller sets it as the frame's `Health` after everything that can fail, since oUF registers events for a widget it
+---finds, also on a frame whose build raised an error.
 ---@param frame UFUnitFrame
----@param point FramePoint? the point of the bar the text's own same point is held at
----@param x number? how far right of it the text is, in units
 ---@param lowHealth boolean? whether the bar has the low-health edge
 ---@return UFHealthBar
-function HealthBar:Create(frame, point, x, lowHealth)
+function HealthBar:Create(frame, lowHealth)
 	local backing = self:CreateBacking(frame)
 	local bar = self:CreateBar(frame) --[[@as UFHealthBar]]
 	local border = AUI.Border:Create(frame)
@@ -245,14 +219,6 @@ function HealthBar:Create(frame, point, x, lowHealth)
 	bar.colorReaction = true
 	bar.UpdateColor = UpdateColor
 	bar.PostUpdate = PostUpdate
-	-- The texts lie over what the bar's parts draw.
-	BarText:Holder(bar):SetFrameLevel(bar:GetFrameLevel() + BarText.level)
-
-	if point then
-		---@cast x -nil
-		bar.text = BarText:Create(bar, TEXT_SIZE, point, x)
-		bar.Write = HealthBar.WriteHealth
-	end
 
 	if lowHealth then
 		bar.edge = CreateEdge(bar)

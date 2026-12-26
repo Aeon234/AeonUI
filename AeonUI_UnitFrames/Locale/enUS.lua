@@ -32,3 +32,12 @@ L["Slug Thick Outline"] = "Slug Thick Outline"
 -- The Outline row's tooltip (Look)
 L["None and Slug keep each text's designed outline; the others outline every text. Slug is sharper."] =
 	"None and Slug keep each text's designed outline; the others outline every text. Slug is sharper."
+
+-- A frame's texts (Texts)
+L["Tag"] = "Tag"
+L["Text %d"] = "Text %d"
+L["Text and Indicators"] = "Text and Indicators"
+L["A longer text is cut at this width. At 0 the text is as wide as it needs."] =
+	"A longer text is cut at this width. At 0 the text is as wide as it needs."
+L["A name in brackets is filled in by the frame: [name], [level], [curhp:abbr], [maxhp:abbr], [perhp], [curpp:abbr], [perpp], [absorbs:abbr], [name:target], [status]. A color tag colors what follows it: [raidcolor], [powercolor], [levelcolor]. In [prefix$>name<$suffix] the prefix and the suffix show only while the name has a value."] =
+	"A name in brackets is filled in by the frame: [name], [level], [curhp:abbr], [maxhp:abbr], [perhp], [curpp:abbr], [perpp], [absorbs:abbr], [name:target], [status]. A color tag colors what follows it: [raidcolor], [powercolor], [levelcolor]. In [prefix$>name<$suffix] the prefix and the suffix show only while the name has a value."

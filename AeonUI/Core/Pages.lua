@@ -6,12 +6,27 @@ local AUI = select(2, ...)
 ---@field gate AUISetting? a boolean setting of that section; while it is off, the section's other rows are grayed. Such a
 ---section has a switch of its own, and neither the page's gate nor the tab's reaches its rows
 
+---One thing the designer of a tab shows on its drawing of a frame, selects and moves.
+---@class AUIDesignerElement
+---@field label string
+---@field enabled AUISetting a boolean; while it is off, the element is not drawn and its rows are grayed
+---@field position AUISetting a position against the frame the drawing shows
+---@field width AUISetting? a number: the width of the box the element is cut in, 0 for none
+---@field rows AUISetting[] the settings shown for the element while it is selected, from the top
+---@field GetRegion fun(): FontString? the element on the real frame, whose look the drawing copies; nil while it has none
+
+---What a tab with a designer shows in place of rows.
+---@class AUIDesignerSpec
+---@field GetSize fun(): number, number the size of the frame the elements are placed against, in units
+---@field elements AUIDesignerElement[]
+
 ---One tab of a settings page.
 ---@class AUIPageTab
 ---@field id string kept as the tab last shown; pages of a kind share their ids, so the tab carries over between them
 ---@field label string
 ---@field gate AUISetting? a boolean setting of `rows`; while it is off, the tab's other rows are grayed
 ---@field rows (AUISetting|AUIPageHeader)[] one row each, from the top
+---@field designer AUIDesignerSpec? the settings window draws a designer under the tab's rows
 
 ---A settings page, declared by the feature or the settings group it belongs to. It has either tabs or rows.
 ---@class AUIPage

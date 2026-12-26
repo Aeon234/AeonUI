@@ -7,10 +7,7 @@ local Frames = UF.Frames
 local HealthBar = UF.HealthBar
 local Absorbs = UF.Absorbs
 local Test = UF.Test
-
--- The name's font size, and how far it stays from each end of the bar, in units.
-local NAME_SIZE = 20
-local NAME_SPACING = 6
+local Texts = UF.Texts
 
 -- How often the frame is updated while it shows, in seconds. The client has no event for most of what changes on it.
 local REFRESH = 0.5
@@ -50,6 +47,8 @@ local settings = {
 	},
 	border = AUI.General:FrameBorder("Place"),
 	absorbs = Absorbs:Setting(),
+	-- The name, in the frame's width less a margin on each side.
+	texts = Texts:Settings({ { tag = "[name]", size = 20, point = "CENTER", width = 120 } }),
 }
 
 ---Target of Target. The client's unit watch shows it while the target has a target. It is whole in combat and faded out
@@ -60,6 +59,7 @@ local TargetTarget = AUI.Features:New("targettarget", settings) --[[@as UFTarget
 UF.TargetTarget = TargetTarget
 Frames:Attach(TargetTarget)
 Absorbs:Attach(TargetTarget)
+Texts:Attach(TargetTarget, settings.texts)
 
 AUI.Pages:Add({
 	id = "targettarget",
@@ -68,13 +68,20 @@ AUI.Pages:Add({
 	glyph = "UI-HUD-UnitFrame-Target-HighLevelTarget_Icon",
 	gate = settings.enabled,
 	test = { "targettarget", "target" },
-	rows = {
-		settings.enabled,
-		settings.position,
-		settings.width,
-		settings.height,
-		settings.border,
-		settings.absorbs,
+	tabs = {
+		{
+			id = "frame",
+			label = L["Frame"],
+			rows = {
+				settings.enabled,
+				settings.position,
+				settings.width,
+				settings.height,
+				settings.border,
+				settings.absorbs,
+			},
+		},
+		Texts:Tab(TargetTarget),
 	},
 })
 
@@ -110,10 +117,7 @@ function TargetTarget:Build(frame)
 
 	local health = HealthBar:Create(frame)
 	Absorbs:Build(self, frame, health)
-	local name = UF.BarText:Create(health, NAME_SIZE, "LEFT", NAME_SPACING)
-
-	UF.BarText:EndAt(name, health, -NAME_SPACING, "CENTER")
-	health.text = name
+	Texts:Build(self, frame, health)
 
 	frame:HookScript("OnHide", function()
 		self:StopTicker()
@@ -127,7 +131,6 @@ function TargetTarget:Build(frame)
 			return
 		end
 
-		UF:WriteName(name, "targettarget")
 		self:StartTicker(frame)
 		self:UpdateFade()
 	end
@@ -172,11 +175,12 @@ function TargetTarget:SetOn(on)
 	-- A setting may have changed while the frame was off. A frame still to be made has no bar yet.
 	Absorbs.Sync(self)
 	Frames:Toggle(self, "targettarget", "AeonUITargetTarget", on)
+	Texts.Sync(self)
 	-- A frame without a unit gets no update, and its fade is to be over before it first shows.
 	self:UpdateFade()
 end
 
----Writes test mode's content: part health and a name, in a friendly unit's color.
+---Writes test mode's content: part health in a friendly unit's color, and the texts.
 function TargetTarget:FillTest()
 	local frame = self.frame
 	---@cast frame -nil
@@ -186,5 +190,5 @@ function TargetTarget:FillTest()
 	Test:FillBar(health, TEST_HEALTH)
 	Absorbs:FillTest(health)
 	HealthBar:SetColor(health, r, g, b)
-	health.text:SetText(PLAYER)
+	Texts.Sync(self)
 end

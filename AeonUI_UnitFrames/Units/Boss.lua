@@ -8,7 +8,7 @@ local HealthBar = UF.HealthBar
 local Absorbs = UF.Absorbs
 local Pixel = AUI.Pixel
 local Test = UF.Test
-local BarText = UF.BarText
+local Texts = UF.Texts
 
 -- How many boss frames there are, and what lies between two of them, in layout pixels.
 local COUNT = 5
@@ -27,18 +27,15 @@ local ROW_OFFSET = 11
 -- The power percent's color, #7FB2FF.
 local PERCENT_COLOR = { 127 / 255, 178 / 255, 1 }
 
--- The width kept for the boss's target at the right end of the upper row, in units, and what it reads: a double angle,
--- white whatever color the text is given, and the name.
+-- The width of the box the boss's target is cut in, at the right end of the upper row, in units.
 local TARGET_WIDTH = 96
-local TARGET_FORMAT = "|cffffffff\194\187|r %s"
 
 -- The raid marker's size, in units, and the client's sheet of the eight markers.
 local MARKER_SIZE = 22
 local MARKERS = [[Interface\TargetingFrame\UI-RaidTargetingIcons]]
 
--- Test mode's content: health and power, each out of 100, and the marker, a skull.
+-- Test mode's content: health out of 100, and the marker, a skull.
 local TEST_HEALTH = 65
-local TEST_POWER = 40
 local TEST_MARKER = 8
 
 ---@type table
@@ -74,15 +71,35 @@ local settings = {
 	},
 	border = AUI.General:FrameBorder("Place"),
 	absorbs = Absorbs:Setting(),
+	-- The upper row has the name, in the width the target's box leaves of the frame's, and the boss's target after a
+	-- double angle. The lower row has the health and the power percent.
+	texts = Texts:Settings({
+		{ tag = "[name]", size = TEXT_SIZE, point = "LEFT", x = TEXT_SPACING, y = ROW_OFFSET, width = 134 },
+		{ tag = "[curhp:abbr] | [perhp]%", size = TEXT_SIZE, point = "LEFT", x = TEXT_SPACING, y = -ROW_OFFSET },
+		{
+			tag = "[perpp<$%]",
+			size = TEXT_SIZE,
+			point = "RIGHT",
+			x = -TEXT_SPACING,
+			y = -ROW_OFFSET,
+			color = PERCENT_COLOR,
+			outline = "OUTLINE",
+		},
+		{
+			tag = "[\194\187 $>name:target:color]",
+			size = TEXT_SIZE,
+			point = "RIGHT",
+			x = -TEXT_SPACING,
+			y = ROW_OFFSET,
+			width = TARGET_WIDTH,
+			outline = "OUTLINE",
+		},
+	}),
 }
 
 ---A boss frame: the health bar with two rows of text, over its cast bar, which keeps its place while there is no cast.
 ---@class UFBossFrame : UFUnitFrame
 ---@field body Frame the part over the cast bar; it has the border and holds the health bar
----@field percent FontString the power percent, at the right end of the lower row
----@field hasPower boolean? whether the unit's maximum power is above zero; nil until the first update
----@field target FontString the name of the boss's target, at the right end of the upper row
----@field targetUnit string the unit that target is
 ---@field marker Texture the raid marker, in the middle of the lower row
 ---@field Castbar UFNamedCastBar
 
@@ -95,6 +112,7 @@ local Boss = AUI.Features:New("boss", settings) --[[@as UFBoss]]
 UF.Boss = Boss
 Frames:Attach(Boss)
 Absorbs:Attach(Boss)
+Texts:Attach(Boss, settings.texts)
 Boss.frames = {}
 
 AUI.Pages:Add({
@@ -104,68 +122,22 @@ AUI.Pages:Add({
 	glyph = "nameplates-icon-elite-gold",
 	gate = settings.enabled,
 	test = { "boss" },
-	rows = {
-		settings.enabled,
-		settings.position,
-		settings.width,
-		settings.height,
-		settings.border,
-		settings.absorbs,
+	tabs = {
+		{
+			id = "frame",
+			label = L["Frame"],
+			rows = {
+				settings.enabled,
+				settings.position,
+				settings.width,
+				settings.height,
+				settings.border,
+				settings.absorbs,
+			},
+		},
+		Texts:Tab(Boss),
 	},
 })
-
----Writes the unit's name.
----@param frame UFBossFrame
-local function UpdateName(frame)
-	UF:WriteName(frame.Health.name --[[@as FontString]], frame.__unit)
-end
-
----Writes the power percent, which may be secret and goes to the client unread, and hides it for a unit whose maximum
----power is zero. A secret maximum counts as power. An amount of power changes no maximum.
----@param frame UFBossFrame
----@param event string? nil for an update of the whole frame
-local function UpdatePower(frame, event)
-	local percent, unit = frame.percent, frame.__unit
-
-	if event ~= "UNIT_POWER_UPDATE" then
-		frame.hasPower = AUI:Readable(UnitPowerMax(unit), 1) --[[@as number]] ~= 0
-		percent:SetShown(frame.hasPower)
-	end
-
-	if frame.hasPower then
-		percent:SetFormattedText(
-			"%.0f%%",
-			UnitPowerPercent(unit, nil, false, CurveConstants.ScaleTo100) --[[@as number]]
-		)
-	end
-end
-
----Writes the name of the boss's target in its class color, or in white when it is neither a player nor a follower, and
----nothing without a target. The name and the color may be secret and go to the client unread. On Forever the name is
----without its surname, for the width of its box.
----@param frame UFBossFrame
-local function UpdateTarget(frame)
-	local text, unit = frame.target, frame.targetUnit
-
-	if not UnitExists(unit) then
-		text:SetText("")
-
-		return
-	end
-
-	local r, g, b = 1, 1, 1
-
-	if UnitIsPlayer(unit) or UnitInPartyIsAI(unit) then
-		local color = HealthBar:ClassColor(unit, frame.colors)
-
-		if color then
-			r, g, b = color:GetRGB()
-		end
-	end
-
-	text:SetFormattedText(TARGET_FORMAT, (UnitName(unit)))
-	text:SetTextColor(r, g, b)
-end
 
 ---Shows the unit's raid marker, or hides it for a unit without one. The index may be secret. Its test is one of a
 ---number against nil, which the client allows on a secret, and the index goes to the client unread.
@@ -182,16 +154,6 @@ local function UpdateMarker(frame)
 	end
 end
 
--- A frame's own events, each registered for its unit. A boss's target has no events of its own, and its name changes
--- only when the boss takes another target.
-local EVENTS = {
-	UNIT_NAME_UPDATE = UpdateName,
-	UNIT_POWER_UPDATE = UpdatePower,
-	UNIT_MAXPOWER = UpdatePower,
-	UNIT_DISPLAYPOWER = UpdatePower,
-	UNIT_TARGET = UpdateTarget,
-}
-
 ---Writes what no element of oUF's does. oUF calls it after an update of every element: as the frame shows, after a
 ---loading screen and when the unit has become another boss. In test mode the frame keeps its sample content.
 ---@param frame UFBossFrame
@@ -200,9 +162,6 @@ local function UpdateAll(frame)
 		return
 	end
 
-	UpdateName(frame)
-	UpdatePower(frame)
-	UpdateTarget(frame)
 	UpdateMarker(frame)
 end
 
@@ -241,6 +200,7 @@ function Boss:Enable()
 			self:PlaceAt(position)
 		end,
 		page = "boss",
+		tab = "frame",
 	})
 	owner:Test(self.SetTest)
 	owner:On("RAID_TARGET_UPDATE", self.UpdateMarkers)
@@ -261,28 +221,9 @@ function Boss:Build(frame)
 	local body = CreateFrame("Frame", nil, frame)
 	local health = HealthBar:Create(body --[[@as UFUnitFrame]])
 	Absorbs:Build(self, frame, health)
-	local name = BarText:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING, ROW_OFFSET)
-	local overlay = HealthBar:Overlay(health)
-	local percent, target = overlay:CreateFontString(nil, "OVERLAY"), overlay:CreateFontString(nil, "OVERLAY")
-	local marker = overlay:CreateTexture(nil, "OVERLAY")
-	local outlined = AUI.Fonts:Get(TEXT_SIZE, "OUTLINE")
+	local marker = HealthBar:Overlay(health):CreateTexture(nil, "OVERLAY")
 
-	BarText:EndAt(name, health, -(TEXT_SPACING + TARGET_WIDTH + TEXT_SPACING), "LEFT", ROW_OFFSET)
-	health.name = name
-	health.text = BarText:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING, -ROW_OFFSET)
-	health.Write = HealthBar.WriteHealth
-
-	percent:SetFontObject(outlined)
-	percent:SetTextColor(PERCENT_COLOR[1], PERCENT_COLOR[2], PERCENT_COLOR[3])
-	percent:SetPoint("RIGHT", health, "RIGHT", -TEXT_SPACING, -ROW_OFFSET)
-
-	-- A box of fixed width, where the client cuts a longer name.
-	target:SetFontObject(outlined)
-	target:SetPoint("RIGHT", health, "RIGHT", -TEXT_SPACING, ROW_OFFSET)
-	target:SetWidth(TARGET_WIDTH)
-	target:SetJustifyH("RIGHT")
-	target:SetWordWrap(false)
-
+	Texts:Build(self, frame, health)
 	marker:SetTexture(MARKERS)
 	marker:SetSize(MARKER_SIZE, MARKER_SIZE)
 	marker:SetPoint("CENTER", health, "CENTER", 0, -ROW_OFFSET)
@@ -290,9 +231,7 @@ function Boss:Build(frame)
 
 	local cast = CastBar:Create(self, frame, CreateFrame("Frame", nil, frame), CAST_COLOR) --[[@as UFNamedCastBar]]
 
-	frame.body, frame.percent, frame.target, frame.marker = body, percent, target, marker
-	frame.targetUnit = frame.__unit .. "target"
-	frame.events = EVENTS
+	frame.body, frame.marker = body, marker
 	frame.PreUpdate = HealthBar.ClearColor
 	frame.PostUpdate = UpdateAll
 	-- Named last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
@@ -325,6 +264,7 @@ function Boss:SetOn(on)
 	-- A setting may have changed while the frame was off. A frame still to be made has no bar yet.
 	Absorbs.Sync(self)
 	Frames:ToggleMembers(self, "boss", "AeonUIBoss", COUNT, on)
+	Texts.Sync(self)
 end
 
 function Boss:PlaceNow()
@@ -343,27 +283,20 @@ function Boss:PlaceAt(position)
 	AUI.Placement:ApplyColumn(self.frames, position, db.width, db.height, GAP, COUNT)
 end
 
----Writes test mode's content on every frame: part health with its text, a name, the player as the target, a marker, a
----power percent and half a cast. The health bar has a hostile unit's color.
+---Writes test mode's content on every frame: part health in a hostile unit's color, the texts, a marker and half a
+---cast.
 function Boss:FillTest()
-	-- The player's own class can be read.
-	local _, class = UnitClass("player")
-
-	for index, frame in ipairs(self.frames) do
+	for _, frame in ipairs(self.frames) do
 		local health = frame.Health
 		local r, g, b = frame.colors.reaction[2]:GetRGB()
 
 		Test:FillBar(health, TEST_HEALTH)
 		Absorbs:FillTest(health)
 		HealthBar:SetColor(health, r, g, b)
-		health.text:SetFormattedText("%d | %d%%", TEST_HEALTH, TEST_HEALTH)
-		health.name--[[@as FontString]]:SetFormattedText("%s %d", BOSS, index)
-		frame.percent:SetFormattedText("%d%%", TEST_POWER)
-		frame.percent:Show()
-		frame.target:SetFormattedText(TARGET_FORMAT, PLAYER)
-		frame.target:SetTextColor(frame.colors.class[class]:GetRGB())
 		SetRaidTargetIconTexture(frame.marker, TEST_MARKER)
 		frame.marker:Show()
 		CastBar:FillNamed(frame.Castbar)
 	end
+
+	Texts.Sync(self)
 end

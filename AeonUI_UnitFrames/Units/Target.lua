@@ -8,22 +8,19 @@ local HealthBar = UF.HealthBar
 local Absorbs = UF.Absorbs
 local Pixel = AUI.Pixel
 local Test = UF.Test
+local Texts = UF.Texts
 
 -- The power strip's height and the part of it the line on top takes, in layout pixels.
 local STRIP_HEIGHT = 6
 local LINE_HEIGHT = 1
 
--- The power percent's font size, in units, and its color, #7FB2FF.
-local PERCENT_SIZE = 20
+-- The power percent's color, #7FB2FF.
 local PERCENT_COLOR = { 127 / 255, 178 / 255, 1 }
 
--- The hanging row's font size, and how far it reaches inside the frame's top edge, stays from each side and keeps its
--- two texts apart, in units.
-local ROW_SIZE = 20
-local ROW_SPACING = 6
-
--- What a classification adds to the level.
-local SUFFIXES = { elite = "+", rare = "R", rareelite = "R+", worldboss = "B" }
+-- The texts' font size, and how far they stay from the bar's sides, in units. The hanging row reaches as far inside the
+-- frame's top edge.
+local TEXT_SIZE = 20
+local TEXT_SPACING = 6
 
 -- The cast bar's fill, #D9A11B.
 local CAST_COLOR = { 217 / 255, 161 / 255, 27 / 255 }
@@ -35,18 +32,16 @@ local AURAS_HEIGHT = 35
 local AURA_SIZE = 35
 local AURA_COUNT = 4
 
--- Test mode's content: health and power, each out of 100, and the level.
+-- Test mode's content: health and power, each out of 100.
 local TEST_HEALTH = 65
 local TEST_POWER = 40
-local TEST_LEVEL = "60"
 
----A frame's power strip: the bar, which oUF's Power element fills, with its backing, the line above it and the power
----percent as its own regions. oUF shows the bar with every update, so for a unit without power its alpha is zero,
----which takes all of them off the screen.
+---A frame's power strip: the bar, which oUF's Power element fills, with its backing and the line above it as its own
+---regions. oUF shows the bar with every update, so for a unit without power its alpha is zero, which takes all of them
+---off the screen.
 ---@class UFPowerBar : StatusBar
 ---@field backing Texture
 ---@field line Texture the black line along the bar's top, outside it
----@field percent FontString
 ---@field hasPower boolean? whether the strip is on screen; nil until the first update
 ---@field UpdateColor fun(frame: UFUnitFrame, event: string)
 ---@field PostUpdate fun(bar: UFPowerBar, unit: string, power: number, min: number, max: number)
@@ -84,6 +79,29 @@ local settings = {
 	border = AUI.General:FrameBorder("Place"),
 	absorbs = Absorbs:Setting(),
 	castbar = CastBar:Settings(545, 26),
+	-- The health, the hanging row of level and name, whose width is the frame's less its two margins, and the power
+	-- percent on the strip.
+	texts = Texts:Settings({
+		{ tag = "[curhp:abbr] | [perhp]%", size = 24, point = "LEFT", x = TEXT_SPACING },
+		{
+			tag = "[levelcolor][level][shortclassification]|r [name]",
+			size = TEXT_SIZE,
+			point = "BOTTOMLEFT",
+			relativePoint = "TOPLEFT",
+			x = TEXT_SPACING,
+			y = -TEXT_SPACING,
+			width = 268,
+			outline = "OUTLINE",
+		},
+		{
+			tag = "[perpp<$%]",
+			size = TEXT_SIZE,
+			point = "RIGHT",
+			x = -TEXT_SPACING,
+			color = PERCENT_COLOR,
+			outline = "OUTLINE",
+		},
+	}),
 	auras = {
 		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true, apply = "ToggleAuras" },
 		position = {
@@ -98,14 +116,13 @@ local settings = {
 
 ---The Target Frame. The client's unit watch shows it while there is a target, always at full alpha.
 ---@class UFTarget : UFCastBarFeature
----@field level FontString! the hanging row's level tag, set together with `name`
----@field name FontString? the hanging row's name; nothing reads or anchors to it, since its text may be secret
 ---@field auraHolder Frame? `AeonUITargetAuras`, a child of the frame, created the first time Target Auras are on
 ---@field auras UFAuraSet? created with the holder
 local Target = AUI.Features:New("target", settings) --[[@as UFTarget]]
 UF.Target = Target
 Frames:Attach(Target)
 Absorbs:Attach(Target)
+Texts:Attach(Target, settings.texts)
 CastBar:Attach(Target, "AeonUITargetCastBar", CAST_COLOR)
 
 AUI.Pages:Add({
@@ -128,6 +145,7 @@ AUI.Pages:Add({
 				settings.absorbs,
 			},
 		},
+		Texts:Tab(Target),
 		CastBar:Tab(settings.castbar),
 		{
 			id = "auras",
@@ -167,20 +185,12 @@ local function UpdatePowerColor(frame, event)
 	bar:SetStatusBarColor(r, g, b)
 end
 
----Writes the power percent, and takes the strip off the screen when the unit's maximum power is zero. A secret maximum
----counts as power. The percent may be secret and goes to the client unread. oUF calls it with every update of the element.
+---Takes the strip off the screen when the unit's maximum power is zero. A secret maximum counts as power. oUF calls it
+---with every update of the element.
 ---@param bar UFPowerBar
----@param unit string
 ---@param max number
-local function UpdatePower(bar, unit, _, _, max)
+local function UpdatePower(bar, _, _, _, max)
 	local hasPower = AUI:Readable(max, 1) ~= 0
-
-	if hasPower then
-		bar.percent:SetFormattedText(
-			"%.0f%%",
-			UnitPowerPercent(unit, nil, false, CurveConstants.ScaleTo100) --[[@as number]]
-		)
-	end
 
 	if hasPower ~= bar.hasPower then
 		bar.hasPower = hasPower
@@ -188,13 +198,13 @@ local function UpdatePower(bar, unit, _, _, max)
 	end
 end
 
----Creates the power strip and the percent. `LayoutPower` gives them their places.
+---Creates the power strip. `LayoutPower` gives it its place.
 ---@param frame UFUnitFrame
 ---@return UFPowerBar
 local function CreatePower(frame)
 	local bar = HealthBar:CreateBar(frame) --[[@as UFPowerBar]]
 
-	-- Above the health bar, one level over the frame, and its texts, `BarText.level` over that.
+	-- Above the health bar, one level over the frame, and what covers its parts, up to `BarText.level` over that.
 	bar:SetFrameLevel(frame:GetFrameLevel() + UF.BarText.level + 2)
 
 	local backing = HealthBar:CreateBacking(bar)
@@ -204,19 +214,15 @@ local function CreatePower(frame)
 	line:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 0)
 	line:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, 0)
 
-	local percent = bar:CreateFontString(nil, "OVERLAY")
-
-	percent:SetFontObject(AUI.Fonts:Get(PERCENT_SIZE, "OUTLINE"))
-	percent:SetTextColor(PERCENT_COLOR[1], PERCENT_COLOR[2], PERCENT_COLOR[3])
-	bar.backing, bar.line, bar.percent = backing, line, percent
+	bar.backing, bar.line = backing, line
 	bar.UpdateColor = UpdatePowerColor
 	bar.PostUpdate = UpdatePower
 
 	return bar
 end
 
----Lays the strip along the bottom of the health bar, in whole physical pixels, and the percent at its right end. Needed
----again after the screen or the scale has changed.
+---Lays the strip along the bottom of the health bar, in whole physical pixels. Needed again after the screen or the
+---scale has changed.
 ---@param frame UFUnitFrame
 local function LayoutPower(frame)
 	local health, bar = frame.Health, frame.Power
@@ -227,53 +233,6 @@ local function LayoutPower(frame)
 	bar:SetPoint("BOTTOMRIGHT", health, "BOTTOMRIGHT", 0, 0)
 	bar:SetHeight(Pixel:Count(STRIP_HEIGHT, bar) - line)
 	bar.line:SetHeight(line)
-	bar.percent:SetPoint("RIGHT", health, "RIGHT", -6, 0)
-end
-
----Creates the hanging row: the level tag at the left, and the name in the rest of the width, where the client cuts it.
----They are regions of the health bar's overlay, so they lie over its fill, its parts and the border, and under the health
----text.
----@param frame UFUnitFrame
----@param bar UFHealthBar
----@return FontString level
----@return FontString name
-local function CreateRow(frame, bar)
-	local overlay = HealthBar:Overlay(bar)
-	local level, name = overlay:CreateFontString(nil, "OVERLAY"), overlay:CreateFontString(nil, "OVERLAY")
-	local family = AUI.Fonts:Get(ROW_SIZE, "OUTLINE")
-
-	-- Held at one point, so it is as wide as its text.
-	level:SetFontObject(family)
-	level:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", ROW_SPACING, -ROW_SPACING)
-
-	name:SetFontObject(family)
-	name:SetPoint("BOTTOMLEFT", level, "BOTTOMRIGHT", ROW_SPACING, 0)
-	name:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -ROW_SPACING, -ROW_SPACING)
-	name:SetJustifyH("LEFT")
-	name:SetWordWrap(false)
-	name:SetTextColor(1, 1, 1)
-
-	return level, name
-end
-
----Writes a unit's level and classification, colored by difficulty when the player can attack the unit, otherwise gold, as
----Blizzard's target frame has it. `??` is colored the same way. A battle pet on Retail has its own level, always in gold.
----@param text FontString
----@param unit string
-local function WriteLevel(text, unit)
-	local level = UnitEffectiveLevel(unit)
-	local r, g, b = 1, 0.82, 0
-
-	if AUI.isRetail and (UnitIsWildBattlePet(unit) or UnitIsBattlePetCompanion(unit)) then
-		level = UnitBattlePetLevel(unit) or 0
-	elseif UnitCanAttack("player", unit) then
-		local color = GetDifficultyColor(C_PlayerInfo.GetContentDifficultyCreatureForPlayer(unit))
-
-		r, g, b = color.r, color.g, color.b
-	end
-
-	text:SetText((level > 0 and level or "??") .. (SUFFIXES[UnitClassification(unit)] or ""))
-	text:SetTextColor(r, g, b)
 end
 
 function Target:Enable()
@@ -293,17 +252,8 @@ function Target:Enable()
 		tab = "auras",
 	})
 	owner:Test(self.SetTest)
-	owner:OnUnit("UNIT_NAME_UPDATE", self.UpdateRow, "target")
-	owner:OnUnit("UNIT_LEVEL", self.UpdateRow, "target")
-	owner:OnUnit("UNIT_CLASSIFICATION_CHANGED", self.UpdateRow, "target")
-	-- Either side's faction decides whether the player can attack the target.
-	owner:OnUnit("UNIT_FACTION", self.UpdateRow, "target", "player")
-	-- PLAYER_LEVEL_UP fires before the new level is applied.
-	owner:On("PLAYER_LEVEL_CHANGED", self.UpdateRow)
 	owner:On("PLAYER_TARGET_CHANGED", self.PlayTargetSound)
 	owner:AfterCombat(self.SetOn, true)
-	-- A frame that is still on from before gets no update.
-	self:UpdateRow()
 end
 
 function Target:Disable()
@@ -316,6 +266,7 @@ function Target:Apply()
 	self:PlaceCastBar()
 	self:ToggleAuras()
 	self:PlaceAuras()
+	self:ApplyTexts()
 end
 
 ---@param frame UFUnitFrame
@@ -324,8 +275,9 @@ function Target:Build(frame)
 	self.frame = frame
 
 	local power = CreatePower(frame)
-	local health = HealthBar:Create(frame, "LEFT", 6)
+	local health = HealthBar:Create(frame)
 	Absorbs:Build(self, frame, health)
+	Texts:Build(self, frame, health)
 	local border = health.border
 
 	-- The strip lies along the health bar's bottom, where an art border cuts the corners.
@@ -333,15 +285,11 @@ function Target:Build(frame)
 	border:Mask(power:GetStatusBarTexture(), true)
 	border:Mask(power.line, true)
 
-	self.level, self.name = CreateRow(frame, health)
-
 	-- Named last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
 	frame.Health, frame.Power = health, power
 	frame.PreUpdate = HealthBar.ClearColor
 	-- Also after a loading screen and when the frame shows.
 	frame.PostUpdate = function()
-		self:UpdateRow()
-
 		-- The target may be another unit.
 		if self.auras then
 			self.auras:Refresh()
@@ -352,16 +300,6 @@ end
 ---@param bar UFCastBar
 function Target:BuildCastBar(bar)
 	CastBar:BuildNamed(bar, TARGET)
-end
-
----Writes the hanging row. An event may come before the frame is made or with no target: the row is then written with
----the frame's update as it shows. In test mode the row keeps its sample content.
-function Target:UpdateRow()
-	-- The client's unit watch shows the frame on the same two tests.
-	if self.name and not self.testing and (UnitExists("target") or UnitIsVisible("target")) then
-		UF:WriteName(self.name, "target")
-		WriteLevel(self.level, "target")
-	end
 end
 
 ---Plays the sound for a target taken or lost, which the client has only in the event code of its own target frame.
@@ -392,6 +330,7 @@ function Target:SetOn(on)
 	-- The settings may have changed while the frame was off or still to be made.
 	self:ToggleCastBarNow()
 	self:ToggleAuras()
+	Texts.Sync(self)
 end
 
 ---Brings Target Auras in line with their `enabled` setting, at once: their holder is a plain child of the frame, so it
@@ -448,12 +387,11 @@ function Target:SetTest(on)
 	end
 end
 
----Writes test mode's content: part health with its text, part power, a level and a name, and half a cast while the cast
----bar is on. The colors are a hostile unit's and mana's.
+---Writes test mode's content: part health, part power, the texts, and half a cast while the cast bar is on. The colors
+---are a hostile unit's and mana's.
 function Target:FillTest()
-	local frame, name = self.frame, self.name
+	local frame = self.frame
 	---@cast frame -nil
-	---@cast name -nil
 	local health, power, cast = frame.Health, frame.Power, frame.Castbar --[[@as UFNamedCastBar?]]
 	---@cast power -nil
 	local r, g, b = frame.colors.reaction[2]:GetRGB()
@@ -461,18 +399,13 @@ function Target:FillTest()
 	Test:FillBar(health, TEST_HEALTH)
 	Absorbs:FillTest(health)
 	HealthBar:SetColor(health, r, g, b)
-	health.text:SetFormattedText("%d | %d%%", TEST_HEALTH, TEST_HEALTH)
 
 	Test:FillBar(power, TEST_POWER)
 	power:SetStatusBarColor(frame.colors.power.MANA:GetRGB())
-	power.percent:SetFormattedText("%d%%", TEST_POWER)
 	power:SetAlpha(1)
 	-- The next unit's first update then sets the strip's alpha, whatever the last unit had.
 	power.hasPower = nil
-
-	name:SetText(TARGET)
-	self.level:SetText(TEST_LEVEL)
-	self.level:SetTextColor(1, 0.82, 0)
+	Texts.Sync(self)
 
 	if cast then
 		CastBar:FillNamed(cast)

@@ -7,13 +7,11 @@ local Frames = UF.Frames
 local HealthBar = UF.HealthBar
 local Absorbs = UF.Absorbs
 local Test = UF.Test
-local BarText = UF.BarText
+local Texts = UF.Texts
 
--- The texts' font size, how far they stay from the bar's ends and from each other, and the width kept free for the
--- percent, in units. The percent cannot be measured: 44 units hold `100%`.
+-- The texts' font size and how far they stay from the bar's ends, in units.
 local TEXT_SIZE = 20
 local TEXT_SPACING = 6
-local PERCENT_WIDTH = 44
 
 -- The cast bar's fill, #8F6FE0.
 local CAST_COLOR = { 143 / 255, 111 / 255, 224 / 255 }
@@ -54,15 +52,20 @@ local settings = {
 	border = AUI.General:FrameBorder("Place"),
 	absorbs = Absorbs:Setting(),
 	castbar = CastBar:Settings(573, 26),
+	-- The name, in the width the percent leaves of the frame's: 44 units hold `100%`, with a margin on each side.
+	texts = Texts:Settings({
+		{ tag = "[name]", size = TEXT_SIZE, point = "LEFT", x = TEXT_SPACING, width = 218 },
+		{ tag = "[perhp]%", size = TEXT_SIZE, point = "RIGHT", x = -TEXT_SPACING },
+	}),
 }
 
 ---The Focus Frame. The client's unit watch shows it while there is a focus, always at full alpha.
 ---@class UFFocus : UFCastBarFeature
----@field name FontString? the unit's name, at the bar's left end
 local Focus = AUI.Features:New("focus", settings) --[[@as UFFocus]]
 UF.Focus = Focus
 Frames:Attach(Focus)
 Absorbs:Attach(Focus)
+Texts:Attach(Focus, settings.texts)
 CastBar:Attach(Focus, "AeonUIFocusCastBar", CAST_COLOR)
 
 AUI.Pages:Add({
@@ -85,17 +88,10 @@ AUI.Pages:Add({
 				settings.absorbs,
 			},
 		},
+		Texts:Tab(Focus),
 		CastBar:Tab(settings.castbar),
 	},
 })
-
----Writes how many percent of its maximum the unit's health is. It is secret and goes to the client unread. It is the
----health bar's `Write`.
----@param bar UFHealthBar
----@param unit string
-local function UpdateHealth(bar, unit)
-	bar.text:SetFormattedText("%.0f%%", UnitHealthPercent(unit, true, CurveConstants.ScaleTo100) --[[@as number]])
-end
 
 function Focus:Enable()
 	local owner = self.owner
@@ -103,10 +99,7 @@ function Focus:Enable()
 	Frames:Mover(self, settings, HUD_EDIT_MODE_FOCUS_FRAME_LABEL)
 	CastBar:Mover(self, settings.castbar, L["Focus Cast Bar"])
 	owner:Test(self.SetTest)
-	owner:OnUnit("UNIT_NAME_UPDATE", self.UpdateName, "focus")
 	owner:AfterCombat(self.SetOn, true)
-	-- A frame that is still on from before gets no update.
-	self:UpdateName()
 end
 
 function Focus:Disable()
@@ -117,6 +110,7 @@ function Focus:Apply()
 	self:Place()
 	self:ToggleCastBar()
 	self:PlaceCastBar()
+	self:ApplyTexts()
 end
 
 ---@param frame UFUnitFrame
@@ -126,18 +120,9 @@ function Focus:Build(frame)
 
 	local health = HealthBar:Create(frame)
 	Absorbs:Build(self, frame, health)
-	local name = BarText:Create(health, TEXT_SIZE, "LEFT", TEXT_SPACING)
-
-	BarText:EndAt(name, health, -(TEXT_SPACING + PERCENT_WIDTH + TEXT_SPACING), "LEFT")
-	health.text = BarText:Create(health, TEXT_SIZE, "RIGHT", -TEXT_SPACING)
-	health.Write = UpdateHealth
-	self.name = name
+	Texts:Build(self, frame, health)
 
 	frame.PreUpdate = HealthBar.ClearColor
-	-- Also after a loading screen and when the frame shows.
-	frame.PostUpdate = function()
-		self:UpdateName()
-	end
 	-- Named last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
 	frame.Health = health
 end
@@ -145,15 +130,6 @@ end
 ---@param bar UFCastBar
 function Focus:BuildCastBar(bar)
 	CastBar:BuildNamed(bar, FOCUS)
-end
-
----Writes the name. An event may come before the frame is made or with no focus: the name is then written with the
----frame's update as it shows. In test mode the frame keeps its sample content.
-function Focus:UpdateName()
-	-- The client's unit watch shows the frame on the same two tests.
-	if self.name and not self.testing and (UnitExists("focus") or UnitIsVisible("focus")) then
-		UF:WriteName(self.name, "focus")
-	end
 end
 
 ---Brings the frame to on or off. `Enable` and `Disable` ask for it by this one method, so the later request in a
@@ -165,22 +141,21 @@ function Focus:SetOn(on)
 	Frames:Toggle(self, "focus", "AeonUIFocus", on)
 	-- The setting may have changed while the frame was off or still to be made.
 	self:ToggleCastBarNow()
+	Texts.Sync(self)
 end
 
----Writes test mode's content: part health with its percent and a name, in a hostile unit's color, and half a cast while
----the cast bar is on.
+---Writes test mode's content: part health in a hostile unit's color, the texts, and half a cast while the cast bar is
+---on.
 function Focus:FillTest()
-	local frame, name = self.frame, self.name
+	local frame = self.frame
 	---@cast frame -nil
-	---@cast name -nil
 	local health, cast = frame.Health, frame.Castbar --[[@as UFNamedCastBar?]]
 	local r, g, b = frame.colors.reaction[2]:GetRGB()
 
 	Test:FillBar(health, TEST_HEALTH)
 	Absorbs:FillTest(health)
 	HealthBar:SetColor(health, r, g, b)
-	health.text:SetFormattedText("%d%%", TEST_HEALTH)
-	name:SetText(FOCUS)
+	Texts.Sync(self)
 
 	if cast then
 		CastBar:FillNamed(cast)
