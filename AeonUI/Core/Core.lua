@@ -98,3 +98,20 @@ SlashCmdList.AEONUI = function(message)
 
 	AUI:Print(L["Version %s on %s."], AUI.version, client)
 end
+
+SLASH_AEONUIRELOAD1 = "/rl"
+
+SlashCmdList.AEONUIRELOAD = ReloadUI
+
+SLASH_AEONUICD1 = "/cd"
+
+-- The client's countdown does nothing with a bare /cd, so that alone toggles the Cooldown Manager. Anything typed
+-- after it goes to the countdown's own handler, untouched.
+SlashCmdList.AEONUICD = function(message)
+	local handler = message == "" and SlashCmdList.COOLDOWNMANAGER or SlashCmdList.COUNTDOWN
+
+	-- The client registers each of the two only in the game modes that have it.
+	if handler then
+		handler(message)
+	end
+end
