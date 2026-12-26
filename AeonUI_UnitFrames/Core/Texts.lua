@@ -298,15 +298,26 @@ function Texts:Tab(feature)
 		label = L["Text and Indicators"],
 		rows = {},
 		designer = {
-			-- The texts are held against the health bar. A frame still to be made has its settings' size.
+			-- The texts are held against the health bar, which its border's frame holds. A frame still to be made has
+			-- its settings' size.
 			GetSize = function()
 				local set = entry.sets[1]
 
 				if set then
-					return set.health:GetSize()
+					return set.health.border.owner:GetSize()
 				end
 
 				return feature.db.width, feature.db.height
+			end,
+			GetBorder = function()
+				return feature.db.border
+			end,
+			GetBar = function()
+				local set = entry.sets[1]
+
+				if set then
+					return set.health, UF.HealthBar.texture
+				end
 			end,
 			elements = elements,
 		},

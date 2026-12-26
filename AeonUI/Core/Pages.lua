@@ -22,7 +22,11 @@ local AUI = select(2, ...)
 
 ---What a tab with a designer shows in place of rows.
 ---@class AUIDesignerSpec
----@field GetSize fun(): number, number the size of the frame the elements are placed against, in units
+---@field GetSize fun(): number, number the size of the bordered frame the drawing shows, in units; the elements are
+---placed against what its border leaves of it
+---@field GetBorder (fun(): string?)? the border style the frame follows; the default's without one
+---@field GetBar (fun(): StatusBar?, (string|number)?)? the bar on the real frame, whose color and value the drawing
+---copies, and the file or the atlas of its fill; nothing while the frame has none
 ---@field elements AUIDesignerElement[]
 
 ---One tab of a settings page.

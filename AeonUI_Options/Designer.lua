@@ -5,19 +5,19 @@ local Controls = AUI.Controls
 local Geometry = AUI.Geometry
 local Store = AUI.Store
 
--- The band the drawing lies in: its height, and what it keeps free around the frame, in units.
+-- The band the drawing lies in: its height and what it keeps free around the frame, in units, and its gray, which a
+-- dark backing and a black border both stand out from.
 local BAND_HEIGHT = 160
 local BAND_MARGIN = 40
-local BAND_ALPHA = 0.3
+local GROUND = 51 / 255
 
 -- The largest and the smallest scale the frame is drawn at; it is drawn at a whole or a half one.
 local MAX_SCALE = 2
 local MIN_SCALE = 0.5
 
--- The grays of the drawing's backing and of its sample fill, and the share of the frame the fill covers.
+-- The gray of the drawn frame's backing, and the bar's fill until the real bar's is copied.
 local BACKING = 17 / 255
-local FILL = 0.3
-local FILL_SHARE = 0.65
+local FLAT = [[Interface\Buttons\WHITE8X8]]
 
 -- The colors of the line around the selected element and of the fainter one around another element under the mouse:
 -- red, green, blue and alpha.
@@ -72,7 +72,8 @@ local LINES = {
 ---@field width number
 ---@field height number
 
----The designer of a tab: a drawing of a frame with the elements a feature names, a strip that turns each on and
+---The designer of a tab: a drawing of a frame, with its border and its bar as the real frame has them and the elements
+---a feature names, a strip that turns each on and
 ---selects it, and the selected element's rows. It reads and writes the elements' settings and draws each as it looks
 ---on the real frame. An element under the mouse gets a faint line around it. A click on an element selects it, a drag moves it, and the arrow keys move the selected one. It
 ---runs per frame only while a mouse button holds an element.
@@ -207,11 +208,17 @@ end
 ---@return fun() refresh reads the settings and the real frame again
 function Designer:Build(body, spec)
 	local band, strip = CreateFrame("Frame", nil, body), CreateFrame("Frame", nil, body)
-	local box = CreateFrame("Frame", nil, band)
-	local ground = band:CreateTexture(nil, "BACKGROUND")
+	-- The drawn frame: its backing and its border, the bar inside the border, and over the bar the box the elements
+	-- are placed against.
+	local outer = CreateFrame("Frame", nil, band)
+	local bar, box = CreateFrame("StatusBar", nil, outer), CreateFrame("Frame", nil, outer)
+	local border = AUI.Border:Create(outer)
+	local ground, backing = band:CreateTexture(nil, "BACKGROUND"), outer:CreateTexture(nil, "BACKGROUND")
+
+	box:SetFrameLevel(bar:GetFrameLevel() + 1)
+
 	-- The line around the element under the mouse, which lies around one element at a time.
 	local hover = CreateOutline(box, HOVER)
-	local backing, fill = box:CreateTexture(nil, "BACKGROUND"), box:CreateTexture(nil, "BORDER")
 	---@type AUIDesignerItem[]
 	local items = {}
 	---@type AUIDesignerDrag
@@ -343,13 +350,15 @@ function Designer:Build(body, spec)
 	band:SetPoint("TOPRIGHT")
 	band:SetHeight(BAND_HEIGHT)
 	ground:SetAllPoints()
-	ground:SetColorTexture(0, 0, 0, BAND_ALPHA)
-	box:SetPoint("CENTER")
+	ground:SetColorTexture(GROUND, GROUND, GROUND)
+	outer:SetPoint("CENTER")
 	backing:SetAllPoints()
 	backing:SetColorTexture(BACKING, BACKING, BACKING)
-	fill:SetPoint("TOPLEFT")
-	fill:SetPoint("BOTTOMLEFT")
-	fill:SetColorTexture(FILL, FILL, FILL)
+	bar:SetStatusBarTexture(FLAT)
+	bar:SetAllPoints(box)
+	-- An art border cuts the corners of both.
+	border:Mask(backing)
+	border:Mask(bar:GetStatusBarTexture(), true)
 	strip:SetPoint("TOPLEFT", band, "BOTTOMLEFT", 0, -GAP)
 	strip:SetPoint("TOPRIGHT", band, "BOTTOMRIGHT", 0, -GAP)
 
@@ -476,9 +485,29 @@ function Designer:Build(body, spec)
 			scale = math.min(scale, (room - 2 * BAND_MARGIN) / width)
 		end
 
-		box:SetSize(width, height)
-		box:SetScale(math.max(MIN_SCALE, math.min(MAX_SCALE, math.floor(scale * 2) / 2)))
-		fill:SetWidth(width * FILL_SHARE)
+		outer:SetSize(width, height)
+		outer:SetScale(math.max(MIN_SCALE, math.min(MAX_SCALE, math.floor(scale * 2) / 2)))
+		-- As the real frame lays itself out: the border in the frame's style, and the bar clear of it.
+		border:Follow(spec.GetBorder and spec.GetBorder() or nil)
+
+		local left, right, top, bottom = border:Insets()
+		local real, texture
+
+		if spec.GetBar then
+			real, texture = spec.GetBar()
+		end
+
+		box:SetPoint("TOPLEFT", outer, "TOPLEFT", left, -top)
+		box:SetPoint("BOTTOMRIGHT", outer, "BOTTOMRIGHT", -right, bottom)
+		bar:SetShown(real ~= nil)
+
+		if real then
+			bar:SetStatusBarTexture(texture or FLAT)
+			-- The color and the value may be secret, and go to the client unread.
+			bar:SetStatusBarColor(real:GetStatusBarColor())
+			bar:SetMinMaxValues(real:GetMinMaxValues())
+			bar:SetValue(real:GetValue())
+		end
 
 		for index, item in ipairs(items) do
 			local element = item.element
