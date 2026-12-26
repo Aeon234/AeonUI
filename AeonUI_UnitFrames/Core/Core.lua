@@ -9,6 +9,7 @@
 ---@field Absorbs UFAbsorbs
 ---@field Tags UFTags
 ---@field Texts UFTexts
+---@field Indicators UFIndicators
 ---@field Auras UFAuras
 ---@field Test UFTest
 ---@field Player UFPlayer

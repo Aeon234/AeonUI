@@ -258,7 +258,8 @@ function Texts:Refont()
 	end
 end
 
----Returns the Text and Indicators tab of a feature's settings page: a designer with the feature's five texts.
+---Returns the Text and Indicators tab of a feature's settings page: a designer with the feature's five texts and, on the
+---strip's second line, its indicators.
 ---@param feature UFFeature one `Attach` was called for
 ---@return AUIPageTab
 function Texts:Tab(feature)
@@ -285,6 +286,11 @@ function Texts:Tab(feature)
 				end
 			end,
 		}
+	end
+
+	-- `Indicators.lua` loads after this file.
+	for _, element in ipairs(UF.Indicators:Elements(feature)) do
+		elements[#elements + 1] = element
 	end
 
 	return {
@@ -319,6 +325,7 @@ end
 ---@param feature UFFeature
 ---@param frame UFUnitFrame
 ---@param health UFHealthBar the frame's health bar, which the texts are held against
+---@return Frame holder the texts' parent
 function Texts:Build(feature, frame, health)
 	local holder = CreateFrame("Frame", nil, frame)
 	local sets = self.features[feature].sets
@@ -333,4 +340,6 @@ function Texts:Build(feature, frame, health)
 		texts = {},
 		owner = { __unit = "player", colors = frame.colors },
 	}
+
+	return holder
 end

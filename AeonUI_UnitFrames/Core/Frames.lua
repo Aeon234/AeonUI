@@ -18,6 +18,8 @@ local oUF = UF.oUF
 ---@field SetOn fun(self: UFFeature, on: boolean) brings the frame, and what goes with it, to on or off
 ---@field FillTest fun(self: UFFeature) writes the frame's sample content, for test mode
 ---@field ApplyTexts fun(self: UFFeature) brings the frame's texts in line with their settings
+---@field ApplyIndicators fun(self: UFFeature)? brings the frame's indicators in line with theirs; nil for a feature
+---without indicators
 
 ---Spawns unit frames and turns them on and off. All of it is refused in combat lockdown, so a feature calls these
 ---through the combat queue.
@@ -249,6 +251,10 @@ end
 local function Apply(feature)
 	feature:Place()
 	feature:ApplyTexts()
+
+	if feature.ApplyIndicators then
+		feature:ApplyIndicators()
+	end
 end
 
 ---@param feature UFFeature
@@ -271,7 +277,7 @@ local function SetTest(feature, on)
 end
 
 ---Gives a feature the four methods every unit frame's feature has: `Apply`, which places the frame and applies its
----texts; `Place`, which does
+---texts and indicators; `Place`, which does
 ---so now or when combat ends; `PlaceNow`; and `SetTest`. A feature with more to apply, lay out or show in test mode
 ---defines its own after this call.
 ---@param feature UFFeature

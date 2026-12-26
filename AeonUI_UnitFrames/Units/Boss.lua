@@ -9,6 +9,7 @@ local Absorbs = UF.Absorbs
 local Pixel = AUI.Pixel
 local Test = UF.Test
 local Texts = UF.Texts
+local Indicators = UF.Indicators
 
 -- How many boss frames there are, and what lies between two of them, in layout pixels.
 local COUNT = 5
@@ -30,13 +31,8 @@ local PERCENT_COLOR = { 127 / 255, 178 / 255, 1 }
 -- The width of the box the boss's target is cut in, at the right end of the upper row, in units.
 local TARGET_WIDTH = 96
 
--- The raid marker's size, in units, and the client's sheet of the eight markers.
-local MARKER_SIZE = 22
-local MARKERS = [[Interface\TargetingFrame\UI-RaidTargetingIcons]]
-
--- Test mode's content: health out of 100, and the marker, a skull.
+-- Test mode's content: health out of 100.
 local TEST_HEALTH = 65
-local TEST_MARKER = 8
 
 ---@type table
 local settings = {
@@ -95,12 +91,15 @@ local settings = {
 			outline = "OUTLINE",
 		},
 	}),
+	-- The raid marker, in the middle of the lower row.
+	indicators = Indicators:Settings({
+		marker = { enabled = true, size = 22, point = "CENTER", y = -ROW_OFFSET },
+	}),
 }
 
 ---A boss frame: the health bar with two rows of text, over its cast bar, which keeps its place while there is no cast.
 ---@class UFBossFrame : UFUnitFrame
 ---@field body Frame the part over the cast bar; it has the border and holds the health bar
----@field marker Texture the raid marker, in the middle of the lower row
 ---@field Castbar UFNamedCastBar
 
 ---The Boss Frames: a frame for each of the client's five boss units, in a column that grows upward from Boss 1. The
@@ -113,6 +112,7 @@ UF.Boss = Boss
 Frames:Attach(Boss)
 Absorbs:Attach(Boss)
 Texts:Attach(Boss, settings.texts)
+Indicators:Attach(Boss, settings.indicators)
 Boss.frames = {}
 
 AUI.Pages:Add({
@@ -138,32 +138,6 @@ AUI.Pages:Add({
 		Texts:Tab(Boss),
 	},
 })
-
----Shows the unit's raid marker, or hides it for a unit without one. The index may be secret. Its test is one of a
----number against nil, which the client allows on a secret, and the index goes to the client unread.
----@param frame UFBossFrame
-local function UpdateMarker(frame)
-	local marker = frame.marker
-	local index = GetRaidTargetIndex(frame.__unit)
-
-	if index then
-		SetRaidTargetIconTexture(marker, index)
-		marker:Show()
-	else
-		marker:Hide()
-	end
-end
-
----Writes what no element of oUF's does. oUF calls it after an update of every element: as the frame shows, after a
----loading screen and when the unit has become another boss. In test mode the frame keeps its sample content.
----@param frame UFBossFrame
-local function UpdateAll(frame)
-	if Boss.testing then
-		return
-	end
-
-	UpdateMarker(frame)
-end
 
 ---Keeps the body over the cast bar and the cast bar along the frame's bottom, in whole physical pixels, and both bars
 ---clear of their borders. Needed again after the frame's size, the screen or the scale has changed.
@@ -203,7 +177,6 @@ function Boss:Enable()
 		tab = "frame",
 	})
 	owner:Test(self.SetTest)
-	owner:On("RAID_TARGET_UPDATE", self.UpdateMarkers)
 	owner:AfterCombat(self.SetOn, true)
 end
 
@@ -221,19 +194,16 @@ function Boss:Build(frame)
 	local body = CreateFrame("Frame", nil, frame)
 	local health = HealthBar:Create(body --[[@as UFUnitFrame]])
 	Absorbs:Build(self, frame, health)
-	local marker = HealthBar:Overlay(health):CreateTexture(nil, "OVERLAY")
-
-	Texts:Build(self, frame, health)
-	marker:SetTexture(MARKERS)
-	marker:SetSize(MARKER_SIZE, MARKER_SIZE)
-	marker:SetPoint("CENTER", health, "CENTER", 0, -ROW_OFFSET)
-	marker:Hide()
+	Indicators:Build(self, frame, health, Texts:Build(self, frame, health))
 
 	local cast = CastBar:Create(self, frame, CreateFrame("Frame", nil, frame), CAST_COLOR) --[[@as UFNamedCastBar]]
 
-	frame.body, frame.marker = body, marker
+	frame.body = body
 	frame.PreUpdate = HealthBar.ClearColor
-	frame.PostUpdate = UpdateAll
+	-- As the frame shows, after a loading screen and when the unit has become another boss.
+	frame.PostUpdate = function()
+		Indicators:Update(frame)
+	end
 	-- Named last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
 	frame.Health, frame.Castbar = health, cast
 end
@@ -241,20 +211,6 @@ end
 ---@param bar UFCastBar
 function Boss:BuildCastBar(bar)
 	CastBar:BuildNamed(bar, nil, TEXT_SIZE, true)
-end
-
----Follows a raid marker set or cleared, on the frames that show. A frame that shows later is updated then, and in test
----mode the frames keep their sample content.
-function Boss:UpdateMarkers()
-	if self.testing then
-		return
-	end
-
-	for _, frame in ipairs(self.frames) do
-		if frame:IsShown() then
-			UpdateMarker(frame)
-		end
-	end
 end
 
 ---Brings the frames to on or off. `Enable` and `Disable` ask for it by this one method, so the later request in a
@@ -265,6 +221,7 @@ function Boss:SetOn(on)
 	Absorbs.Sync(self)
 	Frames:ToggleMembers(self, "boss", "AeonUIBoss", COUNT, on)
 	Texts.Sync(self)
+	Indicators.Sync(self)
 end
 
 function Boss:PlaceNow()
@@ -293,10 +250,9 @@ function Boss:FillTest()
 		Test:FillBar(health, TEST_HEALTH)
 		Absorbs:FillTest(health)
 		HealthBar:SetColor(health, r, g, b)
-		SetRaidTargetIconTexture(frame.marker, TEST_MARKER)
-		frame.marker:Show()
 		CastBar:FillNamed(frame.Castbar)
 	end
 
 	Texts.Sync(self)
+	Indicators.Sync(self)
 end

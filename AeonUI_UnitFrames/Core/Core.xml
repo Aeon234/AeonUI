@@ -10,6 +10,7 @@
 	<Script file="Absorbs.lua" />
 	<Script file="Tags.lua" />
 	<Script file="Texts.lua" />
+	<Script file="Indicators.lua" />
 	<Script file="CastBar.lua" />
 	<Script file="Auras.lua" />
 </Ui>

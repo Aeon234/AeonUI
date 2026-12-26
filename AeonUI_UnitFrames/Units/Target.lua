@@ -9,6 +9,7 @@ local Absorbs = UF.Absorbs
 local Pixel = AUI.Pixel
 local Test = UF.Test
 local Texts = UF.Texts
+local Indicators = UF.Indicators
 
 -- The power strip's height and the part of it the line on top takes, in layout pixels.
 local STRIP_HEIGHT = 6
@@ -102,6 +103,10 @@ local settings = {
 			outline = "OUTLINE",
 		},
 	}),
+	indicators = Indicators:Settings({
+		marker = { enabled = true, size = 22, point = "CENTER", relativePoint = "TOP" },
+		leader = { enabled = true, size = 16, point = "CENTER", relativePoint = "TOPRIGHT", x = -10 },
+	}),
 	auras = {
 		enabled = { kind = "boolean", default = true, label = ENABLE, layout = true, apply = "ToggleAuras" },
 		position = {
@@ -123,6 +128,7 @@ UF.Target = Target
 Frames:Attach(Target)
 Absorbs:Attach(Target)
 Texts:Attach(Target, settings.texts)
+Indicators:Attach(Target, settings.indicators)
 CastBar:Attach(Target, "AeonUITargetCastBar", CAST_COLOR)
 
 AUI.Pages:Add({
@@ -267,6 +273,7 @@ function Target:Apply()
 	self:ToggleAuras()
 	self:PlaceAuras()
 	self:ApplyTexts()
+	Indicators.Sync(self)
 end
 
 ---@param frame UFUnitFrame
@@ -277,7 +284,7 @@ function Target:Build(frame)
 	local power = CreatePower(frame)
 	local health = HealthBar:Create(frame)
 	Absorbs:Build(self, frame, health)
-	Texts:Build(self, frame, health)
+	Indicators:Build(self, frame, health, Texts:Build(self, frame, health))
 	local border = health.border
 
 	-- The strip lies along the health bar's bottom, where an art border cuts the corners.
@@ -294,6 +301,8 @@ function Target:Build(frame)
 		if self.auras then
 			self.auras:Refresh()
 		end
+
+		Indicators:Update(frame)
 	end
 end
 
@@ -331,6 +340,7 @@ function Target:SetOn(on)
 	self:ToggleCastBarNow()
 	self:ToggleAuras()
 	Texts.Sync(self)
+	Indicators.Sync(self)
 end
 
 ---Brings Target Auras in line with their `enabled` setting, at once: their holder is a plain child of the frame, so it
@@ -387,8 +397,8 @@ function Target:SetTest(on)
 	end
 end
 
----Writes test mode's content: part health, part power, the texts, and half a cast while the cast bar is on. The colors
----are a hostile unit's and mana's.
+---Writes test mode's content: part health, part power, the texts, the indicators, and half a cast while the cast bar is
+---on. The colors are a hostile unit's and mana's.
 function Target:FillTest()
 	local frame = self.frame
 	---@cast frame -nil
@@ -406,6 +416,7 @@ function Target:FillTest()
 	-- The next unit's first update then sets the strip's alpha, whatever the last unit had.
 	power.hasPower = nil
 	Texts.Sync(self)
+	Indicators.Sync(self)
 
 	if cast then
 		CastBar:FillNamed(cast)

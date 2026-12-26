@@ -41,3 +41,29 @@ L["A longer text is cut at this width. At 0 the text is as wide as it needs."] =
 	"A longer text is cut at this width. At 0 the text is as wide as it needs."
 L["A name in brackets is filled in by the frame: [name], [level], [curhp:abbr], [maxhp:abbr], [perhp], [curpp:abbr], [perpp], [absorbs:abbr], [name:target], [status]. A color tag colors what follows it: [raidcolor], [powercolor], [levelcolor]. In [prefix$>name<$suffix] the prefix and the suffix show only while the name has a value."] =
 	"A name in brackets is filled in by the frame: [name], [level], [curhp:abbr], [maxhp:abbr], [perhp], [curpp:abbr], [perpp], [absorbs:abbr], [name:target], [status]. A color tag colors what follows it: [raidcolor], [powercolor], [levelcolor]. In [prefix$>name<$suffix] the prefix and the suffix show only while the name has a value."
+
+-- A frame's indicators (Indicators)
+L["Raid Marker"] = "Raid Marker"
+L["Texture"] = "Texture"
+
+-- The textures of the Combat and Resting indicators (Indicators)
+L["Blizzard"] = "Blizzard"
+L["Blizzard Animated"] = "Blizzard Animated"
+L["Pixel Swords"] = "Pixel Swords"
+L["Fist"] = "Fist"
+L["Red Cross"] = "Red Cross"
+L["Red Circle"] = "Red Circle"
+L["Red Square"] = "Red Square"
+L["Outline Swords"] = "Outline Swords"
+L["Purple Swords"] = "Purple Swords"
+L["White Swords"] = "White Swords"
+L["Blue Swords"] = "Blue Swords"
+L["Steel Swords"] = "Steel Swords"
+L["Blue Zzz"] = "Blue Zzz"
+L["Gray Zzz"] = "Gray Zzz"
+L["Thought Bubble"] = "Thought Bubble"
+L["Dark Blue Zzz"] = "Dark Blue Zzz"
+L["Green Circle"] = "Green Circle"
+L["Green Square"] = "Green Square"
+L["Gray Glyph"] = "Gray Glyph"
+L["White Zzz"] = "White Zzz"

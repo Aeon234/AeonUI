@@ -8,6 +8,7 @@ local HealthBar = UF.HealthBar
 local Absorbs = UF.Absorbs
 local Test = UF.Test
 local Texts = UF.Texts
+local Indicators = UF.Indicators
 
 -- The texts' font size and how far they stay from the bar's ends, in units.
 local TEXT_SIZE = 20
@@ -57,6 +58,9 @@ local settings = {
 		{ tag = "[name]", size = TEXT_SIZE, point = "LEFT", x = TEXT_SPACING, width = 218 },
 		{ tag = "[perhp]%", size = TEXT_SIZE, point = "RIGHT", x = -TEXT_SPACING },
 	}),
+	indicators = Indicators:Settings({
+		marker = { enabled = true, size = 18, point = "CENTER", relativePoint = "TOP" },
+	}),
 }
 
 ---The Focus Frame. The client's unit watch shows it while there is a focus, always at full alpha.
@@ -66,6 +70,7 @@ UF.Focus = Focus
 Frames:Attach(Focus)
 Absorbs:Attach(Focus)
 Texts:Attach(Focus, settings.texts)
+Indicators:Attach(Focus, settings.indicators)
 CastBar:Attach(Focus, "AeonUIFocusCastBar", CAST_COLOR)
 
 AUI.Pages:Add({
@@ -111,6 +116,7 @@ function Focus:Apply()
 	self:ToggleCastBar()
 	self:PlaceCastBar()
 	self:ApplyTexts()
+	Indicators.Sync(self)
 end
 
 ---@param frame UFUnitFrame
@@ -120,9 +126,13 @@ function Focus:Build(frame)
 
 	local health = HealthBar:Create(frame)
 	Absorbs:Build(self, frame, health)
-	Texts:Build(self, frame, health)
+	Indicators:Build(self, frame, health, Texts:Build(self, frame, health))
 
 	frame.PreUpdate = HealthBar.ClearColor
+	-- Also after a loading screen and when the frame shows: the focus may be another unit.
+	frame.PostUpdate = function()
+		Indicators:Update(frame)
+	end
 	-- Named last, since oUF registers events for a widget it finds, also on a frame whose build raised an error.
 	frame.Health = health
 end
@@ -142,10 +152,11 @@ function Focus:SetOn(on)
 	-- The setting may have changed while the frame was off or still to be made.
 	self:ToggleCastBarNow()
 	Texts.Sync(self)
+	Indicators.Sync(self)
 end
 
----Writes test mode's content: part health in a hostile unit's color, the texts, and half a cast while the cast bar is
----on.
+---Writes test mode's content: part health in a hostile unit's color, the texts, the raid marker, and half a cast
+---while the cast bar is on.
 function Focus:FillTest()
 	local frame = self.frame
 	---@cast frame -nil
@@ -156,6 +167,7 @@ function Focus:FillTest()
 	Absorbs:FillTest(health)
 	HealthBar:SetColor(health, r, g, b)
 	Texts.Sync(self)
+	Indicators.Sync(self)
 
 	if cast then
 		CastBar:FillNamed(cast)

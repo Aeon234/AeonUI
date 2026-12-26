@@ -6,6 +6,7 @@ local CastBar = UF.CastBar
 local FadeRule = UF.FadeRule
 local Frames = UF.Frames
 local HealthBar = UF.HealthBar
+local Indicators = UF.Indicators
 local Absorbs = UF.Absorbs
 local Test = UF.Test
 local Texts = UF.Texts
@@ -51,6 +52,12 @@ local settings = {
 	absorbs = Absorbs:Setting(),
 	castbar = CastBar:Settings(413, 17),
 	texts = Texts:Settings({ { tag = "[curhp:abbr] | [perhp]%", size = 24, point = "RIGHT", x = -6 } }),
+	indicators = Indicators:Settings({
+		marker = { enabled = true, size = 22, point = "CENTER", relativePoint = "TOP" },
+		leader = { enabled = true, size = 16, point = "CENTER", relativePoint = "TOPLEFT", x = 10 },
+		combat = { enabled = false, size = 20, point = "CENTER" },
+		resting = { enabled = false, size = 18, point = "LEFT", x = 6 },
+	}),
 }
 
 ---The Player Frame. It is whole in combat and with a target, and otherwise follows its health by the fade rule's health
@@ -63,6 +70,7 @@ UF.Player = Player
 Frames:Attach(Player)
 Absorbs:Attach(Player)
 Texts:Attach(Player, settings.texts)
+Indicators:Attach(Player, settings.indicators)
 CastBar:Attach(Player, "AeonUIPlayerCastBar", CAST_COLOR)
 Player.auraRows = {}
 
@@ -122,6 +130,7 @@ function Player:Apply()
 	self:ToggleCastBar()
 	self:PlaceCastBar()
 	self:ApplyTexts()
+	Indicators.Sync(self)
 end
 
 ---@param frame UFUnitFrame
@@ -133,11 +142,12 @@ function Player:Build(frame)
 
 	frame.Health = HealthBar:Create(frame, true)
 	Absorbs:Build(self, frame, frame.Health)
-	Texts:Build(self, frame, frame.Health)
+	Indicators:Build(self, frame, frame.Health, Texts:Build(self, frame, frame.Health))
 	frame.Health.PreUpdate = FadeRule:HealthSink(self, frame)
 	-- Also after a loading screen and when the frame shows.
 	frame.PostUpdate = function()
 		self:UpdateFade()
+		Indicators:Update(frame)
 
 		if ammo then
 			ammo:Update()
@@ -170,9 +180,10 @@ function Player:SetOn(on)
 	-- The setting may have changed while the frame was off or still to be made.
 	self:ToggleCastBarNow()
 	Texts.Sync(self)
+	Indicators.Sync(self)
 end
 
----Writes test mode's content: part health, the texts, and half a cast while the cast bar is on.
+---Writes test mode's content: part health, the texts, the indicators, and half a cast while the cast bar is on.
 function Player:FillTest()
 	local frame = self.frame
 	---@cast frame -nil
@@ -181,6 +192,7 @@ function Player:FillTest()
 	Test:FillBar(health, TEST_HEALTH)
 	Absorbs:FillTest(health)
 	Texts.Sync(self)
+	Indicators.Sync(self)
 	-- The low-health edge shows from 40% down.
 	health.edge--[[@as Frame]]:SetAlpha(0)
 
