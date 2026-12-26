@@ -19,8 +19,10 @@ local BACKING = 17 / 255
 local FILL = 0.3
 local FILL_SHARE = 0.65
 
--- The color of the line around the selected element.
-local OUTLINE = { 1, 0.82, 0 }
+-- The colors of the line around the selected element and of the fainter one around another element under the mouse:
+-- red, green, blue and alpha.
+local OUTLINE = { 1, 0.82, 0, 1 }
+local HOVER = { 78 / 255, 165 / 255, 252 / 255, 0.45 }
 
 -- What lies between the band, the strip and the rows, the width of an element's button in the strip, and what lies
 -- between a checkbox and its button, between two elements and between two lines of the strip, in units.
@@ -72,7 +74,7 @@ local LINES = {
 
 ---The designer of a tab: a drawing of a frame with the elements a feature names, a strip that turns each on and
 ---selects it, and the selected element's rows. It reads and writes the elements' settings and draws each as it looks
----on the real frame. A click on an element selects it, a drag moves it, and the arrow keys move the selected one. It
+---on the real frame. An element under the mouse gets a faint line around it. A click on an element selects it, a drag moves it, and the arrow keys move the selected one. It
 ---runs per frame only while a mouse button holds an element.
 ---@class AUIOptionsDesigner
 local Designer = {}
@@ -104,19 +106,20 @@ local function Snap(low, size, length)
 	return best
 end
 
----Creates the line around an element, hidden.
----@param hit Frame
+---Creates a line around a frame, hidden.
+---@param parent Frame the frame the line is a child of, and lies around until it is given other points
+---@param color number[]
 ---@return Frame
-local function CreateOutline(hit)
-	local outline = CreateFrame("Frame", nil, hit)
+local function CreateOutline(parent, color)
+	local outline = CreateFrame("Frame", nil, parent)
 
-	outline:SetAllPoints(hit)
+	outline:SetAllPoints(parent)
 	outline:Hide()
 
 	for index, points in ipairs(LINES) do
 		local line = outline:CreateTexture(nil, "OVERLAY")
 
-		line:SetColorTexture(OUTLINE[1], OUTLINE[2], OUTLINE[3])
+		line:SetColorTexture(color[1], color[2], color[3], color[4])
 		line:SetPoint(points[1])
 		line:SetPoint(points[2])
 
@@ -206,6 +209,8 @@ function Designer:Build(body, spec)
 	local band, strip = CreateFrame("Frame", nil, body), CreateFrame("Frame", nil, body)
 	local box = CreateFrame("Frame", nil, band)
 	local ground = band:CreateTexture(nil, "BACKGROUND")
+	-- The line around the element under the mouse, which lies around one element at a time.
+	local hover = CreateOutline(box, HOVER)
 	local backing, fill = box:CreateTexture(nil, "BACKGROUND"), box:CreateTexture(nil, "BORDER")
 	---@type AUIDesignerItem[]
 	local items = {}
@@ -231,6 +236,7 @@ function Designer:Build(body, spec)
 
 	local function Select(index)
 		selected = index
+		hover:Hide()
 		Refresh()
 	end
 
@@ -385,6 +391,17 @@ function Designer:Build(body, spec)
 		hit:SetScript("OnMouseUp", function()
 			StopDrag(true)
 		end)
+		-- The selected element has its own line, and a held one may pass under another.
+		hit:SetScript("OnEnter", function()
+			if index ~= selected and not drag.index then
+				hover:ClearAllPoints()
+				hover:SetAllPoints(hit)
+				hover:Show()
+			end
+		end)
+		hit:SetScript("OnLeave", function()
+			hover:Hide()
+		end)
 
 		if previous then
 			check:SetPoint("LEFT", previous.button, "RIGHT", ELEMENT_GAP, 0)
@@ -398,7 +415,7 @@ function Designer:Build(body, spec)
 			element = element,
 			region = region,
 			hit = hit,
-			outline = CreateOutline(hit),
+			outline = CreateOutline(hit, OUTLINE),
 			check = check,
 			button = button,
 		}
